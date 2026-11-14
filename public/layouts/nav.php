@@ -117,7 +117,7 @@ if ($layout_context == "public") {
                         <?php if (isset($active_menu) && $active_menu == "saved_links") {
                             echo "class=\"active\"";
                         } ?>
-                    ><a href="<?php echo $path_public; ?>saved_links.php">Saved links</a></li>
+                    ><a href="<?php echo $path_public; ?>saved_links.php?view=gallery">Saved links</a></li>
                 <?php } ?>
 
                 <li
