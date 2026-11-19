@@ -50,7 +50,6 @@ $ikamy_env_keys = [
     'IKAMY_MAIL_HOST',
     'IKAMY_MAIL_PORT',
     'IKAMY_SECRET_KEY',
-    'IKAMY_CODE_CALENDAR',
     'IKAMY_BOOKING_MYEXPENSE_TOKEN',
     'IKAMY_MEDICAL_CERTIFICATE_REMINDER_TOKEN',
     'IKAMY_CONTRIBUTION_ASSISTANCE_REMINDER_TOKEN',
@@ -86,7 +85,6 @@ if ($ikamy_use_env_config) {
     ikamy_define_config('MY_PORT', 'IKAMY_MAIL_PORT', false, 587);
 
     ikamy_define_config('SECRET_KEY', 'IKAMY_SECRET_KEY');
-    ikamy_define_config('CODE_CALENDAR', 'IKAMY_CODE_CALENDAR');
     ikamy_define_config('BOOKING_MYEXPENSE_TOKEN', 'IKAMY_BOOKING_MYEXPENSE_TOKEN', false, null);
     ikamy_define_config('MEDICAL_CERTIFICATE_REMINDER_TOKEN', 'IKAMY_MEDICAL_CERTIFICATE_REMINDER_TOKEN', false, null);
     ikamy_define_config('CONTRIBUTION_ASSISTANCE_REMINDER_TOKEN', 'IKAMY_CONTRIBUTION_ASSISTANCE_REMINDER_TOKEN', false, null);
@@ -102,4 +100,11 @@ if ($ikamy_use_env_config) {
     require_once($ikamy_config_path);
 } else {
     throw new RuntimeException('Missing application configuration. Create includes/config.php or set IKAMY_* environment variables.');
+}
+
+ikamy_define_config('CODE_CALENDAR', 'IKAMY_CODE_CALENDAR', false, null);
+if (!defined('CALENDAR_REMINDERS_TOKEN')) {
+    $calendarReminderSecret = dirname($ikamy_config_dir, 2) . DIRECTORY_SEPARATOR . '.ikamy-calendar-reminders.token';
+    $calendarReminderDefault = is_readable($calendarReminderSecret) ? trim((string) file_get_contents($calendarReminderSecret)) : null;
+    ikamy_define_config('CALENDAR_REMINDERS_TOKEN', 'IKAMY_CALENDAR_REMINDERS_TOKEN', false, $calendarReminderDefault);
 }

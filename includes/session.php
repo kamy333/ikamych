@@ -169,6 +169,11 @@ class Session
         return $this->logged_in;
     }
 
+    public function has_valid_login(): bool
+    {
+        return $this->is_logged_in() && $this->is_session_valid();
+    }
+
     public function login($user)
     {
         // database should find user based on username/password

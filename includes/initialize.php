@@ -183,6 +183,8 @@ require_once(LIB_PATH . DS . 'Category.php');
 
 require_once(LIB_PATH . DS . 'Client.php');
 require_once(LIB_PATH . DS . 'Calendar.php');
+require_once(LIB_PATH . DS . 'CalendarSeries.php');
+require_once(LIB_PATH . DS . 'CalendarReminderRules.php');
 require_once(LIB_PATH . DS . 'CalendarEmail.php');
 require_once(LIB_PATH . DS . 'SavedLink.php');
 

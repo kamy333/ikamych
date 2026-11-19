@@ -20,6 +20,9 @@
 <script src="<?php echo $Nav->path_public; ?>js/bootstrap.min.js"></script>
 <script src="<?php echo $Nav->path_public; ?>js/flatpickr/flatpickr.min.js"></script>
 <script src="<?php echo $Nav->path_public; ?>myjs/socialmedia.js"></script>
+<?php if (isset($_SESSION['user_id']) && (User::is_kamy() || User::is_admin())) { ?>
+    <script src="<?php echo $Nav->path_public; ?>myjs/calendar-form.js?v=<?php echo filemtime(__DIR__ . '/../myjs/calendar-form.js'); ?>"></script>
+<?php } ?>
 
 <script>
     (function() {
@@ -144,73 +147,10 @@
             setInputValue(form, 'input[name="return_to"]', modalReturnTo());
         };
 
-        var setCalendarModalReturnTo = function(form) {
-            if (/\/public\/calendar\.php$/.test(window.location.pathname)) {
-                setModalReturnTo(form);
-                return;
-            }
-
-            setInputValue(form, 'input[name="return_to"]', '/public/calendar.php');
-        };
-
-        var setCalendarModalMode = function(modal, triggerElement) {
-            var form = modal.querySelector('form.ikamy-create-modal__form');
-
-            if (!form) {
-                return;
-            }
-
-            var isEdit = triggerElement.getAttribute('data-ikamy-calendar-edit') === '1';
-            var getCalendarData = function(name) {
-                return triggerElement.getAttribute('data-calendar-' + name) || '';
-            };
-            var title = modal.querySelector('#ikamy-calendar-modal-title');
-            var submit = modal.querySelector('.ikamy-create-modal__submit');
-            var idInput = form.querySelector('input[name="id"]');
-
-            setCalendarModalReturnTo(form);
-            setModalStatus(modal, '', 'success');
-
-            if (isEdit) {
-                var appointmentId = getCalendarData('id');
-                form.action = (form.getAttribute('data-edit-action') || '').replace('__ID__', encodeURIComponent(appointmentId));
-                if (idInput) {
-                    idInput.value = appointmentId;
-                }
-                if (title) {
-                    title.textContent = 'Edit calendar date';
-                }
-                if (submit) {
-                    submit.innerHTML = '<i class="fa fa-save" aria-hidden="true"></i> Save date';
-                }
-
-                setRadioValue(form, 'person', getCalendarData('person'));
-                setInputValue(form, 'input[name="title"]', getCalendarData('title'));
-                setInputValue(form, 'input[name="start_date"]', getCalendarData('start-date'));
-                setInputValue(form, 'input[name="start_time"]', getCalendarData('start-time'));
-                setInputValue(form, 'input[name="end_time"]', getCalendarData('end-time'));
-                setInputValue(form, 'textarea[name="comment"]', getCalendarData('comment'));
-                setRadioValue(form, 'is_birthday', getCalendarData('birthday'));
-            } else {
-                form.action = form.getAttribute('data-create-action') || form.action;
-                if (idInput) {
-                    idInput.value = '';
-                }
-                if (title) {
-                    title.textContent = 'New calendar date';
-                }
-                if (submit) {
-                    submit.innerHTML = '<i class="fa fa-calendar-plus-o" aria-hidden="true"></i> Create date';
-                }
-
-                setRadioValue(form, 'person', '0');
-                setInputValue(form, 'input[name="title"]', '');
-                setInputValue(form, 'input[name="start_date"]', '<?php echo h(date('Y-m-d')); ?>');
-                setInputValue(form, 'input[name="start_time"]', '');
-                setInputValue(form, 'input[name="end_time"]', '');
-                setInputValue(form, 'textarea[name="comment"]', '');
-                setRadioValue(form, 'is_birthday', '0');
-            }
+        var setCalendarModalMode = function(triggerElement) {
+            window.ikamyCalendarForm?.prepare(JSON.parse(triggerElement.dataset.calendarEditor || 'null'), {
+                deleting: triggerElement.dataset.calendarDelete === '1'
+            });
         };
 
         var setNoteModalMode = function(modal, triggerElement) {
@@ -928,7 +868,7 @@
                 event.preventDefault();
 
                 if (target === '#ikamy-calendar-modal') {
-                    setCalendarModalMode(modal, modalTrigger);
+                    setCalendarModalMode(modalTrigger);
                 }
 
                 if (target === '#ikamy-note-modal') {
@@ -1062,7 +1002,7 @@
             }
 
             if (modalName === 'calendar') {
-                setCalendarModalMode(modal, editTrigger || document.createElement('a'));
+                setCalendarModalMode(editTrigger || document.createElement('a'));
             } else if (modalName === 'note') {
                 setNoteModalMode(modal, editTrigger || document.createElement('a'));
             } else {
@@ -1266,13 +1206,13 @@ $(document).ready(function () {
         return false;
     }
 
-    $('form.form-horizontal').on('submit', function (event) {
+        $('form.form-horizontal').not('[data-calendar-form]').on('submit', function (event) {
         if (!validateIkamyForm(this)) {
             event.preventDefault();
         }
     });
 
-    $('form.form-horizontal').on('click', 'button[type="submit"], input[type="submit"]', function (event) {
+        $('form.form-horizontal').not('[data-calendar-form]').on('click', 'button[type="submit"], input[type="submit"]', function (event) {
         if (!validateIkamyForm(this.form)) {
             event.preventDefault();
         }

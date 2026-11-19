@@ -516,30 +516,34 @@ if ($layout_context == "public") {
         <div class="modal-dialog modal-lg" role="document">
             <div class="modal-content">
                 <form class="form-horizontal ikamy-create-modal__form"
-                      data-create-action="<?php echo h(SITE_URL . '/public/admin/crud/ajax/new_ajax.php?class_name=Calendar'); ?>"
-                      data-edit-action="<?php echo h(SITE_URL . '/public/admin/crud/ajax/edit_ajax.php?class_name=Calendar&id=__ID__'); ?>"
-                      action="<?php echo h(SITE_URL . '/public/admin/crud/ajax/new_ajax.php?class_name=Calendar'); ?>"
-                      method="post">
-                    <input type="hidden" name="csrf_token" value="<?php echo h($ikamy_nav_csrf_token); ?>">
+                      action="/public/calendar_events.php" data-calendar-form method="post" novalidate lang="fr">
+                    <input type="hidden" name="csrf_token_calendar" value="<?php echo h(csrf_token_is_recent('_calendar') ? $_SESSION['csrf_token_calendar'] : create_csrf_token('_calendar')); ?>">
                     <input type="hidden" name="id" value="">
-                    <input type="hidden" name="return_to" value="">
-                    <input type="hidden" name="ikamy_modal" value="calendar">
+                    <input type="hidden" name="occurrence_date" value="">
 
                     <div class="modal-header ikamy-create-modal__header ikamy-create-modal__header--calendar">
                         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                             <span aria-hidden="true">&times;</span>
                         </button>
-                        <p class="ikamy-create-modal__eyebrow">Calendar</p>
-                        <h4 class="modal-title" id="ikamy-calendar-modal-title">New calendar date</h4>
+                        <h4 class="modal-title" id="ikamy-calendar-modal-title">Nouveau rendez-vous</h4>
                     </div>
 
                     <div class="modal-body ikamy-create-modal__body">
-                        <div class="ikamy-create-modal__status" hidden></div>
+                        <div class="ikamy-create-modal__status" role="alert" hidden></div>
+                        <div class="form-group ikamy-calendar-modal__scope" data-calendar-scope hidden>
+                            <label class="control-label" for="ikamy-calendar-scope">Appliquer à</label>
+                            <select class="form-control" id="ikamy-calendar-scope" name="scope">
+                                <option value="event">Ce rendez-vous</option>
+                                <option value="occurrence">Cette occurrence</option>
+                                <option value="following">Cette occurrence et les suivantes</option>
+                                <option value="series">Toute la série</option>
+                            </select>
+                        </div>
                         <div class="ikamy-create-modal__row">
                             <div class="ikamy-create-modal__cell">
                                 <div class="form-group">
-                                    <span class="control-label ikamy-create-modal__group-label">Person<span class="ikamy-required-star" aria-hidden="true">*</span></span>
-                                    <div class="ikamy-choice-group" role="radiogroup" aria-label="Person">
+                                    <span class="control-label ikamy-create-modal__group-label">Personne<span class="ikamy-required-star" aria-hidden="true">*</span></span>
+                                    <div class="ikamy-choice-group" role="radiogroup" aria-label="Personne">
                                         <label class="ikamy-choice ikamy-choice--person-kamy">
                                             <input id="ikamy-calendar-person-kamy" name="person" type="radio"
                                                    value="0" required checked>
@@ -548,7 +552,7 @@ if ($layout_context == "public") {
                                         <label class="ikamy-choice ikamy-choice--person-mum">
                                             <input id="ikamy-calendar-person-mum" name="person" type="radio"
                                                    value="1" required>
-                                            <span>Mum</span>
+                                            <span>Maman</span>
                                         </label>
                                     </div>
                                 </div>
@@ -558,9 +562,9 @@ if ($layout_context == "public") {
                         <div class="ikamy-create-modal__row">
                             <div class="ikamy-create-modal__cell">
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-calendar-title">Title<span class="ikamy-required-star" aria-hidden="true">*</span></label>
+                                    <label class="control-label" for="ikamy-calendar-title">Titre<span class="ikamy-required-star" aria-hidden="true">*</span></label>
                                     <input class="form-control" id="ikamy-calendar-title" name="title" type="text"
-                                           placeholder="What is planned?" required>
+                                           maxlength="255" required>
                                 </div>
                             </div>
                         </div>
@@ -569,63 +573,127 @@ if ($layout_context == "public") {
                             <div class="ikamy-create-modal__cell">
                                 <div class="form-group">
                                     <label class="control-label" for="ikamy-calendar-date">Date<span class="ikamy-required-star" aria-hidden="true">*</span></label>
-                                    <input class="form-control js-flatpickr-date" id="ikamy-calendar-date" name="start_date" type="text"
-                                           value="<?php echo h(date('Y-m-d')); ?>" required>
+                                    <input class="form-control" id="ikamy-calendar-date" name="start_date" type="date"
+                                           value="<?php echo h((new DateTimeImmutable('now', new DateTimeZone(CalendarSeries::ZONE)))->format('Y-m-d')); ?>" required>
                                 </div>
                             </div>
-                            <div class="ikamy-create-modal__cell">
+                            <div class="ikamy-create-modal__cell" data-calendar-time>
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-calendar-start">Start<span class="ikamy-required-star" aria-hidden="true">*</span></label>
-                                    <input class="form-control js-flatpickr-time" id="ikamy-calendar-start" name="start_time" type="text"
-                                           placeholder="HH:MM"
-                                           required>
+                                    <label class="control-label" for="ikamy-calendar-start">Début<span class="ikamy-required-star" aria-hidden="true">*</span></label>
+                                    <input class="form-control" id="ikamy-calendar-start" name="start_time" type="time" required>
                                 </div>
                             </div>
-                            <div class="ikamy-create-modal__cell">
+                            <div class="ikamy-create-modal__cell" data-calendar-time>
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-calendar-end">End</label>
-                                    <input class="form-control js-flatpickr-time" id="ikamy-calendar-end" name="end_time" type="text"
-                                           placeholder="HH:MM">
+                                    <label class="control-label" for="ikamy-calendar-end">Fin</label>
+                                    <input class="form-control" id="ikamy-calendar-end" name="end_time" type="time">
                                 </div>
                             </div>
                         </div>
 
                         <div class="ikamy-create-modal__row">
-                            <div class="ikamy-create-modal__cell">
+                            <div class="ikamy-create-modal__cell" data-calendar-frequency>
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-calendar-comment">Comment</label>
-                                    <textarea class="form-control" id="ikamy-calendar-comment" name="comment" rows="2"
-                                              placeholder="Optional details"></textarea>
+                                    <label class="control-label" for="ikamy-calendar-frequency">Répétition</label>
+                                    <select class="form-control" id="ikamy-calendar-frequency" name="frequency">
+                                        <option value="none">Jamais</option>
+                                        <option value="daily">Chaque jour</option>
+                                        <option value="weekly">Chaque semaine</option>
+                                        <option value="monthly">Chaque mois</option>
+                                        <option value="yearly">Anniversaire annuel · toute la journée</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="ikamy-create-modal__cell" data-calendar-until hidden>
+                                <div class="form-group">
+                                    <label class="control-label" for="ikamy-calendar-until">Répéter jusqu’au (facultatif)</label>
+                                    <input class="form-control" id="ikamy-calendar-until" name="repeat_until" type="date">
                                 </div>
                             </div>
                         </div>
 
-                        <div class="ikamy-create-modal__row">
+                        <div class="ikamy-create-modal__row" data-calendar-weekdays hidden>
                             <div class="ikamy-create-modal__cell">
-                                <div class="form-group ikamy-create-modal__compact-group">
-                                    <span class="control-label ikamy-create-modal__group-label">Birthday<span class="ikamy-required-star" aria-hidden="true">*</span></span>
-                                    <div class="ikamy-choice-group ikamy-choice-group--compact" role="radiogroup" aria-label="Birthday">
-                                        <label class="ikamy-choice">
-                                            <input id="ikamy-calendar-birthday-no" name="is_birthday" type="radio"
-                                                   value="0" required checked>
-                                            <span>No</span>
-                                        </label>
-                                        <label class="ikamy-choice">
-                                            <input id="ikamy-calendar-birthday-yes" name="is_birthday" type="radio"
-                                                   value="1" required>
-                                            <span>Yes</span>
-                                        </label>
+                                <div class="form-group">
+                                    <span class="control-label ikamy-create-modal__group-label" id="ikamy-calendar-weekday-label">Jours de répétition<span class="ikamy-required-star" aria-hidden="true">*</span></span>
+                                    <div class="ikamy-choice-group ikamy-choice-group--compact" role="group" aria-labelledby="ikamy-calendar-weekday-label">
+                                        <?php foreach ([1 => 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as $day => $label) { ?>
+                                            <label class="ikamy-choice">
+                                                <input type="checkbox" name="weekly_days[]" value="<?php echo $day; ?>" disabled>
+                                                <span><?php echo h($label); ?></span>
+                                            </label>
+                                        <?php } ?>
                                     </div>
+                                    <p class="help-block">Les jours choisis s’appliquent à partir de la date de début.</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ikamy-create-modal__row">
+                            <div class="ikamy-create-modal__cell">
+                                <div class="form-group">
+                                    <label class="control-label" for="ikamy-calendar-reminders">Rappels par e-mail</label>
+                                    <select class="form-control" id="ikamy-calendar-reminders" name="reminder_mode"
+                                            data-default-previous="<?php echo h(CalendarReminderRules::DEFAULTS['day_before']); ?>"
+                                            data-default-lead="<?php echo h(CalendarReminderRules::DEFAULTS['minutes_before']); ?>"
+                                            data-default-additional-lead="<?php echo h(CalendarReminderRules::DEFAULTS['additional_minutes_before']); ?>">
+                                        <option value="inherit">Par défaut</option>
+                                        <option value="custom">Personnaliser</option>
+                                        <option value="off">Aucun rappel</option>
+                                    </select>
+                                    <p class="help-block" data-calendar-reminder-summary></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ikamy-create-modal__row ikamy-create-modal__row--three" data-calendar-reminder-fields hidden>
+                            <div class="ikamy-create-modal__cell">
+                                <div class="form-group">
+                                    <label class="control-label" for="ikamy-calendar-reminder-previous">La veille à (facultatif)</label>
+                                    <input class="form-control" id="ikamy-calendar-reminder-previous" name="reminder_previous_time" type="time">
+                                </div>
+                            </div>
+                            <div class="ikamy-create-modal__cell" data-calendar-reminder-lead>
+                                <div class="form-group">
+                                    <label class="control-label" for="ikamy-calendar-reminder-lead">Minutes avant (facultatif)</label>
+                                    <input class="form-control" id="ikamy-calendar-reminder-lead" name="reminder_lead_minutes"
+                                           type="number" min="1" max="<?php echo h(CalendarReminderRules::MAX_LEAD_MINUTES); ?>" step="1">
+                                </div>
+                            </div>
+                            <div class="ikamy-create-modal__cell" data-calendar-reminder-lead>
+                                <div class="form-group">
+                                    <label class="control-label" for="ikamy-calendar-reminder-additional-lead">Autre délai en minutes (facultatif)</label>
+                                    <input class="form-control" id="ikamy-calendar-reminder-additional-lead" name="reminder_additional_lead_minutes"
+                                           type="number" min="1" max="<?php echo h(CalendarReminderRules::MAX_LEAD_MINUTES); ?>" step="1">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ikamy-create-modal__row">
+                            <div class="ikamy-create-modal__cell">
+                                <div class="form-group">
+                                    <label class="control-label" for="ikamy-calendar-comment">Commentaire</label>
+                                    <textarea class="form-control" id="ikamy-calendar-comment" name="comment" rows="2"></textarea>
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="modal-footer ikamy-create-modal__footer">
-                        <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary ikamy-create-modal__submit">
-                            <i class="fa fa-calendar-plus-o" aria-hidden="true"></i> Create date
-                        </button>
+                    <div class="modal-footer ikamy-create-modal__footer ikamy-calendar-modal__footer">
+                        <div class="ikamy-calendar-modal__actions" data-calendar-edit-actions>
+                            <button type="button" class="btn btn-danger" data-calendar-delete-button hidden>Supprimer</button>
+                            <button type="button" class="btn btn-default" data-dismiss="modal">Annuler</button>
+                            <button type="submit" class="btn btn-primary ikamy-create-modal__submit">Enregistrer</button>
+                        </div>
+                        <div data-calendar-delete-confirmation role="group" aria-labelledby="ikamy-calendar-delete-question" hidden>
+                            <p id="ikamy-calendar-delete-question" class="ikamy-calendar-modal__delete-question" aria-live="polite"></p>
+                            <div class="ikamy-calendar-modal__actions">
+                                <button type="button" class="btn btn-default" data-calendar-delete-back>Retour</button>
+                                <button type="button" class="btn btn-danger" data-calendar-delete-scope="event" hidden>Supprimer le rendez-vous</button>
+                                <button type="button" class="btn btn-danger" data-calendar-delete-scope="occurrence" hidden>Cette occurrence</button>
+                                <button type="button" class="btn btn-danger" data-calendar-delete-scope="following" hidden>Cette occurrence et les suivantes</button>
+                                <button type="button" class="btn btn-danger" data-calendar-delete-scope="series" hidden>Toute la série</button>
+                            </div>
+                        </div>
                     </div>
                 </form>
             </div>

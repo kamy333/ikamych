@@ -1308,8 +1308,203 @@ body.crud-modal-body::-webkit-scrollbar {
 }
 
 .ikamy-calendar-card--mum {
-    border-left-color: #db2777;
-    background: #f65aa8;
+    border-left-color: #b91c1c;
+    background: #fca5a5;
+}
+
+.ikamy-calendar-card__comment {
+    overflow-wrap: anywhere;
+}
+
+.ikamy-calendar-board {
+    padding: clamp(12px, 2vw, 24px);
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+}
+
+.ikamy-calendar-board__top {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.ikamy-calendar-board__person {
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.ikamy-calendar-board__person--kamy,
+.ikamy-calendar-event--kamy {
+    background-color: #00dce3;
+    --fc-event-bg-color: #00dce3;
+    --fc-event-border-color: #0891b2;
+}
+
+.ikamy-calendar-board__person--mum,
+.ikamy-calendar-event--mum {
+    background-color: #fca5a5;
+    --fc-event-bg-color: #fca5a5;
+    --fc-event-border-color: #b91c1c;
+}
+
+.ikamy-calendar-board .fc {
+    --fc-event-text-color: #0f172a;
+    --fc-button-bg-color: #fff;
+    --fc-button-text-color: #1e293b;
+    --fc-button-border-color: #cbd5e1;
+    --fc-button-hover-bg-color: #e2e8f0;
+    --fc-button-hover-border-color: #94a3b8;
+    --fc-button-active-bg-color: #cbd5e1;
+    --fc-button-active-border-color: #94a3b8;
+    --fc-today-bg-color: #dcefff;
+}
+
+.ikamy-calendar-board .fc .fc-event {
+    cursor: pointer;
+}
+
+.ikamy-calendar-board .fc .fc-col-header-cell-cushion {
+    color: #fff;
+}
+
+.ikamy-calendar-board .fc .fc-daygrid-day-number {
+    color: #334155;
+}
+
+.ikamy-calendar-board .fc .fc-daygrid-day.fc-day-today,
+.ikamy-calendar-board .fc .fc-timegrid-col.fc-day-today {
+    background-color: var(--fc-today-bg-color);
+}
+
+.ikamy-calendar-board .fc .fc-day-today .fc-daygrid-day-number {
+    margin: 4px;
+    min-width: 26px;
+    padding: 3px 6px;
+    border-radius: 50%;
+    background: #075985;
+    color: #fff;
+    font-weight: 700;
+    text-align: center;
+}
+
+.ikamy-calendar-board .fc .fc-timeGridWeek-view .fc-col-header-cell.fc-day-today {
+    background-color: #075985;
+}
+
+.ikamy-calendar-board .fc .fc-toolbar-title {
+    font-size: clamp(17px, 2.3vw, 23px);
+}
+
+.ikamy-calendar-board__status {
+    color: #166534;
+}
+
+.ikamy-calendar-board__status--error,
+.ikamy-calendar-field-error {
+    color: #991b1b;
+}
+
+[data-calendar-form] [aria-invalid="true"] {
+    border-color: #b91c1c;
+}
+
+[data-calendar-form] [hidden] {
+    display: none !important;
+}
+
+#ikamy-calendar-modal .ikamy-calendar-modal__scope {
+    margin: 0 15px 14px;
+}
+
+#ikamy-calendar-modal {
+    --calendar-modal-top: clamp(12px, 8vh, 86px);
+}
+
+#ikamy-calendar-modal > .modal-dialog {
+    margin-top: var(--calendar-modal-top);
+    margin-bottom: 12px;
+}
+
+#ikamy-calendar-modal .modal-content,
+#ikamy-calendar-modal [data-calendar-form] {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+#ikamy-calendar-modal .modal-content {
+    max-height: calc(100vh - var(--calendar-modal-top) - 12px);
+    max-height: calc(100dvh - var(--calendar-modal-top) - 12px);
+}
+
+#ikamy-calendar-modal .modal-header,
+#ikamy-calendar-modal .ikamy-calendar-modal__footer {
+    flex: none;
+}
+
+#ikamy-calendar-modal .modal-body {
+    min-height: 0;
+    max-height: none;
+}
+
+#ikamy-calendar-modal .ikamy-calendar-modal__footer {
+    display: block;
+    padding: 12px 18px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.ikamy-calendar-modal__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+#ikamy-calendar-modal .ikamy-calendar-modal__actions .btn {
+    width: auto;
+    margin: 0;
+}
+
+#ikamy-calendar-modal .ikamy-calendar-modal__actions [data-calendar-delete-button] {
+    margin-right: auto;
+}
+
+.ikamy-calendar-modal__delete-question {
+    margin: 0 0 8px;
+    color: #0f172a;
+    font-weight: 700;
+    text-align: left;
+}
+
+@media (max-width: 767px) {
+    .ikamy-calendar-board .fc .fc-header-toolbar {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 10px 6px;
+    }
+
+    .ikamy-calendar-board .fc .fc-toolbar-chunk:nth-child(2) {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+
+    .ikamy-calendar-board .fc .fc-button {
+        padding: 0.4em 0.46em;
+    }
+
+    .ikamy-calendar-board .fc .fc-event-main {
+        font-size: 11px;
+    }
+
+    .ikamy-calendar-board .fc .fc-daygrid-event .fc-event-main > div {
+        display: block;
+    }
 }
 
 .ikamy-calendar-card--recent {
@@ -1834,10 +2029,10 @@ body.crud-modal-body::-webkit-scrollbar {
 }
 
 .ikamy-choice--person-mum input:checked + span {
-    border-color: #db2777;
-    background: #f65aa8;
-    color: #ffffff;
-    box-shadow: inset 0 0 0 1px #db2777;
+    border-color: #b91c1c;
+    background: #fca5a5;
+    color: #450a0a;
+    box-shadow: inset 0 0 0 1px #b91c1c;
 }
 
 .ikamy-choice input:focus + span {
@@ -1849,7 +2044,7 @@ body.crud-modal-body::-webkit-scrollbar {
 }
 
 .ikamy-choice--person-mum input:focus + span {
-    box-shadow: 0 0 0 3px rgba(246, 90, 168, 0.22), inset 0 0 0 1px #db2777;
+    box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.24), inset 0 0 0 1px #b91c1c;
 }
 
 .ikamy-create-modal__form .form-control:focus {

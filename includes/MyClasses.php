@@ -103,6 +103,10 @@ class MyClasses
 
     public static function require_class_access($class_name)
     {
+        if ($class_name === 'Calendar' && !CalendarSeries::canAccess()) {
+            static::reject_access_request('Sorry, you cannot access this section.');
+        }
+
         if (User::is_caroline_only() && $class_name !== 'MyExpenseCaroline') {
             static::reject_access_request('Sorry, you cannot access this section.');
         }

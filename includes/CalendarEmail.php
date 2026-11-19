@@ -2,7 +2,12 @@
 
 class CalendarEmail
 {
-    public static function send_current_planning()
+    public static function recipient()
+    {
+        return User::find_by_username('kamy');
+    }
+
+    public static function send_current_planning(?array $agenda = null)
     {
         global $server_local_names;
 
@@ -10,13 +15,13 @@ class CalendarEmail
             return '';
         }
 
-        $kamy = User::find_by_username("kamy");
+        $kamy = static::recipient();
         if (!$kamy || empty($kamy->email)) {
             return '';
         }
 
         $is_past = static::is_past_mode();
-        $sections = static::sections($is_past);
+        $sections = static::sections($is_past, $agenda);
 
         $mail = new MyPHPMailer();
         $mail->addAddress($kamy->email, $kamy->nom);
@@ -27,6 +32,7 @@ class CalendarEmail
 
         if (!$mail->send()) {
             echo "Calendar Email Error: " . $mail->ErrorInfo;
+            return false;
         }
 
         return $mail->Body;
@@ -55,19 +61,16 @@ class CalendarEmail
         return "Planning " . $date->format('l d.m.Y');
     }
 
-    private static function sections($is_past)
+    private static function sections($is_past, ?array $agenda = null)
     {
-        [$date, $dtTime, $dt, $datetomorrow, $tomorrow, $hour_minus_1, $hour_add_1, $hour_minus_1_comp, $hour_add_1_comp, $date_after_tomorrow, $after_tomorrow] = Calendar::basic_values();
+        [$date, , , $datetomorrow] = Calendar::basic_values();
+        $agenda ??= CalendarSeries::agenda($is_past);
 
         if ($is_past) {
             return [
                 [
                     'title' => "ATTENTION: Past appointments before " . $date->format('l d.m.Y'),
-                    'appointments' => Calendar::find_by_sql_prepared(
-                        "SELECT * FROM calendar WHERE start_date < ? ORDER BY start_datetime DESC",
-                        [$dt],
-                        "s"
-                    ),
+                    'appointments' => $agenda['past'],
                     'tone' => 'danger',
                 ],
             ];
@@ -76,38 +79,22 @@ class CalendarEmail
         return [
             [
                 'title' => "Coming up now",
-                'appointments' => Calendar::find_by_sql_prepared(
-                    "SELECT * FROM calendar WHERE start_datetime >= ? AND start_datetime < ? ORDER BY start_datetime",
-                    [$hour_minus_1_comp, $hour_add_1_comp],
-                    "ss"
-                ),
+                'appointments' => $agenda['soon'],
                 'tone' => 'soon',
             ],
             [
                 'title' => "Today " . $date->format('l d.m.Y'),
-                'appointments' => Calendar::find_by_sql_prepared(
-                    "SELECT * FROM calendar WHERE start_date = ? ORDER BY start_datetime",
-                    [$dt],
-                    "s"
-                ),
+                'appointments' => $agenda['today'],
                 'tone' => 'today',
             ],
             [
                 'title' => "Tomorrow " . $datetomorrow->format('l d.m.Y'),
-                'appointments' => Calendar::find_by_sql_prepared(
-                    "SELECT * FROM calendar WHERE start_date = ? ORDER BY start_datetime",
-                    [$tomorrow],
-                    "s"
-                ),
+                'appointments' => $agenda['tomorrow'],
                 'tone' => 'tomorrow',
             ],
             [
                 'title' => "Upcoming in the future",
-                'appointments' => Calendar::find_by_sql_prepared(
-                    "SELECT * FROM calendar WHERE start_datetime >= ? ORDER BY start_datetime",
-                    [$after_tomorrow],
-                    "s"
-                ),
+                'appointments' => $agenda['future'],
                 'tone' => 'future',
             ],
         ];
@@ -240,21 +227,19 @@ class CalendarEmail
     {
         [$date, $dtTime, $dt, $datetomorrow, $tomorrow, $hour_minus_1, $hour_add_1, $hour_minus_1_comp, $hour_add_1_comp] = Calendar::basic_values();
 
-        $appointment_id = (int)$appointment->id;
         $person = static::person_label($appointment->person);
         $palette = static::person_palette($person);
         $start = static::format_start($appointment);
         $end = static::format_end($appointment);
         $offset = static::day_offset($appointment->start_date, $dt, $tomorrow);
         $status = $is_past ? "Past" : static::status_label($appointment, $dtTime, $dt, $hour_minus_1_comp, $hour_add_1_comp);
-        $edit_url = SITE_URL . "/public/admin/crud/ajax/edit_ajax.php?class_name=Calendar&id=" . u($appointment_id);
-        $delete_url = SITE_URL . "/public/admin/crud/ajax/delete_ajax.php?class_name=Calendar&id=" . u($appointment_id) . "&return_to=" . u("/public/calendar.php");
+        $event_url = CalendarSeries::appointmentUrl($appointment, SITE_URL);
 
         $output = "<tr><td style='padding:8px 10px;border-top:1px solid #e8edf5;background:" . h($palette['background']) . ";border-left:5px solid " . h($palette['border']) . ";'>";
         $output .= "<table role='presentation' width='100%' cellspacing='0' cellpadding='0'><tr>";
         $output .= "<td style='vertical-align:top;padding-right:8px;'>";
         $output .= "<div style='font-size:15px;line-height:19px;font-weight:800;color:#020617;margin-bottom:3px;'>";
-        $output .= "<a href='" . h($edit_url) . "' style='display:inline-block;color:" . h($palette['person']) . ";border:1px solid " . h($palette['border']) . ";border-radius:4px;padding:1px 5px;font-size:11px;font-weight:800;line-height:14px;vertical-align:1px;text-decoration:none;'>" . h($person) . "</a> ";
+        $output .= "<a href='" . h($event_url) . "' style='display:inline-block;color:" . h($palette['person']) . ";border:1px solid " . h($palette['border']) . ";border-radius:4px;padding:1px 5px;font-size:11px;font-weight:800;line-height:14px;vertical-align:1px;text-decoration:none;'>" . h($person) . "</a> ";
         $output .= h($appointment->title);
         if ($status !== '') {
             $status_color = $is_past ? "#b42318" : $accent;
@@ -268,8 +253,7 @@ class CalendarEmail
         $output .= "</td>";
         $output .= "<td align='right' style='vertical-align:top;width:118px;padding:2px 2px 0 8px;'>";
         $output .= "<table role='presentation' cellspacing='0' cellpadding='0' style='margin-left:auto;'><tr>";
-        $output .= "<td style='padding-right:6px;'>" . static::icon_button($edit_url, "Edit", "edit", "#0f766e") . "</td>";
-        $output .= "<td>" . static::icon_button($delete_url, "Delete", "delete", "#dc2626") . "</td>";
+        $output .= "<td>" . static::icon_button($event_url, "Open", "edit", "#0f766e") . "</td>";
         $output .= "</tr></table>";
         $output .= "</td>";
         $output .= "</tr></table>";
@@ -353,9 +337,9 @@ class CalendarEmail
     {
         if ($person === "Mum") {
             return [
-                'background' => '#f65aa8',
-                'border' => '#db2777',
-                'person' => '#be185d',
+                'background' => '#fca5a5',
+                'border' => '#b91c1c',
+                'person' => '#991b1b',
             ];
         }
 
@@ -444,6 +428,10 @@ class CalendarEmail
 
     private static function format_start($appointment)
     {
+        if (CalendarSeries::frequency($appointment) === 'yearly') {
+            return CalendarSeries::date($appointment->start_date)->format('l d.m.Y') . ' · Birthday, all day';
+        }
+
         $timestamp = strtotime($appointment->start_date . " " . $appointment->start_time);
 
         if ($timestamp === false) {
@@ -519,7 +507,8 @@ class CalendarEmail
     {
         $appointment_datetime = $appointment->start_date . " " . $appointment->start_time;
 
-        if ($appointment->start_date !== $today || $appointment_datetime < $hour_minus_1_comp || $appointment_datetime > $hour_add_1_comp) {
+        if (CalendarSeries::frequency($appointment) === 'yearly' || $appointment->start_date !== $today
+            || $appointment_datetime < $hour_minus_1_comp || $appointment_datetime > $hour_add_1_comp) {
             return "";
         }
 
@@ -552,6 +541,7 @@ class CalendarEmail
             $lines[] = $section['title'] . " (" . count($section['appointments']) . ")";
             foreach ($section['appointments'] as $appointment) {
                 $lines[] = "- " . static::person_label($appointment->person) . ": " . $appointment->title . " - " . static::format_start($appointment) . static::format_end($appointment);
+                $lines[] = '  ' . CalendarSeries::appointmentUrl($appointment, SITE_URL);
             }
             $lines[] = "";
         }

@@ -1,177 +1,109 @@
 <?php
 require_once('../includes/initialize.php');
 
-
-//echo $_SERVER['SERVER_NAME'];
-
-Note::quickupdate();
-
-$hasValidCalendarCode = isset($_GET["code"]) && hash_equals((string)CODE_CALENDAR, (string)$_GET["code"]);
-
-if ($hasValidCalendarCode) {
-
-} else {
-
-    if (isset($session)) {
-        $session->confirmation_protected_page();
-    }
-    if (!User::is_admin()) {
-        sendErrorEmail();
-    }
-
+header('Cache-Control: private, no-store');
+$planningCode = $_GET['code'] ?? null;
+if (request_is_get() && is_string($planningCode) && $planningCode !== ''
+    && defined('CODE_CALENDAR') && hash_equals((string) CODE_CALENDAR, $planningCode)) {
+    // Keep the hourly digest link. The web response contains no appointments.
+    ob_start();
+    $result = CalendarEmail::send_current_planning();
+    ob_end_clean();
+    http_response_code($result === false ? 500 : 204);
+    exit;
 }
 
+$session->confirmation_protected_page();
+if (!CalendarSeries::canAccess()) {
+    http_response_code(403);
+    exit('Ce calendrier est privé.');
+}
 
-$layout_context = "public"; ?>
-<?php $active_menu = "calendar"; ?>
-<?php $stylesheets = ""; ?>
-<?php $fluid_view = true; ?>
-<?php $javascript = ""; ?>
-<?php $incl_message_error = true; ?>
-<?php //include_layout_template('header_2.php'); ?>
-<?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "header.php") ?>
-<?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "nav.php") ?>
-
-<style>
-    .ikamy-calendar-page__grid {
-        display: flex;
-        justify-content: center;
-        max-width: 1180px;
-        margin-right: auto;
-        margin-left: auto;
-        padding-right: 18px;
-        padding-left: 18px;
-    }
-
-    .ikamy-calendar-page__planning {
-        flex: 0 1 980px;
-        float: none !important;
-        width: 100% !important;
-        max-width: 980px;
-        margin: 14px auto 0 !important;
-        padding-right: 0 !important;
-        padding-left: 0 !important;
-    }
-
-    .ikamy-calendar-card__comment {
-        overflow-wrap: anywhere;
-        word-break: break-word;
-    }
-
-    @media (max-width: 767px) {
-        .ikamy-calendar-page__grid {
-            display: block;
-            padding-right: 10px;
-            padding-left: 10px;
+$calendarGrid = ($_GET['view'] ?? '') === 'calendar';
+$calendarDate = CalendarSeries::date($_GET['date'] ?? null);
+$openRequested = $calendarGrid && isset($_GET['open_appointment']);
+$openEditor = '';
+if ($openRequested) {
+    $id = filter_var($_GET['open_appointment'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $original = $_GET['occurrence_date'] ?? null;
+    if ($id !== false && ($original === null || is_string($original))) {
+        $appointment = CalendarSeries::findAppointment($id, $original);
+        if ($appointment) {
+            $calendarDate = CalendarSeries::date($appointment->start_date);
+            $openEditor = json_encode(CalendarSeries::editor($appointment), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
         }
     }
-</style>
+}
+$calendarWeek = ($_GET['mode'] ?? '') === 'week';
+$past = isCalendarPast();
+$agendaUrl = '/public/calendar.php' . ($past ? '?type=Past' : '');
+$gridUrl = append_query_param($agendaUrl, 'view', 'calendar');
+$now = new DateTimeImmutable('now', new DateTimeZone(CalendarSeries::ZONE));
+if (!$calendarGrid) {
+    Note::quickupdate();
+}
 
-<div class="container-fluid ikamy-calendar-page"><!--close default container-->
+$layout_context = 'public';
+$active_menu = 'calendar';
+$stylesheets = '';
+$fluid_view = true;
+$javascript = '';
+$incl_message_error = true;
+include(__DIR__ . '/layouts/header.php');
+include(__DIR__ . '/layouts/nav.php');
+?>
 
-    <!--  <div class="container-fluid about_us">-->
-
-    <?php
-
-
-    //    echo "yppppppp<br>";
-    //    echo date("Y-m-d H:i:s", substr("1704398353250", 0, 10));
-
-
-    $date = date_create(datetime_sql());
-    $dtTime = $date->format('l d.m.Y H:i') . "<br>";
-    $txt = " <b>Geneva " . $dtTime . "</b>";
-    if (isCalendarPast()) {
-        $txt = " <b>before Geneva " . $dtTime . "</b>";
-    }
-
-    ?>
-
-    <!--    <h4 class="text-center"><a href="-->
-    <?php
-
-
-    $btn = "";
-    $btnPrevious = "";
-    $nbsp = str_repeat("&nbsp;", 5);
-
-    $btnRecur = "";
-    $btnCert = "";
-
-
-    if (isCalendarPast()) {
-        $btnPrevious = "<a class='ikamy-calendar-page__action ikamy-calendar-page__action--secondary' href='" . h(SITE_URL . "/public/calendar.php") . "'><i class='fa fa-calendar-check-o' aria-hidden='true'></i> Future</a>";
-    } else {
-        $btnPrevious = "<a class='ikamy-calendar-page__action ikamy-calendar-page__action--secondary' href='" . h(SITE_URL . "/public/calendar.php?type=Past") . "'><i class='fa fa-history' aria-hidden='true'></i> Past</a>";
-    }
-
-
-
-
-//    echo '<br><br>';
-
-    $btnGenPsalm = "";
-
-
-
-
-
-    if (User::is_admin()) {
-
-        $btnRecur = "<a class='ikamy-calendar-page__action ikamy-calendar-page__action--neutral' href='" . h(SITE_URL . "/public/_f/kamy/recurring_appointment.php") . "'><i class='fa fa-repeat' aria-hidden='true'></i> Recurring</a>";
-        $btn = "<a class='ikamy-calendar-page__action ikamy-calendar-page__action--primary' href='" . h(SITE_URL . "/public/admin/crud/ajax/new_ajax.php?class_name=Calendar") . "' data-ikamy-modal-target='#ikamy-calendar-modal'><i class='fa fa-calendar-plus-o' aria-hidden='true'></i> Add date</a>";
-        $btnFloating = "<a class='ikamy-calendar-floating-add' href='" . h(SITE_URL . "/public/admin/crud/ajax/new_ajax.php?class_name=Calendar") . "' data-ikamy-modal-target='#ikamy-calendar-modal' title='Add date' aria-label='Add date'><i class='fa fa-calendar-plus-o' aria-hidden='true'></i><span>Add date</span></a>";
-    }
-
-
-    ?>
-
-    <?php
-    if (isCalendarPast()) { ?>
-        <header class="ikamy-calendar-page__header ikamy-calendar-page__header--past">
-            <h1><a href="<?php echo h(SITE_URL . '/public/admin/crud/ajax/manage_ajax.php?class_name=Calendar'); ?>">Past appointments calendar</a></h1>
-            <p><?php echo $txt; ?></p>
-            <nav class="ikamy-calendar-page__actions" aria-label="Calendar actions">
-                <?php echo $btn . $btnRecur . $btnCert . $btnPrevious . $btnGenPsalm; ?>
-            </nav>
-        </header>
-    <?php } else { ?>
-        <header class="ikamy-calendar-page__header">
-            <h1><a href="<?php echo h(SITE_URL . '/public/admin/crud/ajax/manage_ajax.php?class_name=Calendar'); ?>">Appointments Calendar</a></h1>
-            <p><?php echo $txt; ?></p>
-            <nav class="ikamy-calendar-page__actions" aria-label="Calendar actions">
-                <?php echo $btn . $btnRecur . $btnCert . $btnPrevious . $btnGenPsalm; ?>
-            </nav>
-        </header>
-    <?php } ?>
+<div class="container-fluid ikamy-calendar-page">
+    <header class="ikamy-calendar-page__header<?php echo $past && !$calendarGrid ? ' ikamy-calendar-page__header--past' : ''; ?>">
+        <h1><a href="/public/admin/crud/ajax/manage_ajax.php?class_name=Calendar"><?php echo $past && !$calendarGrid ? 'Past appointments calendar' : 'Appointments Calendar'; ?></a></h1>
+        <p><b><?php echo $past && !$calendarGrid ? 'before Geneva ' : 'Geneva '; ?><?php echo h($now->format('l d.m.Y H:i')); ?></b></p>
+        <nav class="ikamy-calendar-page__actions" aria-label="Calendar actions">
+            <a class="ikamy-calendar-page__action ikamy-calendar-page__action--primary"
+               href="/public/admin/crud/ajax/new_ajax.php?class_name=Calendar" data-ikamy-modal-target="#ikamy-calendar-modal"><i class="fa fa-calendar-plus-o" aria-hidden="true"></i> Ajouter</a>
+            <?php if ($calendarGrid) { ?>
+                <a class="ikamy-calendar-page__action ikamy-calendar-page__action--secondary" href="<?php echo h($agendaUrl); ?>"><i class="fa fa-list" aria-hidden="true"></i> Vue agenda</a>
+            <?php } else { ?>
+                <a class="ikamy-calendar-page__action ikamy-calendar-page__action--secondary" href="<?php echo h($gridUrl); ?>"><i class="fa fa-calendar" aria-hidden="true"></i> Vue calendrier</a>
+                <?php if (User::is_admin()) { ?>
+                    <a class="ikamy-calendar-page__action ikamy-calendar-page__action--neutral" href="/public/_f/kamy/recurring_appointment.php"><i class="fa fa-list-alt" aria-hidden="true"></i> Modèles de rendez-vous</a>
+                <?php } ?>
+                <a class="ikamy-calendar-page__action ikamy-calendar-page__action--secondary" href="<?php echo $past ? '/public/calendar.php' : '/public/calendar.php?type=Past'; ?>"><i class="fa <?php echo $past ? 'fa-calendar-check-o' : 'fa-history'; ?>" aria-hidden="true"></i> <?php echo $past ? 'Future' : 'Past'; ?></a>
+            <?php } ?>
+        </nav>
+    </header>
 
     <?php echo $session->message(); ?>
-
-    <?php echo $btnFloating ?? ""; ?>
-
+    <a class="ikamy-calendar-floating-add" href="/public/admin/crud/ajax/new_ajax.php?class_name=Calendar"
+       data-ikamy-modal-target="#ikamy-calendar-modal" title="Ajouter un rendez-vous" aria-label="Ajouter un rendez-vous"><i class="fa fa-calendar-plus-o" aria-hidden="true"></i><span>Ajouter</span></a>
 
     <div class="row ikamy-calendar-page__grid">
-
         <div class="col-lg-10 col-lg-offset-1 ikamy-calendar-page__planning">
-            <?php
-            $msg = Calendar::get_message();
-            echo $msg;
-
-            //Calendar::send_email($msg);
-            ?>
+            <?php if ($calendarGrid) { ?>
+                <section class="ikamy-calendar-board" lang="fr" aria-label="Vue calendrier">
+                    <div class="ikamy-calendar-board__top">
+                        <span class="ikamy-calendar-board__person ikamy-calendar-board__person--kamy">Kamy</span>
+                        <span class="ikamy-calendar-board__person ikamy-calendar-board__person--mum">Maman</span>
+                    </div>
+                    <?php if ($openRequested && $openEditor === '') { ?>
+                        <p class="ikamy-calendar-board__status ikamy-calendar-board__status--error" role="alert">Ce rendez-vous n’est plus disponible.</p>
+                    <?php } ?>
+                    <p id="ikamy-calendar-grid-status" class="ikamy-calendar-board__status" role="status" hidden></p>
+                    <div id="ikamy-calendar-grid" data-feed="/public/calendar_events.php"
+                         data-open-editor="<?php echo h($openEditor); ?>"
+                         data-initial-date="<?php echo h($calendarDate ? $calendarDate->format('Y-m-d') : ''); ?>"
+                         data-initial-view="<?php echo $calendarWeek ? 'timeGridWeek' : 'dayGridMonth'; ?>"></div>
+                </section>
+            <?php } else { ?>
+                <?php echo Calendar::get_message(); ?>
+            <?php } ?>
         </div>
-
     </div>
-
 </div>
 
-<!--<div class="row">-->
-
-
-<?php
-//?>
-
-<?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "footer.php") ?>
-
-
-
+<?php if ($calendarGrid) { ?>
+    <script defer src="/public/js/plugins/fullcalendar/fullcalendar-6.1.22.global.min.js"></script>
+    <script defer src="/public/js/plugins/fullcalendar/luxon-3.7.2.min.js"></script>
+    <script defer src="/public/js/plugins/fullcalendar/fullcalendar-luxon3-6.1.22.global.min.js"></script>
+    <script defer src="/public/myjs/calendar-grid.js?v=<?php echo filemtime(__DIR__ . '/myjs/calendar-grid.js'); ?>"></script>
+<?php } ?>
+<?php include(__DIR__ . '/layouts/footer.php'); ?>

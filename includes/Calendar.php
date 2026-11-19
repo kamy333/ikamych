@@ -179,6 +179,13 @@ class Calendar extends DatabaseObject
     public $person;
     public $is_birthday;
     public $input_date;
+    public $frequency;
+    public ?array $weekly_days = null;
+    public ?string $pattern_date = null;
+    public $repeat_until;
+    public $occurrence_date;
+    public $series_editor;
+    public ?array $reminder_settings = null;
 
     public static function collapse()
     {
@@ -189,155 +196,50 @@ class Calendar extends DatabaseObject
 
     public static function get_message()
     {
-        $msg = "";
-        $mail = "";
+        [$date, , , $tomorrow] = static::basic_values();
+        $past = isCalendarPast();
+        $agenda = CalendarSeries::agenda($past);
+        $sections = $past
+            ? ['past' => ['ATTENTION: Planning Past before ' . $date->format('l d.m.Y'), 2]]
+            : [
+                'soon' => ['Planning Coming up', 1],
+                'today' => ['Planning Today ' . $date->format('l d.m.Y'), 2],
+                'tomorrow' => ['Planning Tomorrow ' . $tomorrow->format('l d.m.Y'), 3],
+                'future' => ['Planning upcoming in future', 4],
+            ];
 
-        [$date, $dtTime, $dt, $datetomorrow, $tomorrow, $hour_minus_1, $hour_add_1, $hour_minus_1_comp, $hour_add_1_comp, $date_after_tomorrow, $after_tomorrow] = static::basic_values();
-
-        $subject = "Planning " . $date->format('l d.m.Y');
-
-//        $msg.=$dt."<br>";
-//        $msg.=$dtTime."<br>";
-//        $msg.=$hour_minus_1."<br>";
-//        $msg.=$hour_add_1."<br>";
-
-        if (isCalendarPast()) {
-
-            $subject = "ATTENTION: Past Planning " . $date->format('l .m.Y');
-
-            $appointments = Calendar::find_by_sql_prepared(
-                "SELECT * FROM calendar WHERE start_date < ? ORDER BY start_datetime DESC",
-                [$dt],
-                "s"
-            );
-
-            if ($appointments) {
-                $count = count($appointments);
-                $title = "<p style='background-color: red;color:white;padding-top: 0.5em;padding-bottom: 0.5em'>ATTENTION: Planning Past before " . $date->format('l d.m.Y') . " ($count)</p>";
-                [$msgo, $mailo] = static::sqlresult($appointments, $title);
-//            $msg .= $msgo; //static::sqlresult($appointments, $title);
-                $msg .= CollapseOne($title, $msgo, 2, 2);
-                $mail .= $mailo;
-                $msg .= "<br><hr>";
+        $message = '';
+        foreach ($sections as $section => [$label, $position]) {
+            $appointments = $agenda[$section];
+            if (!$appointments) {
+                continue;
             }
-
-        } else {
-
-
-            $appointments = Calendar::find_by_sql_prepared(
-                "SELECT * FROM calendar WHERE start_datetime >= ? AND start_datetime < ? ORDER BY start_datetime",
-                [$hour_minus_1_comp, $hour_add_1_comp],
-                "ss"
-            );
-
-
-            if ($appointments) {
-                $count = count($appointments);
-                $title = "Planning Coming up " . "($count)";
-                [$msgo, $mailo] = static::sqlresult($appointments, "");
-//            $msg .= $msgo; //static::sqlresult($appointments, $title);
-                $msg .= CollapseOne($title, $msgo, 1, 2);
-                $mail .= $mailo;
-                $msg .= "<br><hr>";
+            $title = $label . ' (' . count($appointments) . ')';
+            if ($past) {
+                $title = "<p style='background-color: red;color:white;padding-top: 0.5em;padding-bottom: 0.5em'>$title</p>";
             }
-
-            $appointments = Calendar::find_by_sql_prepared(
-                "SELECT * FROM calendar WHERE start_date = ? ORDER BY start_datetime",
-                [$dt],
-                "s"
-            );
-
-            if ($appointments) {
-                $count = count($appointments);
-                $title = "Planning Today " . $date->format('l d.m.Y') . " ($count)";
-                [$msgo, $mailo] = static::sqlresult($appointments, $title);
-//            $msg .= $msgo; //static::sqlresult($appointments, $title);
-                $msg .= CollapseOne($title, $msgo, 2, 2);
-                $mail .= $mailo;
-                $msg .= "<br><hr>";
-            }
-
-            $appointments = Calendar::find_by_sql_prepared(
-                "SELECT * FROM calendar WHERE start_date = ? ORDER BY start_datetime",
-                [$tomorrow],
-                "s"
-            );
-
-            if ($appointments) {
-                $count = count($appointments);
-                $title = "Planning Tomorrow " . $datetomorrow->format('l d.m.Y') . " ($count)";
-                [$msgo, $mailo] = static::sqlresult($appointments, $title);
-//            $msg .= $msgo; //static::sqlresult($appointments, $title);
-                $msg .= CollapseOne($title, $msgo, 3, 2);
-                $mail .= $mailo;
-                $msg .= "<br><hr>";
-            }
-
-            $appointments = Calendar::find_by_sql_prepared(
-                "SELECT * FROM calendar WHERE start_datetime >= ? ORDER BY start_datetime",
-                [$after_tomorrow],
-                "s"
-            );
-//        $appointments = Calendar::find_by_sql("SELECT * FROM calendar WHERE start_datetime > '$tomorrow' ORDER BY start_datetime   ");
-
-
-            if ($appointments) {
-                $count = count($appointments);
-                $title = "Planning upcoming in future " . " ($count)";
-                [$msgo, $mailo] = static::sqlresult($appointments, $title);
-//            $msg .= $msgo; //static::sqlresult($appointments, $title);
-                $msg .= CollapseOne($title, $msgo, 4, 2);
-                $mail .= $mailo;
-                $msg .= "<br><hr>";
-            }
+            [$cards] = static::sqlresult($appointments, $title);
+            $message .= CollapseOne($title, $cards, $position, 2) . '<br><hr>';
         }
 
-        // Legacy calendar email disabled; public/calendar.php now sends only the styled calendar email.
-        // static::send_email($mail, $subject);
-
-        // New styled calendar email.
-        if (class_exists('CalendarEmail')) {
-            CalendarEmail::send_current_planning();
-        }
-
-        $msg = CollapseAll($msg, 2);;
-        return $msg;
+        CalendarEmail::send_current_planning($agenda);
+        return CollapseAll($message, 2);
     }
 
     public static function basic_values()
     {
-
-        $date = new DateTimeImmutable(datetime_sql());
-
-        $dtTime = $date->format('Y-m-d H:i:s');
-        $dt = $date->format('Y-m-d');
-        $hr = $date->format('H:i:s');
-
-
-        $datetomorrow = date_create($dt);
-        date_add($datetomorrow, date_interval_create_from_date_string("1 day"));
-        $tomorrow = date_format($datetomorrow, "Y-m-d");
-
-        $date_after_tomorrow = date_create($dt);
-        date_add($date_after_tomorrow, date_interval_create_from_date_string("2 day"));
-        $after_tomorrow = date_format($date_after_tomorrow, "Y-m-d");
-
-
-        $hour_minus_1 = date('H:i:s', strtotime('-1 hour', strtotime($dtTime)));
-        $hour_add_1 = date('H:i:s', strtotime('+1 hour', strtotime($dtTime)));
-
-        $hour_minus_1_comp = date('Y-m-d H:i:s', strtotime('-1 hour', strtotime($dtTime)));
-        $hour_add_1_comp = date('Y-m-d H:i:s', strtotime('+1 hour', strtotime($dtTime)));
-
-        $my_basic_values = [];
-        array_push($my_basic_values, $date, $dtTime, $dt, $datetomorrow, $tomorrow, $hour_minus_1, $hour_add_1, $hour_minus_1_comp, $hour_add_1_comp, $date_after_tomorrow, $after_tomorrow);
-
-//        $date1=date_create("2013-03-15");
-//        $date2=date_create("2013-12-12");
-//        $diff=date_diff($date1,$date2);
-//        echo $diff->format("%R%a days");
-
-        return $my_basic_values;
+        $now = new DateTimeImmutable('now', new DateTimeZone(CalendarSeries::ZONE));
+        $tomorrow = $now->setTime(0, 0)->modify('+1 day');
+        $dayAfter = $tomorrow->modify('+1 day');
+        $hourBefore = $now->setTimestamp($now->getTimestamp() - 3600);
+        $hourAfter = $now->setTimestamp($now->getTimestamp() + 3600);
+        return [
+            $now, $now->format('Y-m-d H:i:s'), $now->format('Y-m-d'),
+            $tomorrow, $tomorrow->format('Y-m-d'),
+            $hourBefore->format('H:i:s'), $hourAfter->format('H:i:s'),
+            $hourBefore->format('Y-m-d H:i:s'), $hourAfter->format('Y-m-d H:i:s'),
+            $dayAfter, $dayAfter->format('Y-m-d'),
+        ];
     }
 
     public static function sqlresult($appointments, $title = "", $is_mail = false)
@@ -372,10 +274,11 @@ class Calendar extends DatabaseObject
         $x = 0;
 
         $date_changed = "";
+        $can_edit = CalendarSeries::canAccess();
 
         foreach ($appointments as $appointment) {
 
-            $date1 = date_create(date_sql());
+            $date1 = date_create($dt);
             $date2 = date_create($appointment->start_date);
             $diff = date_diff($date1, $date2);
             $diff_name = $diff->format("%R%a days");
@@ -400,7 +303,8 @@ class Calendar extends DatabaseObject
 
             $mydate = "$appointment->start_date $appointment->start_time";
 
-            if ($mydate >= $hour_minus_1_comp && $mydate <= $hour_add_1_comp && $appointment->start_date == $dt) {
+            $birthday = (int) $appointment->is_birthday === 1;
+            if (!$birthday && $mydate >= $hour_minus_1_comp && $mydate <= $hour_add_1_comp && $appointment->start_date == $dt) {
                 if ($mydate < $dtTime) {
                     $coming_up = "<span class='ikamy-calendar-card__status ikamy-calendar-card__status--past'>In Past</span>";
                     $coming_up_mail = "<span style='font-size: 1em;color: darkgrey;'><b>In Past<br></b></span>";
@@ -441,28 +345,20 @@ class Calendar extends DatabaseObject
                 $person = "Mum";
             }
 
-            $person_class = ($person === "Mum") ? "mum" : "kamy";
+            $person = CalendarSeries::person($appointment);
+            $person_class = strtolower($person);
             $appointment_id = (int) $appointment->id;
-            $msg .= "<article id='calendar-card-{$appointment_id}' data-calendar-id='{$appointment_id}' lang='fr' class='ikamy-calendar-card ikamy-calendar-card--{$person_class}'>";
+            $card_id = $appointment_id . ($appointment->occurrence_date ? '-' . $appointment->occurrence_date : '');
+            $msg .= "<article id='calendar-card-" . h($card_id) . "' data-calendar-id='{$appointment_id}' lang='fr' class='ikamy-calendar-card ikamy-calendar-card--{$person_class}'>";
             $mail .= "<div lang='fr' style='color:$bcolor_mail '>";
 
             $appointment_person = h($person);
             $edit_url = SITE_URL . "/public/admin/crud/ajax/edit_ajax.php?class_name=Calendar&id=" . u($appointment_id);
             $delete_url = SITE_URL . "/public/admin/crud/ajax/delete_ajax.php?class_name=Calendar&id=" . u($appointment_id) . "&return_to=" . u(current_request_uri());
-            $calendar_person_value = (strtolower((string)$appointment->person) === "mum" || (string)$appointment->person === "1") ? "1" : "0";
-            $calendar_birthday_value = ((string)$appointment->is_birthday === "1") ? "1" : "0";
-            $calendar_start_time = !empty($appointment->start_time) ? date("H:i", strtotime($appointment->start_time)) : "";
-            $calendar_end_time = (!empty($appointment->end_time) && $appointment->end_time !== "00:00:00") ? date("H:i", strtotime($appointment->end_time)) : "";
             $calendar_edit_data = " data-ikamy-modal-target=\"#ikamy-calendar-modal\"" .
                 " data-ikamy-calendar-edit=\"1\"" .
                 " data-calendar-id=\"" . h($appointment_id) . "\"" .
-                " data-calendar-person=\"" . h($calendar_person_value) . "\"" .
-                " data-calendar-title=\"" . h($appointment->title) . "\"" .
-                " data-calendar-start-date=\"" . h($appointment->start_date) . "\"" .
-                " data-calendar-start-time=\"" . h($calendar_start_time) . "\"" .
-                " data-calendar-end-time=\"" . h($calendar_end_time) . "\"" .
-                " data-calendar-comment=\"" . h($appointment->comment) . "\"" .
-                " data-calendar-birthday=\"" . h($calendar_birthday_value) . "\"";
+                " data-calendar-editor=\"" . h(json_encode(CalendarSeries::editor($appointment), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)) . "\"";
             $edit = "<a class='ikamy-calendar-card__person' href='" . h($edit_url) . "' $calendar_edit_data>$appointment_person</a>";
             $edit1 = "<span class='ikamy-calendar-card__person'>$appointment_person</span>";
 
@@ -476,10 +372,11 @@ class Calendar extends DatabaseObject
 
             $nbsp = str_repeat("&nbsp;", 20);
 
-            if (User::is_admin()) {
+            if ($can_edit) {
+                $delete_action = "<a class='ikamy-calendar-card__action ikamy-calendar-card__action--delete' href='" . h($edit_url) . "' $calendar_edit_data data-calendar-delete='1' aria-label='Supprimer le rendez-vous' title='Supprimer le rendez-vous'><i class='fa fa-trash' aria-hidden='true'></i></a>";
                 $msg .= "<div class='ikamy-calendar-card__top'>
                     <div class='ikamy-calendar-card__title'>$coming_up $edit <span class='ikamy-calendar-card__separator'>:</span> <strong>" . h($appointment->title) . "</strong></div>
-                    <div class='ikamy-calendar-card__actions'>$edit_action $delete</div>
+                    <div class='ikamy-calendar-card__actions'>$edit_action $delete_action</div>
                 </div>";
             } else {
                 $msg .= "<div class='ikamy-calendar-card__top'>
@@ -504,10 +401,10 @@ class Calendar extends DatabaseObject
             $hourmin = date("H:i", strtotime($mydate));
 
 
-            $time_text = $date->format('l d.m.Y') . " @ " . $hourmin;
+            $time_text = $date->format('l d.m.Y') . ($birthday ? ' · Anniversaire, toute la journée' : ' @ ' . $hourmin);
             $mail .= "<b> " . $date->format('l d.m.Y') . " @ " . $hourmin . "</b> $myday_mail $nbsp $delete";
 
-            if ($appointment->end_time != '00:00:00') {
+            if (!$birthday && $appointment->end_time && $appointment->end_time !== '00:00:00') {
                 $mydate1 = "$appointment->start_date $appointment->end_time";
                 $hourmin1 = date("H:i", strtotime($mydate1));
                 $time_text .= " to " . $hourmin1;
