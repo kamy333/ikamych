@@ -38,7 +38,7 @@ class UserApiToken
         ];
     }
 
-    public static function authenticateBearerToken(string $required_ability = 'saved-links:create')
+    public static function authenticateBearerToken(string $required_ability = 'saved-links:create', bool $trackUsage = true)
     {
         global $database;
 
@@ -67,7 +67,9 @@ class UserApiToken
             return false;
         }
 
-        self::markUsed((int)$row['id']);
+        if ($trackUsage) {
+            self::markUsed((int)$row['id']);
+        }
 
         return [
             'user' => $user,

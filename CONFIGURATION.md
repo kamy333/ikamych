@@ -29,7 +29,6 @@ Preferred production setup is environment variables:
 - `IKAMY_EMAIL_PASSWORD`
 - `IKAMY_MAIL_HOST`
 - `IKAMY_SECRET_KEY`
-- `IKAMY_CODE_CALENDAR`
 - `IKAMY_BOOKING_MYEXPENSE_TOKEN`
 - `IKAMY_MEDICAL_CERTIFICATE_REMINDER_TOKEN`
 - `IKAMY_CONTRIBUTION_ASSISTANCE_REMINDER_TOKEN`
@@ -66,6 +65,65 @@ secret-key credentials.
 If any `IKAMY_*` config variable is present, the loader assumes environment mode
 and requires all mandatory `IKAMY_*` values listed above. This avoids mixing
 partial environment config with stale file config.
+
+## Calendar database migration
+
+Apply the [calendar recurrence migration](sql/2026_11_19_calendar_recurrence.sql)
+and then the [daily recurrence migration](sql/2026_11_19_calendar_recurrence_daily.sql)
+followed by the [weekly days migration](sql/2026_11_19_calendar_recurrence_weekdays.sql)
+and the [annual recurrence cutoff migration](sql/2026_11_19_calendar_recurrence_yearly_end.sql)
+to the application database before deploying the calendar changes. Existing
+weekly series retain their start weekday, and existing birthday flags are
+used as yearly rules. Calendar access requires a signed-in Kamy or
+administrator account.
+
+## Calendar e-mail reminders
+
+Apply the [reminder migration](sql/2026_11_19_calendar_reminders.sql) after the
+recurrence migrations, followed by the [additional lead-time migration](sql/2026_11_19_calendar_reminders_additional_lead.sql).
+The reminders use the same SMTP configuration and Kamy account e-mail address
+as the hourly agenda. Timed appointments with default settings use 20:00
+Geneva time the day before, two elapsed hours before the start, and one elapsed
+hour before the start. Existing custom settings retain their chosen times.
+Birthdays use an opt-in reminder the day before.
+
+Create a separate scheduled task targeting the production HTTPS URL
+`/public/email_script/calendar_reminders.php`. Configure
+`IKAMY_CALENDAR_REMINDERS_TOKEN` on the server (or `CALENDAR_REMINDERS_TOKEN`
+in its private PHP config) with a random secret of at least 32 characters.
+The app can also read `.ikamy-calendar-reminders.token` one directory above
+the site root, with access restricted to the hosting account.
+Use HTTP Basic authentication with username `calendar-reminders` and the
+secret as the password. The task also accepts an HTTPS POST with an
+`Authorization: Bearer` header. Keep the secret out of URLs and source control.
+
+Run the task every minute when available. A 15-minute interval also works,
+with up to 15 minutes of scheduling delay in normal operation. The task
+catches up over the previous 30 minutes while the appointment is still in the
+future. Appending `?dry_run=1` reports the number of due times without sending
+or recording deliveries. Local hosts always simulate. SMTP failures return
+HTTP 502 and are recorded in `calendar_reminder_delivery`. An attempt whose
+delivery could be uncertain is recorded without an automatic resend.
+
+Keep the hourly agenda task on its own schedule. A pre-existing
+`/public/calendar.php?code=…` URL continues to send only the agenda if
+its original `CODE_CALENDAR` or `IKAMY_CODE_CALENDAR` is still configured.
+The URL returns no appointment data.
+
+## Windows calendar reminders
+
+Build the application with
+`windows/Ikamy.Reminders/Build.ps1 -Output '<path>/Rappels iKamy.exe'`.
+It uses the Windows .NET Framework compiler and the read-only endpoint
+`/public/calendar_desktop_reminders.php`, with the same timing and exceptions
+as the e-mail reminders. The endpoint uses a separate user API token for
+the Kamy account with ability `calendar:reminders:read`.
+
+The application reads the token encrypted for the Windows user under
+`%LOCALAPPDATA%/iKamy/Rappels/token.dat`. The device token can be revoked from
+the iKamy saved-links API-token management area. Dismissals are kept locally,
+and the e-mail delivery records are independent. Use `--background` to start in
+the notification area, or `--demo` to test the display without connecting.
 
 ## Environment detection
 
