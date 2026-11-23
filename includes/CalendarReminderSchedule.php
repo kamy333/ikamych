@@ -122,6 +122,7 @@ class CalendarReminderSchedule
                     'scheduledAt' => $time,
                     ...$details,
                     'detail' => str_replace('Temps restant à l’envoi', 'Temps restant', $details['detail']),
+                    'url' => CalendarSeries::appointmentUrl($event, 'https://ikamy.ch'),
                 ];
             }
         }

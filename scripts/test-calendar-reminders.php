@@ -67,7 +67,8 @@ verify(runReminders('2032-03-27 20:00') === [[$appointment, null, ['day_before']
 verify(runReminders('2032-03-27 20:10') === [], 'An overlapping run must not send again.');
 $desktop = CalendarReminderSchedule::desktopAlerts(new DateTimeImmutable('2032-03-27 20:10', new DateTimeZone(CalendarSeries::ZONE)));
 verify(count($desktop) === 1 && $desktop[0]['keys'] === [$appointment . ':single:day_before']
-    && $desktop[0]['headline'] === 'Demain' && !$desktop[0]['mum'],
+    && $desktop[0]['headline'] === 'Demain' && !$desktop[0]['mum']
+    && $desktop[0]['url'] === 'https://ikamy.ch/public/calendar.php?view=calendar&date=2032-03-28&open_appointment=' . $appointment,
     'The desktop should show the same due reminder independently of e-mail delivery.');
 saveAppointment(['start_time' => '05:15'], $appointment);
 verify(runReminders('2032-03-28 01:30') === [], 'Rescheduling must cancel the old lead time.');
@@ -210,6 +211,11 @@ foreach ([[$singleReminder, $singleLink], [$recurringReminder, $recurringLink]] 
         && str_contains($reminder['text'], "Ouvrir le rendez-vous\n$link"),
         'The HTML and plain-text reminders should open the same appointment as the hourly e-mail.');
 }
+$desktop = CalendarReminderSchedule::desktopAlerts(new DateTimeImmutable("$movedDay 13:00", $tz));
+$movedReminder = array_values(array_filter($desktop, static fn (array $alert): bool =>
+    in_array("$digestSeries:$originalDay:lead", $alert['keys'], true)));
+verify(count($movedReminder) === 1 && $movedReminder[0]['url'] === 'https://ikamy.ch' . substr($recurringLink, strlen(SITE_URL)),
+    'The desktop should open the moved occurrence using its current date and original occurrence key.');
 CalendarSeries::write($digestSeries, 'occurrence', $originalDay, 'delete', []);
 verify(CalendarSeries::findAppointment($digestSeries, $originalDay) === null, 'A cancelled occurrence must not be opened by a stale e-mail link.');
 

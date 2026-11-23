@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -62,6 +64,7 @@ namespace Ikamy.Reminders
         [DataMember(Name = "title")] public string Title { get; set; }
         [DataMember(Name = "when")] public string When { get; set; }
         [DataMember(Name = "detail")] public string Detail { get; set; }
+        [DataMember(Name = "url")] public string Url { get; set; }
 
         internal static Reminder Preview(bool mum)
         {
@@ -379,13 +382,20 @@ namespace Ikamy.Reminders
             Color ink = Color.FromArgb(15, 23, 42);
             Color tint = reminder.Mum ? Color.FromArgb(252, 165, 165) : Color.FromArgb(0, 220, 227);
             Color accent = reminder.Mum ? Color.FromArgb(185, 28, 28) : Color.FromArgb(8, 145, 178);
+            Uri appointmentUrl;
+            bool canOpen = Uri.TryCreate(reminder.Url, UriKind.Absolute, out appointmentUrl)
+                && appointmentUrl.Scheme == Uri.UriSchemeHttps && appointmentUrl.IsDefaultPort
+                && appointmentUrl.Host == "ikamy.ch" && appointmentUrl.UserInfo.Length == 0
+                && appointmentUrl.AbsolutePath == "/public/calendar.php";
+            bool hasDetail = !string.IsNullOrEmpty(reminder.Detail);
+            int contentHeight = hasDetail ? 220 : 193;
             Text = "Rappel iKamy";
             AccessibleName = Text;
             Font = new Font("Segoe UI", 10F);
             ForeColor = ink;
             BackColor = Color.White;
             AutoScaleMode = AutoScaleMode.None;
-            ClientSize = layout.Size(460, string.IsNullOrEmpty(reminder.Detail) ? 193 : 220);
+            ClientSize = layout.Size(460, contentHeight + (canOpen ? 48 : 0));
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = false;
@@ -422,14 +432,41 @@ namespace Ikamy.Reminders
                 Text = reminder.Title, Location = layout.Point(21, 109), Size = layout.Size(417, 44),
                 Font = new Font("Segoe UI", 13F, FontStyle.Bold), AutoEllipsis = true
             });
-            var timing = reminder.When + (string.IsNullOrEmpty(reminder.Detail) ? "" : Environment.NewLine + reminder.Detail);
+            var timing = reminder.When + (hasDetail ? Environment.NewLine + reminder.Detail : "");
             Controls.Add(new Label
             {
-                Text = timing, Location = layout.Point(22, 156), Size = layout.Size(415, 50),
+                Text = timing, Location = layout.Point(22, 156), Size = layout.Size(415, hasDetail ? 50 : 30),
                 ForeColor = Color.FromArgb(51, 65, 85), AutoEllipsis = true
             });
+            if (canOpen)
+            {
+                var open = new Button
+                {
+                    Name = "OpenAppointment", Text = "Ouvrir le rendez-vous",
+                    Location = layout.Point(22, contentHeight), Size = layout.Size(206, 36),
+                    FlatStyle = FlatStyle.Flat, BackColor = ink, ForeColor = Color.White, Cursor = Cursors.Hand
+                };
+                open.FlatAppearance.BorderSize = 0;
+                open.Click += delegate { OpenAppointment(appointmentUrl); };
+                Controls.Add(open);
+            }
             var area = Screen.PrimaryScreen.WorkingArea;
             Location = new Point(area.Left + (area.Width - Width) / 2, area.Top + (area.Height - Height) / 2);
+        }
+
+        private void OpenAppointment(Uri url)
+        {
+            try
+            {
+                using (Process.Start(new ProcessStartInfo(url.AbsoluteUri) { UseShellExecute = true })) { }
+            }
+            catch (Win32Exception)
+            {
+                MessageBox.Show(this, "Impossible d’ouvrir le navigateur par défaut.", Text,
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            Close();
         }
 
         protected override void OnShown(EventArgs e)
