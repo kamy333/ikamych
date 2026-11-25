@@ -109,7 +109,7 @@ class Form extends DatabaseObject
 
     private function required_label($label)
     {
-        $output = $label;
+        $output = ikamy_t($label);
         if ($this->required) {
             $output .= "<span class='ikamy-required-star' aria-hidden='true'>*</span>";
         }
@@ -309,7 +309,7 @@ class Form extends DatabaseObject
             }
 
             if (isset($this->placeholder)) {
-                $output .= "placeholder='{$this->placeholder}' ";
+                $output .= "placeholder='" . ikamy_te($this->placeholder) . "' ";
             }
 
             if (isset($this->size)) {

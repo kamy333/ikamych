@@ -203,16 +203,16 @@ if($requested_id !== false && $requested_id !== null){
 
 
 <div class="col-md-7 col-md-offset-2 col-lg-7 col-lg-offset-2">
-    <a class="btn btn-warning " href="index.php">Index</a> &nbsp;
-    <a class="btn btn-primary" href="<?php echo h($class_name::$page_manage) ?>" >Manage User</a>
+    <a class="btn btn-warning " href="index.php"><?php echo ikamy_te('Index'); ?></a> &nbsp;
+    <a class="btn btn-primary" href="<?php echo h($class_name::$page_manage) ?>" ><?php echo ikamy_te('Manage User'); ?></a>
 
     <div class ="background_light_blue">
 
 
         <form name="form_client"  autocomplete="off"   class="form-horizontal" method="post" action="<?php echo h($post_link);?>" enctype="multipart/form-data">
 
-            <fieldset id="login" title="User">
-                <legend class="text-center" style="color: #0000ff">Update User</legend>
+            <fieldset id="login" title="<?php echo ikamy_te('User'); ?>">
+                <legend class="text-center" style="color: #0000ff"><?php echo ikamy_te('Update User'); ?></legend>
 
 
 
@@ -231,11 +231,11 @@ if($requested_id !== false && $requested_id !== null){
 
 
             <div class="col-sm-offset-3 col-sm-7 col-xs-3">
-                <button type="submit" name="submit" class="btn btn-primary">Update</button>
+                <button type="submit" name="submit" class="btn btn-primary"><?php echo ikamy_te('Update'); ?></button>
             </div>
 
             <div class="text-right " >
-                <a href="<?php echo h($class_name::$page_manage); ?>" class="btn btn-info " role="button">Cancel</a>
+                <a href="<?php echo h($class_name::$page_manage); ?>" class="btn btn-info " role="button"><?php echo ikamy_te('Cancel'); ?></a>
             </div>
 
 

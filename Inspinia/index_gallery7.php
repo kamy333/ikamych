@@ -42,7 +42,7 @@
 
                     <div class="ibox-content">
 
-                        <h2>Maman Bozorgue<span class="pull-right"> <a href="index.php" class="btn btn-primary">back Home</a></span> </h2>
+                        <h2>Maman Bozorgue<span class="pull-right"> <a href="index.php" class="btn btn-primary"><?php echo ikamy_te('back Home'); ?></a></span> </h2>
                         <blockquote>I had so much love for Maman Bozorgue. She didn't have an inch of evil in her. She was a saint and when I seek comfort I think of her and my heart is filled with warmth.</blockquote>
 
 

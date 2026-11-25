@@ -9,6 +9,9 @@ $user_id = (int)$session->user_id;
 $page_url = '/public/saved_links.php';
 $saved_links_return_to = current_request_uri();
 $saved_links_csrf_id = 'saved_links';
+$results_only = request_is_get() && ($_SERVER['HTTP_X_IKAMY_SAVED_LINKS'] ?? '') === 'results';
+require_once(LIB_PATH . DS . 'SavedLinkTheme.php');
+$themes_available = SavedLinkTheme::available();
 
 if (request_is_post()) {
     if (!request_is_same_domain() || !csrf_token_is_valid($saved_links_csrf_id) || !csrf_token_is_recent($saved_links_csrf_id)) {
@@ -22,20 +25,46 @@ if (request_is_post()) {
         if ($action === 'generate_token') {
             $generated = UserApiToken::generateForUser($user_id, $_POST['token_name'] ?? 'Chrome URL Saver');
             $_SESSION['saved_links_new_token'] = $generated['token'];
-            $session->message('New Chrome extension token created.');
+            $_SESSION['saved_links_open_token'] = true;
+            $session->message('Nouveau jeton Chrome créé.');
             $session->ok(true);
-            redirect_to($page_url);
+            redirect_to(saved_links_safe_return_url($page_url));
         }
 
         if ($action === 'revoke_token') {
             $id = saved_links_post_id('id');
             if (UserApiToken::revokeForUser($user_id, $id)) {
-                $session->message('Token revoked.');
+                $session->message('Jeton révoqué.');
                 $session->ok(true);
             } else {
-                $session->message('Token could not be revoked.');
+                $session->message('Impossible de révoquer ce jeton.');
             }
-            redirect_to($page_url);
+            $_SESSION['saved_links_open_token'] = true;
+            redirect_to(saved_links_safe_return_url($page_url));
+        }
+
+        if ($action === 'assign_themes') {
+            if (!$themes_available) {
+                throw new InvalidArgumentException('Les thèmes sont temporairement indisponibles.');
+            }
+
+            $id = saved_links_post_id('id');
+            $theme_ids = is_array($_POST['theme_ids'] ?? null) ? array_filter($_POST['theme_ids'], 'is_string') : [];
+            $new_theme = is_string($_POST['new_theme'] ?? null) ? $_POST['new_theme'] : '';
+            try {
+                SavedLinkTheme::assignForUser($user_id, $id, $theme_ids, $new_theme);
+            } catch (InvalidArgumentException $exception) {
+                $_SESSION['saved_links_theme_error'] = [
+                    'id' => $id,
+                    'ids' => array_map('intval', $theme_ids),
+                    'name' => mb_substr($new_theme, 0, 180),
+                    'message' => ikamy_t($exception->getMessage()),
+                ];
+                redirect_to(saved_links_safe_return_url($page_url));
+            }
+            $session->message('Thèmes du lien mis à jour.');
+            $session->ok(true);
+            redirect_to(saved_links_safe_return_url($page_url));
         }
 
         if ($action === 'update_link') {
@@ -101,7 +130,7 @@ if (request_is_post()) {
                 SavedLink::setStatusForUser($user_id, $id, 'archived');
             }
 
-            $session->message('Saved link added to MyLinks as ID ' . $new_link_id . '.');
+            $session->message(sprintf(ikamy_t('Saved link added to MyLinks (ID %s).'), $new_link_id));
             $session->ok(true);
             redirect_to(saved_links_safe_return_url($page_url));
         }
@@ -111,56 +140,88 @@ if (request_is_post()) {
     }
 }
 
-$new_token = $_SESSION['saved_links_new_token'] ?? '';
-unset($_SESSION['saved_links_new_token']);
-
-$status_filter = trim((string)($_GET['status'] ?? ''));
+$status_filter = (string)filter_input(INPUT_GET, 'status');
 if ($status_filter !== '' && !in_array($status_filter, SavedLink::statusOptions(), true)) {
     $status_filter = '';
 }
 
-$search = trim((string)($_GET['search'] ?? ''));
+$search = mb_substr(trim((string)filter_input(INPUT_GET, 'search')), 0, 180);
+preg_match_all('/"([^"]+)"|[^\s"]+/u', $search, $search_parts, PREG_SET_ORDER);
+$search_terms = array_values(array_filter(array_map(
+    static fn(array $part): string => trim($part[1] ?? $part[0]),
+    $search_parts
+), static fn(string $term): bool => $term !== ''));
+
 $view = ($_GET['view'] ?? '') === 'gallery' ? 'gallery' : 'list';
-$type_filter = trim((string)($_GET['type'] ?? ''));
+$type_filter = (string)filter_input(INPUT_GET, 'type');
 if (!array_key_exists($type_filter, saved_links_content_types())) {
     $type_filter = '';
 }
-$links = SavedLink::allForUser($user_id, [
-    'status' => $status_filter,
-    'search' => $search,
-    'limit' => 200,
-]);
-$links = array_map(function (array $link): array {
-    $link['content_type'] = saved_links_classify($link);
+$themes = $themes_available ? SavedLinkTheme::forUser($user_id) : [];
+$theme_filter = (string)filter_input(INPUT_GET, 'theme');
+if (!$themes_available || ($theme_filter !== 'none' && !isset($themes[$theme_filter]))) {
+    $theme_filter = '';
+}
+$sort_options = ['' => 'Plus récents', 'oldest' => 'Plus anciens', 'title' => 'Titre A à Z'];
+$sort = (string)filter_input(INPUT_GET, 'sort');
+if (!isset($sort_options[$sort])) {
+    $sort = '';
+}
+$filter_params = ['search' => $search, 'status' => $status_filter, 'type' => $type_filter, 'theme' => $theme_filter, 'sort' => $sort, 'view' => $view];
+$has_filters = $search !== '' || $status_filter !== '' || $type_filter !== '' || $theme_filter !== '' || $sort !== '';
+$counts = SavedLink::countsForUser($user_id);
+$display_counts = array_fill_keys(array_keys($counts), 0);
+$matching_links = [];
+foreach (SavedLink::forLibrary($user_id, $search_terms, $theme_filter, $sort, $themes_available) as $link) {
+    $type = saved_links_classify($link);
+    if ($type_filter !== '' && $type_filter !== $type
+        && !($type_filter === 'moving_image' && in_array($type, ['video', 'reel'], true))) {
+        continue;
+    }
+    $display_counts['all']++;
+    $display_counts[$link['status']]++;
+    if ($status_filter === '' || $link['status'] === $status_filter) {
+        $link['content_type'] = $type;
+        $matching_links[] = $link;
+    }
+}
+$result_count = count($matching_links);
+$per_page = 36;
+$last_page = max(1, (int)ceil($result_count / $per_page));
+$current_page = min($last_page, max(1, (int)filter_input(INPUT_GET, 'page', FILTER_VALIDATE_INT)));
+$links = array_slice($matching_links, ($current_page - 1) * $per_page, $per_page);
+$assigned_themes = $themes_available ? SavedLinkTheme::forLinks($user_id, array_column($links, 'id')) : [];
+$links = array_map(static function (array $link): array {
     $link['embed_url'] = saved_links_embed_url($link);
     $link['thumbnail_url'] = saved_links_thumbnail_url($link);
     $link['play_on_facebook'] = saved_links_play_on_facebook($link);
     return $link;
 }, $links);
-if ($type_filter !== '') {
-    $links = array_values(array_filter($links, function (array $link) use ($type_filter): bool {
-        return $link['content_type'] === $type_filter;
-    }));
-}
-$counts = SavedLink::countsForUser($user_id);
-$display_counts = $counts;
-if ($type_filter !== '') {
-    $display_counts = ['all' => 0, 'inbox' => 0, 'kept' => 0, 'archived' => 0];
-    foreach (SavedLink::allForUser($user_id, ['search' => $search, 'limit' => 500]) as $candidate) {
-        if (saved_links_classify($candidate) === $type_filter) {
-            $display_counts['all']++;
-            $display_counts[$candidate['status']]++;
-        }
-    }
-}
-$tokens = UserApiToken::tokensForUser($user_id);
 $link_categories = saved_links_link_categories();
+$stored_csrf_token = $_SESSION['csrf_token' . $saved_links_csrf_id] ?? '';
+$saved_links_csrf_token = $results_only && $stored_csrf_token !== '' && csrf_token_is_recent($saved_links_csrf_id)
+    ? $stored_csrf_token
+    : create_csrf_token($saved_links_csrf_id);
+
+if ($results_only) {
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: private, no-store');
+    header('X-Ikamy-Saved-Links: results');
+    include LIB_PATH . DS . 'saved_links_results.php';
+    exit;
+}
+
+$new_token = $_SESSION['saved_links_new_token'] ?? '';
+$open_token_dialog = !empty($_SESSION['saved_links_open_token']);
+$theme_error = $_SESSION['saved_links_theme_error'] ?? null;
+unset($_SESSION['saved_links_new_token'], $_SESSION['saved_links_open_token'], $_SESSION['saved_links_theme_error']);
+$tokens = UserApiToken::tokensForUser($user_id);
 $api_endpoint = SITE_URL . '/public/api/v1/saved-links.php';
-$saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
 ?>
 <?php $layout_context = 'public'; ?>
 <?php $active_menu = 'saved_links'; ?>
-<?php $stylesheets = ''; ?>
+<?php $stylesheets = 'ikamy_home'; ?>
+<?php $body_class = 'saved-links-body'; ?>
 <?php $fluid_view = true; ?>
 <?php $javascript = ''; ?>
 <?php $incl_message_error = true; ?>
@@ -168,15 +229,10 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
 <?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . 'nav.php'); ?>
 
 <style>
-    body {
-        background: #eef3f8;
-        padding-top: 56px;
-    }
-
     .saved-links-page {
-        color: #162033;
+        color: var(--ikamy-ink);
         min-height: calc(100vh - 56px);
-        padding: 22px 18px 82px;
+        padding: 16px 0 44px;
     }
 
     .saved-links-shell {
@@ -185,80 +241,117 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
     }
 
     .saved-links-header {
-        align-items: flex-end;
+        align-items: center;
         display: flex;
-        gap: 16px;
+        flex-wrap: wrap;
+        gap: 10px 16px;
         justify-content: space-between;
-        margin-bottom: 18px;
+        margin-bottom: 12px;
     }
 
     .saved-links-header h1 {
-        color: #0b4778;
-        font-size: 32px;
-        font-weight: 800;
-        line-height: 1.15;
+        color: var(--ikamy-ink);
+        font: 400 clamp(32px, 4.5vw, 48px)/1.06 var(--ikamy-serif);
+        letter-spacing: -.035em;
         margin: 0;
     }
 
     .saved-links-header p {
-        color: #4b6179;
-        margin: 6px 0 0;
+        color: var(--ikamy-muted);
+        margin: 4px 0 0;
+    }
+
+    .saved-links-header__actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
     }
 
     .saved-links-panel,
     .saved-link-item {
         background: #fff;
-        border: 1px solid #d8e2ec;
-        border-radius: 8px;
-        box-shadow: 0 14px 34px rgba(15, 23, 42, 0.07);
+        border: 1px solid var(--ikamy-line);
+        border-radius: 10px;
     }
 
     .saved-links-panel {
-        margin-bottom: 18px;
-        padding: 18px;
+        margin-bottom: 10px;
+        padding: 12px;
     }
 
-    details.saved-links-panel {
-        padding: 0;
-    }
-
-    .saved-links-panel h2 {
-        color: #163f63;
-        font-size: 18px;
-        font-weight: 800;
-        margin: 0 0 14px;
-    }
-
-    .saved-links-panel__summary {
-        align-items: center;
-        cursor: pointer;
-        display: flex;
-        gap: 12px;
-        justify-content: space-between;
-        list-style: none;
-        padding: 18px;
-    }
-
-    .saved-links-panel__summary::-webkit-details-marker {
-        display: none;
-    }
-
-    .saved-links-panel__summary h2 {
+    .saved-links-dialog__header h2 {
+        color: var(--ikamy-ink);
+        font: 400 26px/1.12 var(--ikamy-serif);
         margin: 0;
     }
 
-    .saved-links-panel__summary i {
-        color: #31556f;
-        transition: transform 0.16s ease;
+    .saved-links-dialog {
+        background: var(--ikamy-card);
+        border: 1px solid var(--ikamy-line);
+        border-radius: 14px;
+        box-shadow: 0 22px 64px rgb(11 40 104 / 20%);
+        color: var(--ikamy-ink);
+        max-height: calc(100dvh - 32px);
+        padding: 0;
+        width: min(610px, calc(100vw - 28px));
     }
 
-    details[open] > .saved-links-panel__summary i {
-        transform: rotate(180deg);
+    .saved-links-dialog::backdrop {
+        background: rgb(10 33 82 / 55%);
+    }
+
+    .saved-links-dialog__header {
+        align-items: center;
+        background: var(--ikamy-panel-fill);
+        display: flex;
+        gap: 12px;
+        justify-content: space-between;
+        padding: 12px 16px;
     }
 
     .saved-links-panel__body {
-        border-top: 1px solid #e5edf5;
-        padding: 18px;
+        border-top: 1px solid var(--ikamy-line);
+        padding: 16px;
+    }
+
+    .saved-links-theme-choices {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 14px;
+    }
+
+    .saved-links-theme-choices legend {
+        border: 0;
+        color: var(--ikamy-muted);
+        font-size: 13px;
+        font-weight: 700;
+        margin: 0 0 5px;
+    }
+
+    .saved-links-theme-choices label {
+        align-items: center;
+        background: var(--ikamy-tint);
+        border-radius: 6px;
+        display: inline-flex;
+        gap: 6px;
+        overflow-wrap: anywhere;
+        padding: 4px 8px;
+    }
+
+    .saved-links-theme-choices input {
+        accent-color: var(--ikamy-accent);
+        margin: 0;
+    }
+
+    .saved-links-field [aria-invalid="true"] {
+        border-color: #b42318;
+    }
+
+    .saved-links-field-error {
+        color: #b42318;
+        font-size: 13px;
+        margin: 5px 0 0;
     }
 
     .saved-links-help {
@@ -294,10 +387,73 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
     }
 
     .saved-links-token-grid,
-    .saved-links-filter {
+    .saved-links-search-line {
         display: grid;
-        gap: 12px;
+        gap: 8px;
         grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .saved-links-search-panel {
+        background: var(--ikamy-panel-fill);
+    }
+
+    .saved-links-search-options {
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        margin-top: 8px;
+    }
+
+    .saved-links-search-options label {
+        align-items: center;
+        color: var(--ikamy-ink);
+        display: inline-flex;
+        font-size: 13px;
+        gap: 6px;
+        margin: 0;
+        max-width: 100%;
+    }
+
+    .saved-links-search-options select {
+        background: var(--ikamy-card);
+        border: 1px solid var(--ikamy-line);
+        border-radius: 6px;
+        color: var(--ikamy-ink);
+        max-width: min(190px, 55vw);
+        min-height: 32px;
+        padding: 4px 5px;
+    }
+
+    .saved-links-search-options small {
+        color: var(--ikamy-muted);
+        margin-left: auto;
+    }
+
+    .saved-links-search-feedback {
+        color: var(--ikamy-muted);
+        font-size: 13px;
+        font-weight: 700;
+        margin: 6px 0 0;
+    }
+
+    .saved-links-search-feedback:empty {
+        margin: 0;
+    }
+
+    .saved-links-search-feedback.is-error {
+        color: #9f1527;
+    }
+
+    .saved-links-reset {
+        color: var(--ikamy-accent);
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    .saved-links-page :focus-visible {
+        outline: 2px solid var(--ikamy-accent);
+        outline-offset: 2px;
     }
 
     .saved-links-field label {
@@ -312,9 +468,10 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
     .saved-links-field input,
     .saved-links-field textarea,
     .saved-links-field select {
-        border: 1px solid #cbd8e5;
+        background: var(--ikamy-card);
+        border: 1px solid var(--ikamy-line);
         border-radius: 6px;
-        color: #1d2b3f;
+        color: var(--ikamy-ink);
         display: block;
         min-height: 40px;
         padding: 8px 10px;
@@ -345,23 +502,28 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
     }
 
     .saved-links-btn--primary {
-        background: #0b8fcb;
+        background: var(--ikamy-button-fill);
+        color: #fff;
+    }
+
+    .saved-links-btn--primary:is(:hover, :focus) {
+        background: var(--ikamy-button-hover);
         color: #fff;
     }
 
     .saved-links-btn--neutral {
-        background: #e8eef5;
-        color: #254158;
+        background: var(--ikamy-tint);
+        color: var(--ikamy-accent-dark);
     }
 
     .saved-links-btn--success {
-        background: #0f766e;
-        color: #fff;
+        background: var(--ikamy-sky-tint);
+        color: var(--ikamy-accent-dark);
     }
 
     .saved-links-btn--danger {
-        background: #b42318;
-        color: #fff;
+        background: #fff0f3;
+        color: #9f1527;
     }
 
     .saved-links-token {
@@ -402,28 +564,43 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
         margin-right: 10px;
     }
 
-    .saved-links-tabs {
+    .saved-links-results-bar,
+    .saved-links-tabs,
+    .saved-links-view-switch,
+    .saved-links-pagination {
+        align-items: center;
         display: flex;
         flex-wrap: wrap;
-        gap: 8px;
-        margin-bottom: 14px;
+        gap: 6px;
+    }
+
+    .saved-links-results-bar {
+        justify-content: space-between;
+        margin-bottom: 10px;
+    }
+
+    .saved-links-pagination {
+        color: var(--ikamy-muted);
+        justify-content: center;
+        gap: 12px;
+        margin-top: 14px;
     }
 
     .saved-links-tab {
         background: #fff;
-        border: 1px solid #c9d7e5;
-        border-radius: 6px;
-        color: #30465e;
-        font-weight: 800;
-        padding: 8px 11px;
+        border: 1px solid var(--ikamy-line);
+        border-radius: 7px;
+        color: var(--ikamy-ink);
+        font-weight: 700;
+        padding: 6px 10px;
         text-decoration: none;
     }
 
     .saved-links-tab--active,
     .saved-links-tab:hover,
     .saved-links-tab:focus {
-        background: #163f63;
-        border-color: #163f63;
+        background: var(--ikamy-accent-dark);
+        border-color: var(--ikamy-accent-dark);
         color: #fff;
         text-decoration: none;
     }
@@ -433,55 +610,53 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
         gap: 12px;
     }
 
-    .saved-links-view-switch {
-        display: flex;
-        gap: 8px;
-        margin-bottom: 14px;
-    }
-
     .saved-links-list--gallery {
-        grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
         align-items: stretch;
         padding-inline: 36px;
     }
 
     .saved-links-row-nav {
         display: grid;
-        gap: 10px;
+        gap: 8px;
         position: fixed;
         top: 50%;
         transform: translateY(-50%);
         z-index: 1000;
     }
 
+    .saved-links-row-nav[hidden] {
+        display: none;
+    }
+
     .saved-links-row-nav--left {
-        left: 6px;
+        left: max(6px, env(safe-area-inset-left));
     }
 
     .saved-links-row-nav--right {
-        right: 6px;
+        right: max(6px, env(safe-area-inset-right));
     }
 
     .saved-links-row-nav button {
         align-items: center;
         background: #fff;
-        border: 2px solid #0b8fcb;
-        border-radius: 12px;
-        box-shadow: 0 5px 18px rgba(9, 28, 48, 0.22);
-        color: #0b4778;
+        border: 1px solid var(--ikamy-accent);
+        border-radius: 8px;
+        box-shadow: 0 4px 12px rgb(11 40 104 / 12%);
+        color: var(--ikamy-accent-dark);
         cursor: pointer;
         display: inline-flex;
-        font-size: 21px;
+        font-size: 14px;
         justify-content: center;
-        min-height: 48px;
-        min-width: 48px;
+        min-height: 44px;
+        min-width: 44px;
         padding: 0;
     }
 
     .saved-links-row-nav button:hover,
     .saved-links-row-nav button:focus-visible {
-        background: #dff4ff;
-        outline: 3px solid #0b4778;
+        background: var(--ikamy-sky-tint);
+        outline: 2px solid var(--ikamy-accent);
         outline-offset: 2px;
     }
 
@@ -515,10 +690,11 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
 
     .saved-link-cover {
         align-items: center;
-        aspect-ratio: 4 / 3;
-        background: linear-gradient(135deg, #dbeaf5, #eff6fb);
+        aspect-ratio: 16 / 10;
+        background: var(--ikamy-panel-fill);
         border: 0;
-        color: #31556f;
+        border-radius: 6px;
+        color: var(--ikamy-accent);
         display: none;
         justify-content: center;
         overflow: hidden;
@@ -541,12 +717,11 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
     }
 
     .saved-links-list--gallery .saved-link-cover--portrait {
-        aspect-ratio: 1;
         background: #142739;
     }
 
     .saved-link-cover--portrait .saved-link-cover__image {
-        object-position: center 28%;
+        object-fit: contain;
     }
 
     button.saved-link-cover {
@@ -597,18 +772,17 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
     }
 
     .saved-link-type {
-        background: #e8eef5;
+        background: var(--ikamy-tint);
         border-radius: 999px;
-        color: #254158;
-        display: none;
+        color: var(--ikamy-accent-dark);
+        display: inline-flex;
         font-size: 12px;
         font-weight: 800;
-        padding: 5px 9px;
+        padding: 3px 8px;
         width: fit-content;
     }
 
     .saved-links-list--gallery .saved-link-type {
-        display: inline-flex;
         flex: none;
         margin-top: 1px;
     }
@@ -620,16 +794,19 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
     }
 
     .saved-links-list--gallery .saved-link-summary__title {
-        display: block;
+        display: -webkit-box;
         flex: 1;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
-        white-space: nowrap;
+        white-space: normal;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        font-size: 17px;
     }
 
     .saved-links-list--gallery .saved-link-summary__url {
-        display: none;
+        display: block;
     }
 
     .saved-link-description {
@@ -687,26 +864,23 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
     }
 
     .saved-link-state-row {
-        display: flex;
-        min-width: 0;
-    }
-
-    .saved-links-list--gallery .saved-link-state-row {
         align-items: center;
-        gap: 8px;
+        display: flex;
+        gap: 6px;
+        min-width: 0;
     }
 
     .saved-links-list--gallery .saved-link-status {
-        flex: 1;
-        min-width: 0;
+        margin-right: auto;
     }
 
-    .saved-link-details-trigger {
+    .saved-link-details-trigger,
+    .saved-link-theme-trigger {
         align-items: center;
         background: transparent;
         border: 0;
         border-radius: 6px;
-        color: #31556f;
+        color: var(--ikamy-accent-dark);
         cursor: pointer;
         display: none;
         font-size: 13px;
@@ -717,8 +891,13 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
         white-space: nowrap;
     }
 
-    .saved-links-list--gallery .saved-link-details-trigger {
+    .saved-links-list--gallery .saved-link-details-trigger,
+    .saved-link-theme-trigger {
         display: inline-flex;
+    }
+
+    .saved-link-theme-trigger:is(:hover, :focus-visible) {
+        background: var(--ikamy-tint);
     }
 
     .saved-link-details-trigger:focus-visible {
@@ -835,10 +1014,10 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
     }
 
     .saved-links-video-dialog__close {
-        background: #e8eef5;
+        background: var(--ikamy-tint);
         border: 0;
         border-radius: 6px;
-        color: #254158;
+        color: var(--ikamy-accent-dark);
         cursor: pointer;
         flex: 0 0 38px;
         font-size: 22px;
@@ -869,15 +1048,15 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
     .saved-link-row {
         align-items: center;
         display: grid;
-        gap: 12px;
+        gap: 9px;
         grid-template-columns: minmax(0, 1fr) auto auto;
         list-style: none;
-        min-height: 72px;
-        padding: 12px 14px;
+        min-height: 64px;
+        padding: 10px;
     }
 
     .saved-link-row:hover {
-        background: #f6f9fc;
+        background: #f9fbff;
     }
 
     .saved-link-summary__main {
@@ -902,7 +1081,7 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
     }
 
     .saved-link-summary__title {
-        color: #0e3759;
+        color: var(--ikamy-ink);
         display: block;
         font-size: 18px;
         font-weight: 800;
@@ -914,7 +1093,7 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
     }
 
     .saved-link-summary__url {
-        color: #4d6c85;
+        color: var(--ikamy-muted);
         display: block;
         font-size: 13px;
         line-height: 1.3;
@@ -962,25 +1141,42 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
 
     .saved-link-status {
         border-radius: 999px;
-        color: #fff;
+        color: var(--ikamy-accent-dark);
         display: inline-flex;
         font-size: 12px;
         font-weight: 800;
         line-height: 1;
-        padding: 7px 10px;
-        text-transform: uppercase;
+        padding: 5px 8px;
     }
 
     .saved-link-status--inbox {
-        background: #0b8fcb;
+        background: var(--ikamy-tint);
     }
 
     .saved-link-status--kept {
-        background: #0f766e;
+        background: var(--ikamy-sky-tint);
     }
 
     .saved-link-status--archived {
-        background: #71717a;
+        background: #eef1f7;
+        color: #495f83;
+    }
+
+    .saved-link-themes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        grid-column: 1 / -1;
+    }
+
+    .saved-link-themes a {
+        background: var(--ikamy-sky-tint);
+        border-radius: 6px;
+        color: var(--ikamy-accent-dark);
+        font-size: 12px;
+        font-weight: 700;
+        overflow-wrap: anywhere;
+        padding: 3px 7px;
     }
 
     .saved-link-form {
@@ -1080,34 +1276,19 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
     }
 
     .saved-links-empty {
-        color: #53677c;
+        color: var(--ikamy-muted);
+        grid-column: 1 / -1;
         padding: 24px;
         text-align: center;
     }
 
     @media (max-width: 760px) {
-        .saved-links-list--gallery {
-            grid-template-columns: minmax(0, 1fr);
-            padding-inline: 0 50px;
-        }
-
-        .saved-links-row-nav--left {
-            display: none;
-        }
-
-        .saved-links-header,
         .saved-link-row,
         .saved-links-token-grid,
-        .saved-links-filter,
         .saved-links-token-row,
         .saved-link-form,
         .saved-link-import__grid {
             grid-template-columns: 1fr;
-        }
-
-        .saved-links-header {
-            align-items: start;
-            display: grid;
         }
 
         .saved-link-actions {
@@ -1127,12 +1308,60 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
             width: 100%;
         }
 
-        .saved-links-view-switch .saved-links-btn {
+        .saved-links-header__actions .saved-links-btn {
             width: auto;
         }
 
         .saved-link-icon-btn {
             width: 38px;
+        }
+
+        .saved-links-search-options small {
+            margin-left: 0;
+        }
+
+        .saved-links-row-nav--left {
+            display: none;
+        }
+
+        .saved-links-list--gallery {
+            padding-inline-start: 0;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .saved-links-header__actions .saved-links-btn {
+            padding: 6px 9px;
+        }
+
+        .saved-links-action-brand,
+        .saved-links-search-submit-label {
+            display: none;
+        }
+
+        .saved-links-search-options {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 5px 8px;
+        }
+
+        .saved-links-search-options label {
+            display: grid;
+            gap: 3px;
+        }
+
+        .saved-links-search-options select {
+            width: 100%;
+        }
+
+        .saved-links-search-options small,
+        .saved-links-reset {
+            grid-column: 1 / -1;
+        }
+
+        .saved-links-tab {
+            font-size: 13px;
+            padding: 5px 7px;
         }
     }
 </style>
@@ -1141,27 +1370,35 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
     <div class="saved-links-shell">
         <header class="saved-links-header">
             <div>
-                <h1>Saved links</h1>
-                <p><?php echo h((string)$counts['all']); ?> saved URLs from Chrome and the site.</p>
+                <h1><?php echo ikamy_te('Liens enregistrés'); ?></h1>
+                <p><?php echo h((string)$counts['all']); ?> <?php echo ikamy_te('dans la bibliothèque'); ?></p>
             </div>
-            <a class="saved-links-btn saved-links-btn--neutral" href="<?php echo h(SITE_URL . '/public/myLinks.php?category=Others'); ?>">
-                <i class="fa fa-link" aria-hidden="true"></i>
-                Links page
-            </a>
+            <div class="saved-links-header__actions">
+                <a class="saved-links-btn saved-links-btn--neutral" href="/public/myLinks.php?category=Others">
+                    <i class="fa fa-link" aria-hidden="true"></i> <?php echo ikamy_te('Page des liens'); ?>
+                </a>
+                <button class="saved-links-btn saved-links-btn--neutral" type="button" data-saved-dialog="saved-links-chrome-token" aria-haspopup="dialog" aria-label="<?php echo ikamy_te('Jeton Chrome'); ?>">
+                    <i class="fa fa-key" aria-hidden="true"></i> <span><?php echo ikamy_te('Jeton'); ?> <span class="saved-links-action-brand">Chrome</span></span>
+                </button>
+                <button class="saved-links-btn saved-links-btn--neutral" type="button" data-saved-dialog="saved-links-chrome-help" aria-haspopup="dialog" aria-label="<?php echo ikamy_te('Aide Chrome'); ?>">
+                    <i class="fa fa-question-circle" aria-hidden="true"></i> <span><?php echo ikamy_te('Aide'); ?> <span class="saved-links-action-brand">Chrome</span></span>
+                </button>
+            </div>
         </header>
 
         <?php echo $session->message(); ?>
 
-        <details class="saved-links-panel" <?php echo $new_token !== '' ? 'open' : ''; ?>>
-            <summary class="saved-links-panel__summary">
-                <h2>Chrome extension token</h2>
-                <i class="fa fa-chevron-down" aria-hidden="true"></i>
-            </summary>
+        <dialog class="saved-links-dialog" id="saved-links-chrome-token" aria-labelledby="saved-links-chrome-token-title"<?php echo $open_token_dialog ? ' data-show-on-load' : ''; ?>>
+            <header class="saved-links-dialog__header">
+                <h2 id="saved-links-chrome-token-title"><?php echo ikamy_te('Jeton de l’extension Chrome'); ?></h2>
+                <button class="saved-links-video-dialog__close" data-saved-dialog-close type="button" aria-label="<?php echo ikamy_te('Fermer'); ?>">&times;</button>
+            </header>
             <div class="saved-links-panel__body">
+                <p><?php echo ikamy_te('Le jeton relie l’extension Chrome à ton compte pour enregistrer des liens depuis le navigateur.'); ?></p>
                 <?php if ($new_token !== '') { ?>
                     <div class="saved-links-token">
                         <div class="saved-links-field">
-                            <label for="saved-links-new-token">New token</label>
+                            <label for="saved-links-new-token"><?php echo ikamy_te('Nouveau jeton'); ?></label>
                             <input id="saved-links-new-token" type="text" value="<?php echo h($new_token); ?>" readonly>
                         </div>
                     </div>
@@ -1169,19 +1406,20 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
 
                 <form method="post" action="<?php echo h($page_url); ?>" class="saved-links-token-grid">
                     <input type="hidden" name="csrf_token<?php echo h($saved_links_csrf_id); ?>" value="<?php echo h($saved_links_csrf_token); ?>">
+                    <input type="hidden" name="return_to" value="<?php echo h($saved_links_return_to); ?>">
                     <input type="hidden" name="action" value="generate_token">
                     <div class="saved-links-field">
-                        <label for="token-name">Token name</label>
+                        <label for="token-name"><?php echo ikamy_te('Nom du jeton'); ?></label>
                         <input id="token-name" name="token_name" type="text" value="Chrome URL Saver">
                     </div>
                     <button class="saved-links-btn saved-links-btn--primary" type="submit">
                         <i class="fa fa-key" aria-hidden="true"></i>
-                        Generate token
+                        <?php echo ikamy_te('Générer un jeton'); ?>
                     </button>
                 </form>
 
                 <div class="saved-links-field" style="margin-top: 12px;">
-                    <label for="saved-links-api-endpoint">API endpoint</label>
+                    <label for="saved-links-api-endpoint"><?php echo ikamy_te('Adresse de l’API'); ?></label>
                     <input id="saved-links-api-endpoint" type="text" value="<?php echo h($api_endpoint); ?>" readonly>
                 </div>
 
@@ -1191,23 +1429,24 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
                             <div class="saved-links-token-row">
                                 <div>
                                     <strong><?php echo h($token['name']); ?></strong>
-                                    <span>Prefix <?php echo h($token['token_prefix']); ?></span>
-                                    <span>Created <?php echo h($token['created_at']); ?></span>
+                                    <span><?php echo ikamy_te('Préfixe'); ?> <?php echo h($token['token_prefix']); ?></span>
+                                    <span><?php echo ikamy_te('Créé le'); ?> <?php echo h($token['created_at']); ?></span>
                                     <?php if (!empty($token['last_used_at'])) { ?>
-                                        <span>Used <?php echo h($token['last_used_at']); ?></span>
+                                        <span><?php echo ikamy_te('Utilisé le'); ?> <?php echo h($token['last_used_at']); ?></span>
                                     <?php } ?>
                                     <?php if (!empty($token['revoked_at'])) { ?>
-                                        <span>Revoked <?php echo h($token['revoked_at']); ?></span>
+                                        <span><?php echo ikamy_te('Révoqué le'); ?> <?php echo h($token['revoked_at']); ?></span>
                                     <?php } ?>
                                 </div>
                                 <?php if (empty($token['revoked_at'])) { ?>
                                     <form method="post" action="<?php echo h($page_url); ?>">
                                         <input type="hidden" name="csrf_token<?php echo h($saved_links_csrf_id); ?>" value="<?php echo h($saved_links_csrf_token); ?>">
+                                        <input type="hidden" name="return_to" value="<?php echo h($saved_links_return_to); ?>">
                                         <input type="hidden" name="action" value="revoke_token">
                                         <input type="hidden" name="id" value="<?php echo h($token['id']); ?>">
                                         <button class="saved-links-btn saved-links-btn--danger" type="submit">
                                             <i class="fa fa-ban" aria-hidden="true"></i>
-                                            Revoke
+                                            <?php echo ikamy_te('Révoquer'); ?>
                                         </button>
                                     </form>
                                 <?php } ?>
@@ -1216,311 +1455,164 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
                     </div>
                 <?php } ?>
             </div>
-        </details>
+        </dialog>
 
-        <details class="saved-links-panel">
-            <summary class="saved-links-panel__summary">
-                <h2>Chrome extension setup help</h2>
-                <i class="fa fa-chevron-down" aria-hidden="true"></i>
-            </summary>
+        <dialog class="saved-links-dialog" id="saved-links-chrome-help" aria-labelledby="saved-links-chrome-help-title">
+            <header class="saved-links-dialog__header">
+                <h2 id="saved-links-chrome-help-title"><?php echo ikamy_te('Aide de l’extension Chrome'); ?></h2>
+                <button class="saved-links-video-dialog__close" data-saved-dialog-close type="button" aria-label="<?php echo ikamy_te('Fermer'); ?>">&times;</button>
+            </header>
             <div class="saved-links-panel__body saved-links-help">
-                <h3>Install on this computer</h3>
+                <p><?php echo ikamy_te('L’extension ajoute à iKamy la page que tu consultes dans Chrome. Voici comment l’installer et la reconnecter.'); ?></p>
+                <h3><?php echo ikamy_te('Installation sur cet ordinateur'); ?></h3>
                 <ol>
-                    <li>Open <code>chrome://extensions</code> in Chrome.</li>
-                    <li>Enable <strong>Developer mode</strong>.</li>
-                    <li>Click <strong>Load unpacked</strong>.</li>
-                    <li>Select <code>S:\ikamych\chrome-extension\ikamych-url-saver</code>.</li>
-                    <li>Open the extension options.</li>
-                    <li>Generate a token here, paste it into <strong>API token</strong>, then click <strong>Save</strong> and <strong>Test</strong>.</li>
+                    <li><?php echo ikamy_te('Ouvre'); ?> <code>chrome://extensions</code> <?php echo ikamy_te('dans Chrome.'); ?></li>
+                    <li><?php echo ikamy_te('Active le'); ?> <strong><?php echo ikamy_te('Mode développeur'); ?></strong>.</li>
+                    <li><?php echo ikamy_te('Clique sur'); ?> <strong><?php echo ikamy_te('Charger l’extension non empaquetée'); ?></strong>.</li>
+                    <li><?php echo ikamy_te('Sélectionne'); ?> <code>S:\ikamych\chrome-extension\ikamych-url-saver</code>.</li>
+                    <li><?php echo ikamy_te('Ouvre les options de l’extension.'); ?></li>
+                    <li><?php echo ikamy_te('Génère un jeton, colle-le dans'); ?> <strong>API token</strong>, puis clique sur <strong><?php echo ikamy_te('Save'); ?></strong> <?php echo ikamy_te('et'); ?> <strong>Test</strong>.</li>
                 </ol>
 
-                <h3>Install after reinstalling Chrome or on another computer</h3>
+                <h3><?php echo ikamy_te('Réinstallation ou changement d’ordinateur'); ?></h3>
                 <ol>
-                    <li>Make sure this project folder, including <code>chrome-extension\ikamych-url-saver</code>, exists on that computer.</li>
-                    <li>Load the folder again from <code>chrome://extensions</code>.</li>
-                    <li>Generate a new token from this page and paste it into the extension options.</li>
-                    <li>Use production URLs for the live site, or local URLs when testing with <code>ikamy.local</code>.</li>
+                    <li><?php echo ikamy_te('Vérifie que le dossier'); ?> <code>chrome-extension\ikamych-url-saver</code> <?php echo ikamy_te('est présent sur l’ordinateur.'); ?></li>
+                    <li><?php echo ikamy_te('Recharge ce dossier dans'); ?> <code>chrome://extensions</code>.</li>
+                    <li><?php echo ikamy_te('Génère un nouveau jeton et colle-le dans les options de l’extension.'); ?></li>
+                    <li><?php echo ikamy_te('Utilise les adresses ci-dessous pour le site en ligne ou pour le test local.'); ?></li>
                 </ol>
 
-                <h3>Endpoint values</h3>
+                <h3><?php echo ikamy_te('Adresses à utiliser'); ?></h3>
                 <ul>
-                    <li>Production API: <code>https://www.ikamy.ch/public/api/v1/saved-links.php</code></li>
-                    <li>Production page: <code>https://www.ikamy.ch/public/saved_links.php</code></li>
-                    <li>Local API: <code>http://ikamy.local/public/api/v1/saved-links.php</code></li>
-                    <li>Local page: <code>http://ikamy.local/public/saved_links.php</code></li>
+                    <li><?php echo ikamy_te('API en ligne'); ?> <code>https://www.ikamy.ch/public/api/v1/saved-links.php</code></li>
+                    <li><?php echo ikamy_te('Page en ligne'); ?> <code>https://www.ikamy.ch/public/saved_links.php</code></li>
+                    <li><?php echo ikamy_te('API locale'); ?> <code>http://ikamy.local/public/api/v1/saved-links.php</code></li>
+                    <li><?php echo ikamy_te('Page locale'); ?> <code>http://ikamy.local/public/saved_links.php</code></li>
                 </ul>
 
-                <h3>Token safety</h3>
+                <h3><?php echo ikamy_te('Gestion des jetons'); ?></h3>
                 <ul>
-                    <li>The token starts with <code>iks_</code> and is shown only when generated.</li>
-                    <li>Generate one token per computer when possible.</li>
-                    <li>Revoke old tokens from this page when a computer is replaced or lost.</li>
+                    <li><?php echo ikamy_te('Le jeton commence par'); ?> <code>iks_</code> <?php echo ikamy_te('et s’affiche au moment de sa création.'); ?></li>
+                    <li><?php echo ikamy_te('Utilise un jeton par ordinateur.'); ?></li>
+                    <li><?php echo ikamy_te('Révoque le jeton depuis cette page si un ordinateur est remplacé ou perdu.'); ?></li>
                 </ul>
             </div>
-        </details>
+        </dialog>
 
-        <section class="saved-links-panel">
-            <form method="get" action="<?php echo h($page_url); ?>" class="saved-links-filter">
+        <section class="saved-links-panel saved-links-search-panel">
+            <form method="get" action="<?php echo h($page_url); ?>" class="saved-links-filter" role="search" aria-label="<?php echo ikamy_te('Rechercher dans les liens enregistrés'); ?>">
                 <input type="hidden" name="view" value="<?php echo h($view); ?>">
                 <?php if ($status_filter !== '') { ?><input type="hidden" name="status" value="<?php echo h($status_filter); ?>"><?php } ?>
-                <?php if ($type_filter !== '') { ?><input type="hidden" name="type" value="<?php echo h($type_filter); ?>"><?php } ?>
-                <div class="saved-links-field">
-                    <label for="saved-links-search">Search</label>
-                    <input id="saved-links-search" name="search" type="search" value="<?php echo h($search); ?>">
+                <div class="saved-links-search-line">
+                    <div class="saved-links-field">
+                        <label class="sr-only" for="saved-links-search"><?php echo ikamy_te('Rechercher dans les liens'); ?></label>
+                        <input id="saved-links-search" name="search" type="search" maxlength="180" value="<?php echo h($search); ?>"
+                               placeholder="<?php echo ikamy_te('Titre, note, site ou thème'); ?>" aria-describedby="saved-links-search-help" aria-controls="saved-links-results">
+                    </div>
+                    <button class="saved-links-btn saved-links-btn--primary" type="submit" aria-label="<?php echo ikamy_te('Rechercher'); ?>">
+                        <i class="fa fa-search" aria-hidden="true"></i> <span class="saved-links-search-submit-label"><?php echo ikamy_te('Rechercher'); ?></span>
+                    </button>
                 </div>
-                <button class="saved-links-btn saved-links-btn--primary" type="submit">
-                    <i class="fa fa-search" aria-hidden="true"></i>
-                    Search
-                </button>
+                <div class="saved-links-search-options">
+                    <label>Format
+                        <select name="type" data-saved-filter>
+                            <?php foreach (saved_links_content_types() as $type => $label) { ?>
+                                    <option value="<?php echo h($type); ?>"<?php echo $type_filter === $type ? ' selected' : ''; ?>><?php echo ikamy_te($label); ?></option>
+                            <?php } ?>
+                        </select>
+                    </label>
+                    <?php if ($themes_available) { ?>
+                        <label><?php echo ikamy_te('Thème'); ?>
+                            <select name="theme" data-saved-filter>
+                                <option value=""><?php echo ikamy_te('Tous'); ?></option>
+                                <option value="none"<?php echo $theme_filter === 'none' ? ' selected' : ''; ?>><?php echo ikamy_te('Sans thème'); ?></option>
+                                <?php foreach ($themes as $id => $name) { ?>
+                                    <option value="<?php echo h($id); ?>"<?php echo $theme_filter === (string)$id ? ' selected' : ''; ?>><?php echo h($name); ?></option>
+                                <?php } ?>
+                            </select>
+                        </label>
+                    <?php } ?>
+                    <label><?php echo ikamy_te('Tri'); ?>
+                        <select name="sort" data-saved-filter>
+                            <?php foreach ($sort_options as $value => $label) { ?>
+                                <option value="<?php echo h($value); ?>"<?php echo $sort === $value ? ' selected' : ''; ?>><?php echo ikamy_te($label); ?></option>
+                            <?php } ?>
+                        </select>
+                    </label>
+                    <a class="saved-links-reset" href="<?php echo h(saved_links_url(['view' => $view])); ?>"<?php echo $has_filters ? '' : ' hidden'; ?>><?php echo ikamy_te('Effacer les filtres'); ?></a>
+                    <small id="saved-links-search-help"><?php echo ikamy_te('Guillemets pour une expression exacte'); ?></small>
+                </div>
+                <p class="saved-links-search-feedback" role="status" aria-atomic="true"><?php echo $has_filters ? h(saved_links_result_label($result_count)) : ''; ?></p>
             </form>
         </section>
 
-        <nav class="saved-links-tabs" aria-label="Saved link status">
-            <?php echo saved_links_status_tab('All', '', $status_filter, $display_counts['all'], $search, $view, $type_filter); ?>
-            <?php echo saved_links_status_tab('Inbox', 'inbox', $status_filter, $display_counts['inbox'], $search, $view, $type_filter); ?>
-            <?php echo saved_links_status_tab('Kept', 'kept', $status_filter, $display_counts['kept'], $search, $view, $type_filter); ?>
-            <?php echo saved_links_status_tab('Archived', 'archived', $status_filter, $display_counts['archived'], $search, $view, $type_filter); ?>
-        </nav>
-
-        <nav class="saved-links-tabs" aria-label="Content type">
-            <?php foreach (saved_links_content_types() as $type => $label) { ?>
-                <a class="saved-links-tab<?php echo $type_filter === $type ? ' saved-links-tab--active' : ''; ?>" href="<?php echo h(saved_links_url(['status' => $status_filter, 'search' => $search, 'view' => $view, 'type' => $type])); ?>"><?php echo h($label); ?></a>
-            <?php } ?>
-        </nav>
-
-        <nav class="saved-links-view-switch" aria-label="Display mode">
-            <a class="saved-links-tab<?php echo $view === 'list' ? ' saved-links-tab--active' : ''; ?>" href="<?php echo h(saved_links_url(['status' => $status_filter, 'search' => $search, 'type' => $type_filter])); ?>">List</a>
-            <a class="saved-links-tab<?php echo $view === 'gallery' ? ' saved-links-tab--active' : ''; ?>" href="<?php echo h(saved_links_url(['status' => $status_filter, 'search' => $search, 'type' => $type_filter, 'view' => 'gallery'])); ?>">Gallery</a>
-        </nav>
-
-        <section class="saved-links-list<?php echo $view === 'gallery' ? ' saved-links-list--gallery' : ''; ?>" aria-label="Saved URLs">
-            <?php if (empty($links)) { ?>
-                <div class="saved-links-panel saved-links-empty">No saved links found.</div>
-            <?php } ?>
-
-            <?php foreach ($links as $link) { ?>
-                <article class="saved-link-item">
-                    <div class="saved-link-row">
-                        <?php if ($link['thumbnail_url'] !== '') { ?>
-                            <button class="saved-link-cover" type="button" aria-label="Enlarge image for <?php echo h($link['title']); ?>" data-saved-preview-open data-preview-src="<?php echo h($link['thumbnail_url']); ?>" data-preview-title="<?php echo h($link['title']); ?>" data-preview-link="<?php echo h($link['url']); ?>">
-                                <i class="fa <?php echo h(saved_links_type_icon($link['content_type'])); ?>" aria-hidden="true"></i>
-                                <img class="saved-link-cover__image" src="<?php echo h($link['thumbnail_url']); ?>" alt="" loading="lazy">
-                                <span class="saved-link-cover__hint" aria-hidden="true"><i class="fa fa-search-plus"></i> Enlarge</span>
-                            </button>
-                        <?php } else { ?>
-                            <div class="saved-link-cover" aria-hidden="true"><i class="fa <?php echo h(saved_links_type_icon($link['content_type'])); ?>"></i></div>
-                        <?php } ?>
-                        <button class="saved-link-toggle" type="button" aria-expanded="false" aria-controls="saved-link-panel-<?php echo h($link['id']); ?>" data-saved-link-toggle>
-                            <span class="saved-link-summary__main">
-                                <span class="saved-link-summary__heading">
-                                    <span class="saved-link-summary__title" title="<?php echo h($link['title']); ?>"><?php echo h($link['title']); ?></span>
-                                    <span class="saved-link-type"><?php echo h(saved_links_content_types()[$link['content_type']]); ?></span>
-                                </span>
-                                <span class="saved-link-summary__url"><?php echo h($link['url']); ?></span>
-                                <span class="saved-link-description" data-saved-link-note-preview><?php echo h(trim((string)$link['note']) !== '' ? $link['note'] : 'No description saved yet.'); ?></span>
-                                <span class="saved-link-toggle__hint">
-                                    <i class="fa fa-chevron-down" aria-hidden="true"></i>
-                                    Details
-                                </span>
-                            </span>
-                        </button>
-
-                        <div class="saved-link-state-row">
-                            <span class="saved-link-status saved-link-status--<?php echo h($link['status']); ?>">
-                                <?php echo h($link['status']); ?>
-                            </span>
-                            <button class="saved-link-details-trigger" type="button" aria-expanded="false" aria-controls="saved-link-panel-<?php echo h($link['id']); ?>" data-saved-link-toggle>
-                                <i class="fa fa-chevron-down" aria-hidden="true"></i> Details
-                            </button>
-                        </div>
-
-                        <div class="saved-link-row-actions" aria-label="Saved link shortcuts">
-                            <?php if ($link['play_on_facebook']) { ?>
-                                <a class="saved-links-btn saved-links-btn--neutral saved-link-icon-btn" href="<?php echo h($link['url']); ?>" target="_blank" rel="noopener noreferrer" title="Play on Facebook" aria-label="Play on Facebook">
-                                    <i class="fa fa-play" aria-hidden="true"></i>
-                                </a>
-                            <?php } elseif ($link['embed_url'] !== '') { ?>
-                                <button class="saved-links-btn saved-links-btn--neutral saved-link-icon-btn" type="button" title="Watch here" aria-label="Watch here" data-saved-link-play data-embed-url="<?php echo h($link['embed_url']); ?>" data-link-url="<?php echo h($link['url']); ?>" data-video-title="<?php echo h($link['title']); ?>">
-                                    <i class="fa fa-play" aria-hidden="true"></i>
-                                </button>
-                            <?php } ?>
-                            <?php if (!$link['play_on_facebook']) { ?>
-                            <a class="saved-links-btn saved-links-btn--neutral saved-link-icon-btn" href="<?php echo h($link['url']); ?>" target="_blank" rel="noopener noreferrer" title="Open link" aria-label="Open link">
-                                <i class="fa fa-external-link" aria-hidden="true"></i>
-                            </a>
-                            <?php } ?>
-                            <button class="saved-links-btn saved-links-btn--primary saved-link-icon-btn" type="button" title="Add to MyLinks" aria-label="Add to MyLinks" data-saved-link-open-import="saved-link-panel-<?php echo h($link['id']); ?>">
-                                <i class="fa fa-plus" aria-hidden="true"></i>
-                            </button>
-                            <form method="post" action="<?php echo h($page_url); ?>">
-                                <input type="hidden" name="csrf_token<?php echo h($saved_links_csrf_id); ?>" value="<?php echo h($saved_links_csrf_token); ?>">
-                                <input type="hidden" name="return_to" value="<?php echo h($saved_links_return_to); ?>">
-                                <input type="hidden" name="action" value="set_status">
-                                <input type="hidden" name="id" value="<?php echo h($link['id']); ?>">
-                                <input type="hidden" name="status" value="kept">
-                                <button class="saved-links-btn saved-links-btn--success saved-link-icon-btn" type="submit" title="<?php echo $link['status'] === 'kept' ? 'Already kept' : 'Keep link'; ?>" aria-label="<?php echo $link['status'] === 'kept' ? 'Already kept' : 'Keep link'; ?>" <?php echo $link['status'] === 'kept' ? 'disabled' : ''; ?>>
-                                    <i class="fa fa-save" aria-hidden="true"></i>
-                                </button>
-                            </form>
-                            <form method="post" action="<?php echo h($page_url); ?>" onsubmit="return confirm('Delete this saved link?');">
-                                <input type="hidden" name="csrf_token<?php echo h($saved_links_csrf_id); ?>" value="<?php echo h($saved_links_csrf_token); ?>">
-                                <input type="hidden" name="return_to" value="<?php echo h($saved_links_return_to); ?>">
-                                <input type="hidden" name="action" value="delete_link">
-                                <input type="hidden" name="id" value="<?php echo h($link['id']); ?>">
-                                <button class="saved-links-btn saved-links-btn--danger saved-link-icon-btn" type="submit" title="Delete link" aria-label="Delete link">
-                                    <i class="fa fa-trash" aria-hidden="true"></i>
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-
-                    <div class="saved-link-details__panel" id="saved-link-panel-<?php echo h($link['id']); ?>" hidden>
-                        <div class="saved-link-item__meta">
-                            Saved <?php echo h($link['saved_at']); ?> from <?php echo h($link['source']); ?>
-                        </div>
-                        <div class="saved-link-details__url"><strong>URL</strong><a href="<?php echo h($link['url']); ?>" target="_blank" rel="noopener noreferrer"><?php echo h($link['url']); ?></a></div>
-
-                        <form method="post" action="<?php echo h($page_url); ?>" class="saved-link-form" id="saved-link-update-<?php echo h($link['id']); ?>">
-                            <input type="hidden" name="csrf_token<?php echo h($saved_links_csrf_id); ?>" value="<?php echo h($saved_links_csrf_token); ?>">
-                            <input type="hidden" name="return_to" value="<?php echo h($saved_links_return_to); ?>">
-                            <input type="hidden" name="action" value="update_link">
-                            <input type="hidden" name="id" value="<?php echo h($link['id']); ?>">
-
-                            <div class="saved-links-field">
-                                <label for="saved-link-title-<?php echo h($link['id']); ?>">Title</label>
-                                <input id="saved-link-title-<?php echo h($link['id']); ?>" name="title" type="text" value="<?php echo h($link['title']); ?>" required>
-                            </div>
-
-                            <div class="saved-links-field">
-                                <label for="saved-link-status-<?php echo h($link['id']); ?>">Status</label>
-                                <select id="saved-link-status-<?php echo h($link['id']); ?>" name="status">
-                                    <?php foreach (SavedLink::statusOptions() as $status) { ?>
-                                        <option value="<?php echo h($status); ?>" <?php echo $link['status'] === $status ? 'selected' : ''; ?>>
-                                            <?php echo h(ucfirst($status)); ?>
-                                        </option>
-                                    <?php } ?>
-                                </select>
-                            </div>
-
-                            <div class="saved-links-field saved-links-field--wide">
-                                <label for="saved-link-note-<?php echo h($link['id']); ?>">Note</label>
-                                <textarea id="saved-link-note-<?php echo h($link['id']); ?>" name="note"><?php echo h($link['note']); ?></textarea>
-                            </div>
-
-                        </form>
-
-                        <div class="saved-link-actions saved-link-details-actions">
-                            <a class="saved-links-btn saved-links-btn--neutral" href="<?php echo h($link['url']); ?>" target="_blank" rel="noopener noreferrer">
-                                <i class="fa fa-external-link" aria-hidden="true"></i>
-                                Open
-                            </a>
-                            <button class="saved-links-btn saved-links-btn--success" type="submit" form="saved-link-update-<?php echo h($link['id']); ?>">
-                                <i class="fa fa-save" aria-hidden="true"></i>
-                                Save
-                            </button>
-                            <?php if ($link['status'] !== 'archived') { ?>
-                                <form method="post" action="<?php echo h($page_url); ?>">
-                                    <input type="hidden" name="csrf_token<?php echo h($saved_links_csrf_id); ?>" value="<?php echo h($saved_links_csrf_token); ?>">
-                                    <input type="hidden" name="action" value="set_status">
-                                    <input type="hidden" name="id" value="<?php echo h($link['id']); ?>">
-                                    <input type="hidden" name="status" value="archived">
-                                    <button class="saved-links-btn saved-links-btn--neutral" type="submit">
-                                        <i class="fa fa-archive" aria-hidden="true"></i>
-                                        Archive
-                                    </button>
-                                </form>
-                            <?php } ?>
-                        </div>
-
-                        <form method="post" action="<?php echo h($page_url); ?>" class="saved-link-import" id="saved-link-import-<?php echo h($link['id']); ?>">
-                            <input type="hidden" name="csrf_token<?php echo h($saved_links_csrf_id); ?>" value="<?php echo h($saved_links_csrf_token); ?>">
-                            <input type="hidden" name="action" value="import_to_links">
-                            <input type="hidden" name="id" value="<?php echo h($link['id']); ?>">
-                            <input type="hidden" name="return_to" value="<?php echo h($saved_links_return_to); ?>">
-
-                            <h3>Add to MyLinks</h3>
-                            <div class="saved-link-import__grid">
-                                <div class="saved-links-field">
-                                    <label for="saved-link-category-<?php echo h($link['id']); ?>">Category</label>
-                                    <select id="saved-link-category-<?php echo h($link['id']); ?>" name="links_category_id">
-                                        <?php foreach ($link_categories as $category) { ?>
-                                            <option value="<?php echo h((string)$category['id']); ?>" <?php echo strcasecmp($category['category'], 'Others') === 0 ? 'selected' : ''; ?>>
-                                                <?php echo h($category['category']); ?>
-                                            </option>
-                                        <?php } ?>
-                                    </select>
-                                </div>
-
-                                <div class="saved-links-field">
-                                    <label for="saved-link-sub-category-1-<?php echo h($link['id']); ?>">Sub category 1</label>
-                                    <input id="saved-link-sub-category-1-<?php echo h($link['id']); ?>" name="sub_category_1" type="text" value="">
-                                </div>
-
-                                <div class="saved-links-field">
-                                    <label for="saved-link-sub-category-2-<?php echo h($link['id']); ?>">Sub category 2</label>
-                                    <input id="saved-link-sub-category-2-<?php echo h($link['id']); ?>" name="sub_category_2" type="text" value="">
-                                </div>
-
-                                <div class="saved-links-field">
-                                    <label for="saved-link-rank-<?php echo h($link['id']); ?>">Rank</label>
-                                    <input id="saved-link-rank-<?php echo h($link['id']); ?>" name="rank" type="number" min="0" value="10">
-                                </div>
-
-                                <div class="saved-links-field saved-links-field--wide">
-                                    <label for="saved-link-new-category-<?php echo h($link['id']); ?>">Or new category</label>
-                                    <input id="saved-link-new-category-<?php echo h($link['id']); ?>" name="new_links_category" type="text" value="" placeholder="Leave empty to use selected category">
-                                </div>
-                            </div>
-
-                            <label class="saved-link-import__archive" for="saved-link-archive-<?php echo h($link['id']); ?>">
-                                <input id="saved-link-archive-<?php echo h($link['id']); ?>" name="archive_saved_link" type="checkbox" value="1" checked>
-                                Archive this saved link after adding it to MyLinks
-                            </label>
-
-                            <div class="saved-link-actions">
-                                <button class="saved-links-btn saved-links-btn--primary" type="submit">
-                                    <i class="fa fa-plus" aria-hidden="true"></i>
-                                    Add to MyLinks
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </article>
-            <?php } ?>
-        </section>
+        <?php include LIB_PATH . DS . 'saved_links_results.php'; ?>
     </div>
+
+    <?php if ($themes_available) { ?>
+        <dialog class="saved-links-dialog" id="saved-links-theme-dialog" aria-labelledby="saved-links-theme-title"
+                data-theme-error="<?php echo h($theme_error ? json_encode($theme_error, JSON_INVALID_UTF8_SUBSTITUTE) : ''); ?>">
+            <header class="saved-links-dialog__header">
+                <h2 id="saved-links-theme-title"><?php echo ikamy_te('Classer par thème'); ?></h2>
+                <button class="saved-links-video-dialog__close" data-saved-dialog-close type="button" aria-label="<?php echo ikamy_te('Fermer'); ?>">&times;</button>
+            </header>
+            <form class="saved-links-panel__body saved-links-theme-form" method="post" action="<?php echo h($page_url); ?>" id="saved-links-theme-form" novalidate>
+                <input type="hidden" name="csrf_token<?php echo h($saved_links_csrf_id); ?>" value="<?php echo h($saved_links_csrf_token); ?>">
+                <input type="hidden" name="return_to" value="<?php echo h($saved_links_return_to); ?>">
+                <input type="hidden" name="action" value="assign_themes">
+                <input type="hidden" name="id" value="">
+                <p id="saved-links-theme-link"></p>
+                <?php if ($themes) { ?>
+                    <fieldset class="saved-links-theme-choices">
+                        <legend><?php echo ikamy_te('Thèmes existants'); ?></legend>
+                        <?php foreach ($themes as $id => $name) { ?>
+                            <label><input type="checkbox" name="theme_ids[]" value="<?php echo h($id); ?>"> <?php echo h($name); ?></label>
+                        <?php } ?>
+                    </fieldset>
+                <?php } ?>
+                <div class="saved-links-field">
+                    <label for="saved-links-new-theme"><?php echo ikamy_te('Nouveau thème'); ?></label>
+                    <input id="saved-links-new-theme" name="new_theme" type="text" autocomplete="off"
+                           placeholder="<?php echo ikamy_te('Ex. Histoire, Musique, À revoir'); ?>" aria-describedby="saved-links-theme-error">
+                    <p id="saved-links-theme-error" class="saved-links-field-error" aria-live="polite" hidden></p>
+                </div>
+                <div class="saved-link-actions">
+                    <button class="saved-links-btn saved-links-btn--neutral" type="button" data-saved-dialog-close><?php echo ikamy_te('Annuler'); ?></button>
+                    <button class="saved-links-btn saved-links-btn--primary" type="submit"><?php echo ikamy_te('Enregistrer les thèmes'); ?></button>
+                </div>
+            </form>
+        </dialog>
+    <?php } ?>
 
     <dialog class="saved-links-video-dialog" id="saved-links-video-dialog" aria-labelledby="saved-links-video-title">
         <div class="saved-links-video-dialog__header">
-            <h2 id="saved-links-video-title">Video</h2>
-            <button class="saved-links-video-dialog__close" type="button" aria-label="Close video" data-saved-video-close>&times;</button>
+            <h2 id="saved-links-video-title"><?php echo ikamy_te('Video'); ?></h2>
+            <button class="saved-links-video-dialog__close" type="button" aria-label="<?php echo ikamy_te('Close video'); ?>" data-saved-video-close>&times;</button>
         </div>
         <div class="saved-links-video-dialog__body" id="saved-links-video-body"></div>
         <div class="saved-links-video-dialog__footer">
-            <p>If the video is unavailable here, open it on its original site.</p>
-            <a class="saved-links-btn saved-links-btn--neutral" id="saved-links-video-open" href="#" target="_blank" rel="noopener noreferrer">Open link</a>
+            <p><?php echo ikamy_te('If the video is unavailable here, open it on its original site.'); ?></p>
+            <a class="saved-links-btn saved-links-btn--neutral" id="saved-links-video-open" href="#" target="_blank" rel="noopener noreferrer"><?php echo ikamy_te('Open link'); ?></a>
         </div>
     </dialog>
 
     <dialog class="saved-links-image-dialog" id="saved-links-image-dialog" aria-labelledby="saved-links-image-title">
         <div class="saved-links-image-dialog__header">
-            <h2 id="saved-links-image-title">Preview image</h2>
-            <button class="saved-links-video-dialog__close" type="button" aria-label="Close image" data-saved-image-close>&times;</button>
+            <h2 id="saved-links-image-title"><?php echo ikamy_te('Preview image'); ?></h2>
+            <button class="saved-links-video-dialog__close" type="button" aria-label="<?php echo ikamy_te('Close image'); ?>" data-saved-image-close>&times;</button>
         </div>
         <div class="saved-links-image-dialog__body"><img id="saved-links-image-full" alt=""></div>
-        <div class="saved-links-image-dialog__footer"><a class="saved-links-btn saved-links-btn--neutral" id="saved-links-image-open" href="#" target="_blank" rel="noopener noreferrer">Open link</a></div>
+        <div class="saved-links-image-dialog__footer"><a class="saved-links-btn saved-links-btn--neutral" id="saved-links-image-open" href="#" target="_blank" rel="noopener noreferrer"><?php echo ikamy_te('Open link'); ?></a></div>
     </dialog>
 </main>
 
-<?php if ($view === 'gallery' && !empty($links)) { ?>
-    <nav class="saved-links-row-nav saved-links-row-nav--left" aria-label="Gallery rows, left side">
-        <button type="button" data-gallery-row-direction="-1" aria-label="Previous row" title="Previous row"><i class="fa fa-chevron-up" aria-hidden="true"></i></button>
-        <button type="button" data-gallery-row-direction="1" aria-label="Next row" title="Next row"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>
-    </nav>
-    <nav class="saved-links-row-nav saved-links-row-nav--right" aria-label="Gallery rows, right side">
-        <button type="button" data-gallery-row-direction="-1" aria-label="Previous row" title="Previous row"><i class="fa fa-chevron-up" aria-hidden="true"></i></button>
-        <button type="button" data-gallery-row-direction="1" aria-label="Next row" title="Next row"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>
-    </nav>
+<?php if ($view === 'gallery') { ?>
+    <?php foreach (['left' => 'à gauche', 'right' => 'à droite'] as $side => $position) { ?>
+        <nav class="saved-links-row-nav saved-links-row-nav--<?php echo h($side); ?>" aria-label="<?php echo ikamy_te('Rangées de la galerie'); ?> <?php echo ikamy_te($position); ?>"<?php echo $links ? '' : ' hidden'; ?>>
+            <button type="button" data-gallery-row-direction="-1" aria-label="<?php echo ikamy_te('Rangée précédente'); ?>" title="<?php echo ikamy_te('Rangée précédente'); ?>"><i class="fa fa-chevron-up" aria-hidden="true"></i></button>
+            <button type="button" data-gallery-row-direction="1" aria-label="<?php echo ikamy_te('Rangée suivante'); ?>" title="<?php echo ikamy_te('Rangée suivante'); ?>"><i class="fa fa-chevron-down" aria-hidden="true"></i></button>
+        </nav>
+    <?php } ?>
     <div class="saved-links-row-nav__status" id="saved-links-row-nav-status" role="status" aria-live="polite"></div>
 <?php } ?>
 
@@ -1528,9 +1620,76 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
 
 <script>
     (function() {
-        var gallery = document.querySelector('.saved-links-list--gallery');
+        var results = document.getElementById('saved-links-results');
+
+        document.querySelectorAll('.saved-links-dialog').forEach(function(dialog) {
+            dialog.addEventListener('click', function(event) {
+                if (event.target === dialog || event.target.closest('[data-saved-dialog-close]')) dialog.close();
+            });
+        });
+
+        var themeForm = document.getElementById('saved-links-theme-form');
+        var themeName = document.getElementById('saved-links-new-theme');
+        var themeError = document.getElementById('saved-links-theme-error');
+        var themeDialog = document.getElementById('saved-links-theme-dialog');
+
+        function showThemeError(message) {
+            themeError.textContent = message;
+            themeError.hidden = message === '';
+            themeName.setAttribute('aria-invalid', message ? 'true' : 'false');
+        }
+
+        function openThemeDialog(trigger, draft) {
+            var savedIds = trigger.dataset.themeIds.split(',');
+            var selected = draft ? draft.ids.map(String) : savedIds;
+            themeForm.reset();
+            themeForm.elements.namedItem('id').value = trigger.dataset.themeLinkId;
+            themeForm.dataset.canClear = trigger.dataset.themeIds !== '' ? 'yes' : 'no';
+            document.getElementById('saved-links-theme-link').textContent = trigger.dataset.themeLinkTitle;
+            themeForm.querySelectorAll('input[type="checkbox"]').forEach(function(input) {
+                input.checked = selected.indexOf(input.value) !== -1;
+            });
+            themeName.value = draft ? draft.name : '';
+            showThemeError(draft ? draft.message : '');
+            themeDialog.showModal();
+            if (draft || !themeForm.querySelector('input[type="checkbox"]')) themeName.focus();
+        }
+
+        document.querySelectorAll('.saved-links-header [data-saved-dialog]').forEach(function(trigger) {
+            trigger.addEventListener('click', function() {
+                document.getElementById(trigger.dataset.savedDialog).showModal();
+            });
+        });
+
+        if (themeForm) {
+            themeName.addEventListener('input', function() { showThemeError(''); });
+            themeForm.addEventListener('submit', function(event) {
+                var name = themeName.value.trim().replace(/\s+/g, ' ');
+                var message = '';
+                if ((themeName.value !== '' && name === '') || Array.from(name).length > 48) {
+                    message = <?php echo ikamy_tj('Saisis un nom de thème de 1 à 48 caractères.'); ?>;
+                } else if (!name && themeForm.dataset.canClear === 'no' && !themeForm.querySelector('input[type="checkbox"]:checked')) {
+                    message = <?php echo ikamy_tj('Choisis un thème ou saisis un nouveau nom.'); ?>;
+                }
+                if (!message) return;
+                event.preventDefault();
+                showThemeError(message);
+                themeName.focus();
+            });
+        }
+        var autoDialog = document.querySelector('dialog[data-show-on-load]');
+        if (autoDialog) {
+            autoDialog.showModal();
+        } else if (themeDialog && themeDialog.dataset.themeError) {
+            var draft = JSON.parse(themeDialog.dataset.themeError);
+            var trigger = document.querySelector('[data-theme-link-id="' + String(draft.id) + '"]');
+            if (trigger) openThemeDialog(trigger, draft);
+        }
+
+        var gallery = null;
         var rowButtons = document.querySelectorAll('[data-gallery-row-direction]');
         var rowStatus = document.getElementById('saved-links-row-nav-status');
+        var galleryObserver = rowButtons.length ? new ResizeObserver(updateGalleryRowButtons) : null;
 
         function galleryRowPositions() {
             var positions = [];
@@ -1561,6 +1720,7 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
             var positions = galleryRowPositions();
             var current = currentGalleryRow(positions);
             rowButtons.forEach(function(button) {
+                button.parentElement.hidden = positions.length === 0;
                 button.disabled = button.getAttribute('data-gallery-row-direction') === '-1'
                     ? current <= 0
                     : current >= positions.length - 1;
@@ -1575,15 +1735,13 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
                 var next = Math.max(0, Math.min(positions.length - 1, current + direction));
                 if (!positions.length || next === current) return;
                 window.scrollTo({ top: Math.max(0, positions[next] - 72), behavior: 'auto' });
-                rowStatus.textContent = 'Row ' + (next + 1) + ' of ' + positions.length;
+                rowStatus.textContent = <?php echo ikamy_tj('Row %s of %s'); ?>.replace('%s', next + 1).replace('%s', positions.length);
                 updateGalleryRowButtons();
             });
         });
-        if (gallery) {
+        if (rowButtons.length) {
             window.addEventListener('scroll', updateGalleryRowButtons, { passive: true });
             window.addEventListener('resize', updateGalleryRowButtons);
-            new ResizeObserver(updateGalleryRowButtons).observe(gallery);
-            updateGalleryRowButtons();
         }
 
         var textPreview = document.getElementById('saved-link-text-preview');
@@ -1611,7 +1769,7 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
             if (/(?:…|\.\.\.)(?:\s*See more)?\s*$/i.test(savedText)) {
                 var notice = document.createElement('p');
                 notice.className = 'saved-link-text-preview__notice';
-                notice.textContent = 'The saved description ends here. Open the original link to read more.';
+                notice.textContent = <?php echo ikamy_tj('The saved description ends here. Open the original link to read more.'); ?>;
                 textPreview.appendChild(notice);
             }
             textPreview.hidden = false;
@@ -1621,16 +1779,6 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
                 : Math.max(12, rect.top - textPreview.offsetHeight - 8)) + 'px';
         }
 
-        document.querySelectorAll('.saved-links-list--gallery [data-saved-link-note-preview]').forEach(function(note) {
-            note.addEventListener('mouseenter', function() { showTextPreview(note); });
-            note.addEventListener('mouseleave', scheduleTextPreviewHide);
-            var toggle = note.closest('.saved-link-toggle');
-            toggle.addEventListener('focus', function() {
-                previewFocusTimer = setTimeout(function() { showTextPreview(note); }, 0);
-            });
-            toggle.addEventListener('blur', scheduleTextPreviewHide);
-            toggle.addEventListener('click', hideTextPreview);
-        });
         textPreview.addEventListener('mouseenter', function() { clearTimeout(previewHideTimer); });
         textPreview.addEventListener('mouseleave', scheduleTextPreviewHide);
         document.addEventListener('keydown', function(event) {
@@ -1640,46 +1788,11 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
             if (!textPreview.contains(event.target)) hideTextPreview();
         }, true);
 
-        document.querySelectorAll('.saved-link-cover__image').forEach(function(image) {
-            var cover = image.closest('.saved-link-cover');
-            function fitImage() {
-                if (image.naturalWidth && image.naturalHeight > image.naturalWidth * 1.15) {
-                    cover.classList.add('saved-link-cover--portrait');
-                }
-            }
-            image.addEventListener('load', fitImage);
-            image.addEventListener('error', function() {
-                if (cover.matches('button')) {
-                    cover.disabled = true;
-                    cover.removeAttribute('data-saved-preview-open');
-                    var hint = cover.querySelector('.saved-link-cover__hint');
-                    if (hint) {
-                        hint.remove();
-                    }
-                }
-                image.remove();
-            });
-            if (image.complete && image.naturalWidth) {
-                fitImage();
-            }
-        });
-
         var imageDialog = document.getElementById('saved-links-image-dialog');
         var imageTitle = document.getElementById('saved-links-image-title');
         var imageFull = document.getElementById('saved-links-image-full');
         var imageOpen = document.getElementById('saved-links-image-open');
         var imageTrigger = null;
-
-        document.querySelectorAll('[data-saved-preview-open]').forEach(function(button) {
-            button.addEventListener('click', function() {
-                imageTrigger = button;
-                imageTitle.textContent = button.getAttribute('data-preview-title') || 'Preview image';
-                imageFull.alt = imageTitle.textContent;
-                imageFull.src = button.getAttribute('data-preview-src') || '';
-                imageOpen.href = button.getAttribute('data-preview-link') || '#';
-                imageDialog.showModal();
-            });
-        });
 
         document.querySelector('[data-saved-image-close]').addEventListener('click', function() {
             imageDialog.close();
@@ -1694,46 +1807,9 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
         imageDialog.addEventListener('close', function() {
             imageFull.removeAttribute('src');
             if (imageTrigger) {
-                imageTrigger.focus();
+                if (imageTrigger.isConnected) imageTrigger.focus();
                 imageTrigger = null;
             }
-        });
-
-        document.querySelectorAll('[data-saved-link-toggle]').forEach(function(toggle) {
-            toggle.addEventListener('click', function() {
-                var panel = document.getElementById(toggle.getAttribute('aria-controls'));
-                var expanded = toggle.getAttribute('aria-expanded') === 'true';
-
-                if (!panel) {
-                    return;
-                }
-
-                document.querySelectorAll('[data-saved-link-toggle][aria-controls="' + panel.id + '"]').forEach(function(control) {
-                    control.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-                });
-                panel.hidden = expanded;
-            });
-        });
-
-        document.querySelectorAll('[data-saved-link-open-import]').forEach(function(button) {
-            button.addEventListener('click', function() {
-                var panel = document.getElementById(button.getAttribute('data-saved-link-open-import'));
-                var category;
-
-                if (!panel) {
-                    return;
-                }
-
-                panel.hidden = false;
-                document.querySelectorAll('[data-saved-link-toggle][aria-controls="' + panel.id + '"]').forEach(function(control) {
-                    control.setAttribute('aria-expanded', 'true');
-                });
-
-                category = panel.querySelector('select[name="links_category_id"]');
-                if (category) {
-                    category.focus();
-                }
-            });
         });
 
         var videoDialog = document.getElementById('saved-links-video-dialog');
@@ -1741,27 +1817,6 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
         var videoTitle = document.getElementById('saved-links-video-title');
         var videoOpen = document.getElementById('saved-links-video-open');
         var videoTrigger = null;
-
-        document.querySelectorAll('[data-saved-link-play]').forEach(function(button) {
-            button.addEventListener('click', function() {
-                var embedUrl = button.getAttribute('data-embed-url');
-                if (!videoDialog || !embedUrl) {
-                    return;
-                }
-                videoTrigger = button;
-                videoTitle.textContent = button.getAttribute('data-video-title') || 'Video';
-                videoOpen.href = button.getAttribute('data-link-url') || '#';
-                videoBody.replaceChildren();
-                videoDialog.showModal();
-
-                var frame = document.createElement('iframe');
-                frame.src = embedUrl;
-                frame.title = videoTitle.textContent;
-                frame.allow = 'autoplay; encrypted-media; picture-in-picture';
-                frame.allowFullscreen = true;
-                videoBody.appendChild(frame);
-            });
-        });
 
         document.querySelector('[data-saved-video-close]').addEventListener('click', function() {
             videoDialog.close();
@@ -1776,10 +1831,231 @@ $saved_links_csrf_token = create_csrf_token($saved_links_csrf_id);
         videoDialog.addEventListener('close', function() {
             videoBody.replaceChildren();
             if (videoTrigger) {
-                videoTrigger.focus();
+                if (videoTrigger.isConnected) videoTrigger.focus();
                 videoTrigger = null;
             }
         });
+        function bindResultCards() {
+            results.querySelectorAll('[data-theme-link-id]').forEach(function(trigger) {
+                trigger.addEventListener('click', function() { openThemeDialog(trigger); });
+            });
+
+            results.querySelectorAll('.saved-links-list--gallery [data-saved-link-note-preview]').forEach(function(note) {
+                note.addEventListener('mouseenter', function() { showTextPreview(note); });
+                note.addEventListener('mouseleave', scheduleTextPreviewHide);
+                var toggle = note.closest('.saved-link-toggle');
+                toggle.addEventListener('focus', function() {
+                    previewFocusTimer = setTimeout(function() { showTextPreview(note); }, 0);
+                });
+                toggle.addEventListener('blur', scheduleTextPreviewHide);
+                toggle.addEventListener('click', hideTextPreview);
+            });
+
+            results.querySelectorAll('.saved-link-cover__image').forEach(function(image) {
+                var cover = image.closest('.saved-link-cover');
+                function fitImage() {
+                    if (image.naturalWidth && image.naturalHeight > image.naturalWidth * 1.15) {
+                        cover.classList.add('saved-link-cover--portrait');
+                    }
+                }
+                image.addEventListener('load', fitImage);
+                image.addEventListener('error', function() {
+                    if (cover.matches('button')) {
+                        cover.disabled = true;
+                        cover.removeAttribute('data-saved-preview-open');
+                        var hint = cover.querySelector('.saved-link-cover__hint');
+                        if (hint) {
+                            hint.remove();
+                        }
+                    }
+                    image.remove();
+                });
+                if (image.complete && image.naturalWidth) {
+                    fitImage();
+                }
+            });
+
+            results.querySelectorAll('[data-saved-preview-open]').forEach(function(button) {
+                button.addEventListener('click', function() {
+                    imageTrigger = button;
+                    imageTitle.textContent = button.getAttribute('data-preview-title') || 'Preview image';
+                    imageFull.alt = imageTitle.textContent;
+                    imageFull.src = button.getAttribute('data-preview-src') || '';
+                    imageOpen.href = button.getAttribute('data-preview-link') || '#';
+                    imageDialog.showModal();
+                });
+            });
+
+            results.querySelectorAll('[data-saved-link-toggle]').forEach(function(toggle) {
+                toggle.addEventListener('click', function() {
+                    var panel = document.getElementById(toggle.getAttribute('aria-controls'));
+                    var expanded = toggle.getAttribute('aria-expanded') === 'true';
+
+                    if (!panel) {
+                        return;
+                    }
+
+                    document.querySelectorAll('[data-saved-link-toggle][aria-controls="' + panel.id + '"]').forEach(function(control) {
+                        control.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+                    });
+                    panel.hidden = expanded;
+                });
+            });
+
+            results.querySelectorAll('[data-saved-link-open-import]').forEach(function(button) {
+                button.addEventListener('click', function() {
+                    var panel = document.getElementById(button.getAttribute('data-saved-link-open-import'));
+                    var category;
+
+                    if (!panel) {
+                        return;
+                    }
+
+                    panel.hidden = false;
+                    document.querySelectorAll('[data-saved-link-toggle][aria-controls="' + panel.id + '"]').forEach(function(control) {
+                        control.setAttribute('aria-expanded', 'true');
+                    });
+
+                    category = panel.querySelector('select[name="links_category_id"]');
+                    if (category) {
+                        category.focus();
+                    }
+                });
+            });
+
+            results.querySelectorAll('[data-saved-link-play]').forEach(function(button) {
+                button.addEventListener('click', function() {
+                    var embedUrl = button.getAttribute('data-embed-url');
+                    if (!videoDialog || !embedUrl) {
+                        return;
+                    }
+                    videoTrigger = button;
+                    videoTitle.textContent = button.getAttribute('data-video-title') || <?php echo ikamy_tj('Video'); ?>;
+                    videoOpen.href = button.getAttribute('data-link-url') || '#';
+                    videoBody.replaceChildren();
+                    videoDialog.showModal();
+
+                    var frame = document.createElement('iframe');
+                    frame.src = embedUrl;
+                    frame.title = videoTitle.textContent;
+                    frame.allow = 'autoplay; encrypted-media; picture-in-picture';
+                    frame.allowFullscreen = true;
+                    videoBody.appendChild(frame);
+                });
+            });
+        }
+
+        function updateResultsView() {
+            bindResultCards();
+            if (galleryObserver) {
+                if (gallery) galleryObserver.unobserve(gallery);
+                gallery = results.querySelector('.saved-links-list--gallery');
+                galleryObserver.observe(gallery);
+                updateGalleryRowButtons();
+            }
+        }
+
+        updateResultsView();
+
+        const searchForm = document.querySelector('.saved-links-filter');
+        const searchInput = document.getElementById('saved-links-search');
+        const searchFeedback = searchForm.querySelector('.saved-links-search-feedback');
+        const clearFilters = searchForm.querySelector('.saved-links-reset');
+        let searchTimer;
+        let searchRequest;
+        let useFormFallback = false;
+
+        function cancelLiveSearch() {
+            clearTimeout(searchTimer);
+            searchRequest?.abort();
+        }
+
+        async function refreshSearchResults() {
+            cancelLiveSearch();
+            const request = new AbortController();
+            searchRequest = request;
+            const url = new URL(searchForm.action);
+            for (const [name, value] of new FormData(searchForm)) {
+                const trimmed = value.trim();
+                if (trimmed !== '') url.searchParams.set(name, trimmed);
+            }
+            results.setAttribute('aria-busy', 'true');
+            searchFeedback.classList.remove('is-error');
+            searchFeedback.textContent = <?php echo ikamy_tj('Searching…'); ?>;
+
+            try {
+                const response = await fetch(url, {
+                    headers: { 'X-Ikamy-Saved-Links': 'results' },
+                    redirect: 'error',
+                    signal: request.signal
+                });
+                if (!response.ok || response.headers.get('X-Ikamy-Saved-Links') !== 'results') {
+                    throw new Error('Unexpected saved links response');
+                }
+                const fragment = document.createElement('template');
+                fragment.innerHTML = await response.text();
+                if (request.signal.aborted) return;
+                const replacement = fragment.content.firstElementChild;
+                if (replacement?.id !== results.id || !replacement.dataset.resultLabel || !replacement.dataset.csrfToken) {
+                    throw new Error('Saved links results missing');
+                }
+
+                hideTextPreview();
+                results.replaceChildren(...replacement.childNodes);
+                results.dataset.resultLabel = replacement.dataset.resultLabel;
+                results.dataset.csrfToken = replacement.dataset.csrfToken;
+                updateResultsView();
+                const returnUrl = url.pathname + url.search;
+                history.replaceState(history.state, '', returnUrl);
+                document.querySelectorAll('.saved-links-page input[name="return_to"]').forEach(input => {
+                    input.value = returnUrl;
+                });
+                document.querySelectorAll('.saved-links-page input[name="csrf_tokensaved_links"]').forEach(input => {
+                    input.value = replacement.dataset.csrfToken;
+                });
+                document.querySelectorAll('.ikamy-language__list a[hreflang]').forEach(link => {
+                    const languageUrl = new URL(link.href);
+                    languageUrl.search = url.search;
+                    languageUrl.searchParams.set('ui_lang', link.hreflang);
+                    link.href = languageUrl.href;
+                });
+                clearFilters.hidden = !['search', 'type', 'theme', 'status', 'sort'].some(name => url.searchParams.has(name));
+                searchFeedback.textContent = replacement.dataset.resultLabel;
+                useFormFallback = false;
+            } catch (error) {
+                if (request.signal.aborted) return;
+                useFormFallback = true;
+                searchFeedback.classList.add('is-error');
+                searchFeedback.textContent = <?php echo ikamy_tj('Live search is unavailable. Press Enter to search.'); ?>;
+            } finally {
+                if (searchRequest === request) {
+                    searchRequest = null;
+                    results.removeAttribute('aria-busy');
+                }
+            }
+        }
+
+        function scheduleLiveSearch() {
+            cancelLiveSearch();
+            searchTimer = setTimeout(refreshSearchResults, 280);
+        }
+
+        if (window.fetch && window.AbortController) {
+            window.addEventListener('pagehide', cancelLiveSearch);
+            searchInput.addEventListener('input', event => {
+                if (!event.isComposing) scheduleLiveSearch();
+            });
+            searchInput.addEventListener('compositionend', scheduleLiveSearch);
+            searchForm.addEventListener('submit', event => {
+                if (useFormFallback) return;
+                event.preventDefault();
+                refreshSearchResults();
+            });
+        }
+        searchForm.querySelectorAll('[data-saved-filter]').forEach(select => {
+            select.addEventListener('change', () => searchForm.requestSubmit());
+        });
+
     })();
 </script>
 
@@ -1797,16 +2073,12 @@ function saved_links_post_id(string $key): int
     return (int)$id;
 }
 
-function saved_links_status_tab(string $label, string $status, string $active_status, int $count, string $search, string $view, string $type): string
+function saved_links_status_tab(string $label, string $status, array $filters, int $count): string
 {
-    $href = saved_links_url(['status' => $status, 'search' => $search, 'view' => $view, 'type' => $type]);
-
-    $active = $status === $active_status ? ' saved-links-tab--active' : '';
-    if ($status === '' && $active_status === '') {
-        $active = ' saved-links-tab--active';
-    }
-
-    return "<a class='saved-links-tab{$active}' href='" . h($href) . "'>" . h($label) . " <span>" . h((string)$count) . "</span></a>";
+    $href = saved_links_url(['status' => $status] + $filters);
+    $active = $status === $filters['status'] ? ' saved-links-tab--active' : '';
+    $current = $active !== '' ? ' aria-current="true"' : '';
+    return "<a class='saved-links-tab{$active}'{$current} href='" . h($href) . "'>" . ikamy_te($label) . " <span>" . h((string)$count) . "</span></a>";
 }
 
 function saved_links_url(array $params = []): string
@@ -1815,16 +2087,27 @@ function saved_links_url(array $params = []): string
     return '/public/saved_links.php' . ($params ? '?' . http_build_query($params) : '');
 }
 
+function saved_links_result_label(int $count): string
+{
+    return sprintf(ikamy_tr($count === 1 ? '%d result' : '%d results', $count <= 1 ? '%d résultat' : '%d résultats'), $count);
+}
+
 function saved_links_content_types(): array
 {
     return [
-        '' => 'All types',
+        '' => 'Tous',
+        'moving_image' => 'Vidéos et Reels',
         'reel' => 'Reels',
-        'video' => 'Videos',
-        'facebook_post' => 'Facebook posts',
-        'text' => 'Texts',
-        'website' => 'Websites',
+        'video' => 'Vidéos',
+        'facebook_post' => 'Facebook',
+        'text' => 'Textes',
+        'website' => 'Sites web',
     ];
+}
+
+function saved_links_status_labels(): array
+{
+    return ['' => 'Tous', 'inbox' => 'À trier', 'kept' => 'Gardés', 'archived' => 'Archivés'];
 }
 
 function saved_links_classify(array $link): string

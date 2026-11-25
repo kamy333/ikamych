@@ -192,7 +192,7 @@ echo "</div>";
             <p>Create account to see it in action.</p>
             <form  autocomplete="off" class="m-t" role="form" id="register_form" method="post" action="<?php echo $_SERVER['PHP_SELF'];?>" enctype="multipart/form-data">
                 <div class="form-group">
-                    <input type="text" class="form-control" name="username" placeholder="Username" required <?php echo 'value="'.htmlentities($username, ENT_COMPAT, 'utf-8') . '"';?>>
+                    <input type="text" class="form-control" name="username" placeholder="<?php echo ikamy_te('Username'); ?>" required <?php echo 'value="'.htmlentities($username, ENT_COMPAT, 'utf-8') . '"';?>>
                 </div>
 
                 <div class="form-group">
@@ -209,7 +209,7 @@ echo "</div>";
                     <input  autocomplete="off" type="email" name="email" class="form-control" placeholder="Email" required"<?php echo 'value="'.htmlentities($email, ENT_COMPAT, 'utf-8') . '"';?>>
                 </div>
                 <div class="form-group">
-                    <input type="password" name="password" class="form-control" placeholder="Password" required autocomplete="new-password" >
+                    <input type="password" name="password" class="form-control" placeholder="<?php echo ikamy_te('Password'); ?>" required autocomplete="new-password" >
                 </div>
         <p class="text-muted text-center"><small>If you wish upload your picture?</small></p>
         <div class="form-group">
@@ -224,10 +224,10 @@ echo "</div>";
 <!--                <div class="form-group">-->
 <!--                        <div class="checkbox i-checks"><label> <input type="checkbox"><i></i> Agree the terms and policy </label></div>-->
 <!--                </div>-->
-                <button type="submit" name="submit" class="btn btn-primary block full-width m-b">Register</button>
+                <button type="submit" name="submit" class="btn btn-primary block full-width m-b"><?php echo ikamy_te('Register'); ?></button>
 
                 <p class="text-muted text-center"><small>Already have an account?</small></p>
-                <a class="btn btn-sm btn-white btn-block" href="login.php">Login</a>
+                <a class="btn btn-sm btn-white btn-block" href="login.php"><?php echo ikamy_te('Login'); ?></a>
             </form>
             <p class="m-t"> <small>&#xA9;&nbsp;2014 - <?php echo date("Y").'- '.$logo; ?></small> </p>
         </div>

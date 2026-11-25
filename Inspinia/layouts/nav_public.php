@@ -19,6 +19,7 @@
             </button>
             <a href="<?php echo $Nav->path_admin; ?>index.php" style="background-color: honeydew"
                class="navbar-brand ikamy-nav-brand-logo"><?php echo LOGO; ?></a>
+            <?php include LIB_PATH . DS . 'ui_language_menu.php'; ?>
         </div>
         <div class="navbar-collapse collapse" id="navbar">
             <ul class="nav navbar-nav">
@@ -29,7 +30,7 @@
 
                 <li>
                     <a aria-expanded="false" role="button"
-                       href="<?php echo $Nav->path_public; ?>myLinks.php?category=Others">Links</a>
+                       href="<?php echo $Nav->path_public; ?>myLinks.php?category=Others"><?php echo ikamy_te('Links'); ?></a>
                 </li>
 
 
@@ -40,7 +41,7 @@
                         <a aria-expanded="false" role="button" href="#" class="dropdown-toggle" data-toggle="dropdown">
                             Public <span class="caret"></span></a>
                         <ul role="menu" class="dropdown-menu">
-                            <li><a href="<?php echo $Nav->path_admin; ?>minor.php">Minor</a></li>
+                            <li><a href="<?php echo $Nav->path_admin; ?>minor.php"><?php echo ikamy_te('Minor'); ?></a></li>
                         </ul>
                     </li>
                 <?php } ?>
@@ -59,7 +60,7 @@
 
                     <li class="dropdown">
                         <a aria-expanded="false" role="button" href="#" class="dropdown-toggle" data-toggle="dropdown">
-                            Friend <span class="caret"></span></a>
+                            <?php echo ikamy_te('Friend'); ?> <span class="caret"></span></a>
                         <ul role="menu" class="dropdown-menu">
                             <?php
                             echo $Nav->menu_item('', 'Xavier', 'index_gallery18_xavier.php', 'public');
@@ -88,7 +89,7 @@
 
                     <li class="dropdown">
                         <a aria-expanded="false" role="button" href="#" class="dropdown-toggle" data-toggle="dropdown">
-                            Loan <span class="caret"></span></a>
+                            <?php echo ikamy_te('Loan'); ?> <span class="caret"></span></a>
                         <ul role="menu" class="dropdown-menu">
                             <?php
                             if (User::is_caroline() || User::is_weslley()) {

@@ -130,9 +130,9 @@ if (request_is_post() && request_is_same_domain()) {
 
 <main class="password-reset-page">
     <section class="password-reset-card" aria-labelledby="password-reset-title">
-        <h1 id="password-reset-title" class="text-center">Reset your password</h1>
+        <h1 id="password-reset-title" class="text-center"><?php echo ikamy_te('Reset your password'); ?></h1>
         <p class="reset-intro text-center">
-            Enter your email address and we will send a password reset link if it matches your account.
+            <?php echo ikamy_te('Enter your email address and we will send a password reset link if it matches your account.'); ?>
         </p>
 
         <?php echo isset($valid) ? $valid->form_errors() : ""; ?>
@@ -142,7 +142,7 @@ if (request_is_post() && request_is_same_domain()) {
             <?php echo csrf_token_tag(); ?>
 
             <div class="form-group">
-                <label for="email">Email address</label>
+                <label for="email"><?php echo ikamy_te('Email address'); ?></label>
                 <div class="input-group">
                     <span class="input-group-addon">
                         <span class="glyphicon glyphicon-envelope" aria-hidden="true"></span>
@@ -161,12 +161,12 @@ if (request_is_post() && request_is_same_domain()) {
             </div>
 
             <div class="password-reset-submit">
-                <button type="submit" name="submit" class="btn btn-primary btn-block">Send reset link</button>
+                <button type="submit" name="submit" class="btn btn-primary btn-block"><?php echo ikamy_te('Send reset link'); ?></button>
             </div>
 
             <div class="password-reset-actions">
-                <a href="login.php">Back to login</a>
-                <a href="login_forgot_password_user.php">Use username instead</a>
+                <a href="login.php"><?php echo ikamy_te('Back to login'); ?></a>
+                <a href="login_forgot_password_user.php"><?php echo ikamy_te('Use username instead'); ?></a>
             </div>
         </form>
     </section>

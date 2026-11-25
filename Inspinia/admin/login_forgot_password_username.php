@@ -84,7 +84,7 @@ if(request_is_post()&& request_is_same_domain()){
 
                             <form class="m-t" role="form" action="<?php echo $_SERVER['PHP_SELF'];?>" method="POST">
                                 <div class="form-group">
-                                    <input type="text" name="username" class="form-control" placeholder="Username" required="">
+                                    <input type="text" name="username" class="form-control" placeholder="<?php echo ikamy_te('Username'); ?>" required="">
                                 </div>
                                 <?php echo csrf_token_tag(); ?>
 

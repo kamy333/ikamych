@@ -53,20 +53,20 @@ if (request_is_post() && isset($_POST['update'])) {
     <div class="container-fluid">
         <div class="row">
             <div class="col-lg-12">
-                <h1 class="page-header">Comment <small>Edit</small></h1>
+                <h1 class="page-header"><?php echo ikamy_te('Comment'); ?> <small><?php echo ikamy_te('Edit'); ?></small></h1>
 
                 <form action="<?php echo h($_SERVER['PHP_SELF'] . '?id=' . u($id)); ?>" method="post" class="form-horizontal">
                     <?php echo csrf_token_tag(); ?>
 
                     <div class="form-group">
-                        <label for="author" class="col-sm-2 control-label">Author</label>
+                        <label for="author" class="col-sm-2 control-label"><?php echo ikamy_te('Author'); ?></label>
                         <div class="col-sm-6">
                             <input type="text" id="author" name="author" class="form-control" value="<?php echo h($comment->author); ?>" required>
                         </div>
                     </div>
 
                     <div class="form-group">
-                        <label for="body" class="col-sm-2 control-label">Comment</label>
+                        <label for="body" class="col-sm-2 control-label"><?php echo ikamy_te('Comment'); ?></label>
                         <div class="col-sm-6">
                             <textarea id="body" name="body" class="form-control" rows="6" required><?php echo h($comment->body); ?></textarea>
                         </div>
@@ -74,8 +74,8 @@ if (request_is_post() && isset($_POST['update'])) {
 
                     <div class="form-group">
                         <div class="col-sm-offset-2 col-sm-6">
-                            <a href="manage_comments.php" class="btn btn-default">Cancel</a>
-                            <button type="submit" name="update" value="1" class="btn btn-primary">Update</button>
+                            <a href="manage_comments.php" class="btn btn-default"><?php echo ikamy_te('Cancel'); ?></a>
+                            <button type="submit" name="update" value="1" class="btn btn-primary"><?php echo ikamy_te('Update'); ?></button>
                         </div>
                     </div>
                 </form>

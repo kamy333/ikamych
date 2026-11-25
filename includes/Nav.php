@@ -172,7 +172,7 @@ class SmartNav
 
         $this->path_relative();
         if (isset($server_local_names) && in_array($_SERVER['SERVER_NAME'], $server_local_names, true)) {
-            $local_folder = ($_SERVER['SERVER_NAME'] === 'ikamy.local') ? "" : LOCALHOST_FOLDER . "/";
+            $local_folder = in_array($_SERVER['SERVER_NAME'], ['ikamy.local', 'ikamy.localhost'], true) ? '' : LOCALHOST_FOLDER . '/';
             $this->http = $this->array_full_url[0] . '//' . $_SERVER['SERVER_NAME'] . "/" . $local_folder;
         } elseif ($_SERVER['SERVER_NAME'] == $server_phpstorm) {
             echo "verify_link class SmartNav";
@@ -501,7 +501,7 @@ public function format_menu_public($menu_name="Unknown",$class="")  {
         }
 
         $output .= ">";
-        $output .= $text;
+        $output .= ikamy_t($text);
         $output .= "</a>";
 
 
@@ -539,7 +539,7 @@ public function format_menu_public($menu_name="Unknown",$class="")  {
         }
 
         $output .= ">";
-        $output .= $text;
+        $output .= ikamy_t($text);
         $output .= "</a>";
 
 

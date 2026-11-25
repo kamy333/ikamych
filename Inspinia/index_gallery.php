@@ -17,7 +17,7 @@
 
                 <div class="ibox-content">
 
-                    <h2>Desiree and Peddy Wedding gallery<span class="pull-right"> <a href="index.php" class="btn btn-primary">back Home</a></span> </h2>
+                    <h2>Desiree and Peddy Wedding gallery<span class="pull-right"> <a href="index.php" class="btn btn-primary"><?php echo ikamy_te('back Home'); ?></a></span> </h2>
                     <p>
                         <strong>Desiree and Peddy Wedding</strong> was held in Los Angeles on March 27, 2016 at
                         <a target="_blank" href="http://www.ritzcarlton.com/en/hotels/california/marina-del-rey/weddings">Ritz Carlton Marina Del Ray</a>
@@ -34,7 +34,7 @@
                     <div class="ibox float-e-margins" ">
                     <div class="ibox-content">
 
-                        <div class="fb-video" data-href="https://www.facebook.com/albert.tabibian/videos/vb.1270734952/10206162000150236/?type=2&amp;theater" data-width="2000" data-show-text="true"><div class="fb-xfbml-parse-ignore"><blockquote cite="https://www.facebook.com/albert.tabibian/videos/10206162000150236/"><a href="https://www.facebook.com/albert.tabibian/videos/10206162000150236/">Captured by Albert Tabibian</a><p></p>Posted by <a href="#" role="button">Albert Tabibian</a> on Tuesday, April 19, 2016</blockquote></div></div>
+                        <div class="fb-video" data-href="https://www.facebook.com/albert.tabibian/videos/vb.1270734952/10206162000150236/?type=2&amp;theater" data-width="2000" data-show-text="true"><div class="fb-xfbml-parse-ignore"><blockquote cite="https://www.facebook.com/albert.tabibian/videos/10206162000150236/"><a href="https://www.facebook.com/albert.tabibian/videos/10206162000150236/"><?php echo ikamy_te('Captured by Albert Tabibian'); ?></a><p></p><?php echo ikamy_te('Posted by'); ?> <a href="#" role="button">Albert Tabibian</a> <?php echo ikamy_te('on Tuesday, April 19, 2016'); ?></blockquote></div></div>
 
                     </div>
                 </div>

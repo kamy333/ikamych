@@ -91,12 +91,12 @@ if (request_is_post() && isset($_POST['submit'])) {
         <div class="background_light_blue">
             <form action="<?php echo h($_SERVER['PHP_SELF']); ?>" class="form-inline" enctype="multipart/form-data" method="post">
                 <?php echo csrf_token_tag(); ?>
-                <fieldset id="login" title="Course">
-                    <legend class="text-center" style="color: #0000ff">Upload file or image</legend>
+                <fieldset id="login" title="<?php echo ikamy_te('Course'); ?>">
+                    <legend class="text-center" style="color: #0000ff"><?php echo ikamy_te('Upload file or image'); ?></legend>
 
                     <div class="form-group">
                         <input type="hidden" name="MAX_FILE_SIZE" value="<?php echo h($max_file_size); ?>">
-                        <label class="sr-only" for="file_upload">File to upload</label>
+                        <label class="sr-only" for="file_upload"><?php echo ikamy_te('File to upload'); ?></label>
                         <input type="file" class="form-control" id="file_upload" name="file_upload" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
                         <p class="help-block">
                             <?php if ($uploaded_file !== "") { ?>
@@ -105,7 +105,7 @@ if (request_is_post() && isset($_POST['submit'])) {
                         </p>
                     </div>
 
-                    <button type="submit" name="submit" value="Upload" class="btn btn-primary">Upload</button>
+                    <button type="submit" name="submit" value="Upload" class="btn btn-primary"><?php echo ikamy_te('Upload'); ?></button>
                 </fieldset>
             </form>
         </div>

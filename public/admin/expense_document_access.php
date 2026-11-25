@@ -187,7 +187,7 @@ include SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . 'nav.php';
                     </div>
                     <div class="expense-vault-actions">
                         <button class="btn btn-primary" type="submit"><i class="fa fa-unlock" aria-hidden="true"></i> Unlock for 15 minutes</button>
-                        <a class="btn btn-default" href="<?php echo h($returnTo); ?>">Cancel</a>
+                        <a class="btn btn-default" href="<?php echo h($returnTo); ?>"><?php echo ikamy_te('Cancel'); ?></a>
                     </div>
                 </form>
             <?php } ?>

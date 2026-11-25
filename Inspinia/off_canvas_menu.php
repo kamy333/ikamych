@@ -10,7 +10,7 @@
                     <h2>Off canvas menu</h2>
                     <ol class="breadcrumb">
                         <li>
-                            <a href="index.php">Home</a>
+                            <a href="index.php"><?php echo ikamy_te('Home'); ?></a>
                         </li>
                         <li class="active">
                             <strong>Off canvas menu</strong>

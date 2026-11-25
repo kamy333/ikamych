@@ -546,20 +546,20 @@ $quick_sections = [
             <?php echo isset($valid) ? $valid->form_errors() : ""; ?>
         </div>
 
-        <nav class="links-tabs" aria-label="Link categories">
+        <nav class="links-tabs" aria-label="<?php echo ikamy_te('Link categories'); ?>">
             <?php echo Links::get_search_category(); ?>
         </nav>
 
-        <h2 class="links-section-title">Saved categories</h2>
-        <section class="links-grid" aria-label="Saved links">
+        <h2 class="links-section-title"><?php echo ikamy_te('Saved categories'); ?></h2>
+        <section class="links-grid" aria-label="<?php echo ikamy_te('Saved links'); ?>">
             <div class="links-dynamic-card"><?php echo Links::output_links(); ?></div>
             <div class="links-dynamic-card"><?php echo Links::output_links('PHP'); ?></div>
             <div class="links-dynamic-card"><?php echo Links::output_links('Bootstrap'); ?></div>
             <div class="links-dynamic-card"><?php echo Links::output_links('udemy', true); ?></div>
         </section>
 
-        <h2 class="links-section-title">Pinned links</h2>
-        <section class="links-static-grid" aria-label="Pinned links">
+        <h2 class="links-section-title"><?php echo ikamy_te('Pinned links'); ?></h2>
+        <section class="links-static-grid" aria-label="<?php echo ikamy_te('Pinned links'); ?>">
             <?php foreach ($quick_sections as $section) {
                 echo mylinks_static_section($section['title'], $section['links'], $section['tone']);
             } ?>

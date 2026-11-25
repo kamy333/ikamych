@@ -4,20 +4,20 @@
 <?php include_once(NAV_PUBLIC) ?>
 <?php echo gallery_button(); ?>
     <div class="pull-right">
-        <p class="text-center" style="font-size:1em">Music here!</p>
+        <p class="text-center" style="font-size:1em"><?php echo ikamy_te('Music here!'); ?></p>
         <audio controls>
             <source src="img/audio/SomewhereOvertheRainbow.mp3" type="audio/mpeg">
-            Your browser does not support the audio element.
+            <?php echo ikamy_te('Your browser does not support the audio element.'); ?>
         </audio>
 
         <audio controls>
             <source src="img/audio/ArmikLagrimasDeGuitarra.mp3" type="audio/mpeg">
-            Your browser does not support the audio element.
+            <?php echo ikamy_te('Your browser does not support the audio element.'); ?>
         </audio>
 
         <audio controls>
             <source src="img/Xavier/mp3/Rise Up - Andra Day (Cover).mp3" type="audio/mpeg">
-            Your browser does not support the audio element.
+            <?php echo ikamy_te('Your browser does not support the audio element.'); ?>
         </audio>
     </div>
 
@@ -32,7 +32,7 @@
 
     <div class="row">
         <div class="col-lg-8 col-lg-offset-2" style="margin-top: 2em;padding: 2em;background-color: white">
-            <h1 class="text-center"><a href="papa/francais_discours.php">Hommage à mon père <br>Shmouel ben Galine-Acher 1932-2025</a></h1>
+            <h1 class="text-center"><a href="<?php echo h(ikamy_tribute_url()); ?>"><?php echo ikamy_te('Hommage à mon père'); ?> <br>Shmouel ben Galine-Acher 1932-2025</a></h1>
             <div class="text-center">
                 <a href="papa/francais_discours.php">
                 <img class="thumb text-center" src="papa/assets/img/photos/Photo_2025-03-01_144725.jpg" alt="Papa" style="width:10%;height:10%">

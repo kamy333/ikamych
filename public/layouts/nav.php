@@ -8,6 +8,7 @@
 <?php
 
 $show_testing = $show_testing ?? false;
+$nav_in_french = ikamy_ui_language() === 'fr';
 $show_admin_context_label = (isset($layout_context) && $layout_context == "admin") || (isset($session) && $session->is_logged_in() && User::is_admin());
 
 if ($layout_context == "public") {
@@ -38,31 +39,32 @@ if ($layout_context == "public") {
 <?php } ?>
 
 <div class="row">
-    <nav class="navbar navbar-default navbar-fixed-top " role="navigation">
+    <nav class="navbar navbar-default navbar-fixed-top ikamy-navbar-primary" role="navigation">
         <div class="navbar-header">
-            <button type="button" class="navbar-toggle" data-toggle="collapse" data-target="#collapse">
-                <span class="sr-only">Toggle navigation</span>
+            <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#collapse" aria-controls="collapse" aria-expanded="false">
+                <span class="sr-only"><?php echo $nav_in_french ? 'Ouvrir ou fermer le menu' : 'Toggle navigation'; ?></span>
                 <span class="icon-bar"></span>
                 <span class="icon-bar"></span>
                 <span class="icon-bar"></span>
             </button>
 
             <a class="navbar-brand active" href="<?php echo SITE_URL; ?>/public/index.php"><?php echo LOGO ?><?php if ($show_admin_context_label) { ?><span class="ikamy-logo-context-label">Admin</span><?php } ?></a>
+            <?php include LIB_PATH . DS . 'ui_language_menu.php'; ?>
 
         </div>
         <div class="collapse navbar-collapse" id="collapse">
             <ul class="nav navbar-nav">
 
-                <li <?php if (isset($active_menu) && $active_menu == "home") {
+                <li <?php if (!$nav_in_french && isset($active_menu) && $active_menu == "home") {
                     echo "class=\"active\"";
                 } ?>>
                     <?php if ($layout_context == "public") { ?>
-                        <a href="<?php echo $path_admin; ?>index.php">Home</a>
+                        <a href="<?php echo $path_admin; ?>index.php"><?php echo ikamy_te('Dashboard'); ?></a>
                     <?php } ?>
 
                 </li>
 
-                <?php echo $Nav->menu_item('', 'Galleries', $Nav->http . 'Inspinia/index.php', ''); ?>
+                <?php echo $Nav->menu_item('', $nav_in_french ? 'Galeries' : 'Galleries', $Nav->http . 'Inspinia/index.php', ''); ?>
 
 
                 <li
@@ -71,7 +73,7 @@ if ($layout_context == "public") {
                     } else {
                         echo " class=\" dropdown\"";
                     } ?>
-                ><a href="#" data-toggle="dropdown">About us<span class="caret"></span></a>
+                ><a href="#" data-toggle="dropdown"><?php echo $nav_in_french ? 'À propos' : 'About us'; ?><span class="caret"></span></a>
                     <ul class="dropdown-menu">
 
 
@@ -110,14 +112,14 @@ if ($layout_context == "public") {
                     <?php if (isset($active_menu) && $active_menu == "links") {
                         echo "class=\"active\"";
                     } ?>
-                ><a href="<?php echo $path_public; ?>myLinks.php?category=Others">Links</a></li>
+                ><a href="<?php echo $path_public; ?>myLinks.php?category=Others"><?php echo $nav_in_french ? 'Liens' : 'Links'; ?></a></li>
 
                 <?php if (isset($_SESSION["user_id"]) && User::is_kamy()) { ?>
                     <li
                         <?php if (isset($active_menu) && $active_menu == "saved_links") {
                             echo "class=\"active\"";
                         } ?>
-                    ><a href="<?php echo $path_public; ?>saved_links.php?view=gallery">Saved links</a></li>
+                    ><a href="<?php echo $path_public; ?>saved_links.php?view=gallery"><?php echo $nav_in_french ? 'Liens enregistrés' : 'Saved links'; ?></a></li>
                 <?php } ?>
 
                 <li
@@ -133,18 +135,18 @@ if ($layout_context == "public") {
                     } else {
                         echo " class=\" dropdown\"";
                     } ?>
-                ><a href="#" data-toggle="dropdown">Other<span class="caret"></span></a>
+                ><a href="#" data-toggle="dropdown"><?php echo $nav_in_french ? 'Autres' : 'Other'; ?><span class="caret"></span></a>
 
                     <ul class="dropdown-menu">
 
-                        <li><a href="<?php echo $path_admin; ?>download.php">Download</a></li>
+                        <li><a href="<?php echo $path_admin; ?>download.php"><?php echo ikamy_te('Download'); ?></a></li>
                         <?php echo "<li class=\"divider\"></li>";
                         echo $Nav->menu_item('Calendar', 'Calendar', 'manage_ajax.php', 'admin/crud/ajax');
                         echo $Nav->menu_item('Note', 'Note', 'new_ajax.php', 'admin/crud/ajax');
                         echo "<li class=\"divider\"></li>";
                         ?>
 
-                        <li><a href="<?php echo $path_public; ?>_f/pages.php">Other Links</a></li>
+                        <li><a href="<?php echo $path_public; ?>_f/pages.php"><?php echo ikamy_te('Other Links'); ?></a></li>
 
 
                         <li class="divider"></li>
@@ -174,7 +176,7 @@ if ($layout_context == "public") {
                     } else {
                         echo " class=\" dropdown\"";
                     } ?>
-                ><a href="#" data-toggle="dropdown">Mon Menu<span class="caret"></span></a>
+                ><a href="#" data-toggle="dropdown"><?php echo ikamy_te('Mon Menu'); ?><span class="caret"></span></a>
 
                     <ul class="dropdown-menu">
                         <li><a href="#">Menu1</a></li>
@@ -231,12 +233,12 @@ if ($layout_context == "public") {
                         $manage_url = str_replace("///", "/", $path . $manage_page . $class_query);
                         $new_url = str_replace("///", "/", $path . $new_page . $class_query);
                         $output = "<li class=\"ikamy-management-item{$active}\">";
-                        $output .= "<a class=\"ikamy-management-item__label\" href=\"" . h($manage_url) . "\">" . h($label) . "</a>";
+                        $output .= "<a class=\"ikamy-management-item__label\" href=\"" . h($manage_url) . "\">" . ikamy_te($label) . "</a>";
                         $output .= "<span class=\"ikamy-management-item__actions\">";
-                        $output .= "<a class=\"ikamy-management-item__action\" href=\"" . h($manage_url) . "\" title=\"Manage " . h($label) . "\"><i class=\"fa fa-list\" aria-hidden=\"true\"></i><span>Manage</span></a>";
+                        $output .= "<a class=\"ikamy-management-item__action\" href=\"" . h($manage_url) . "\" title=\"" . ikamy_te('Manage') . " · " . ikamy_te($label) . "\"><i class=\"fa fa-list\" aria-hidden=\"true\"></i><span>" . ikamy_te('Manage') . "</span></a>";
 
                         if ($allow_new) {
-                            $output .= "<a class=\"ikamy-management-item__action ikamy-management-item__action--new\" href=\"" . h($new_url) . "\" title=\"New " . h($label) . "\"><i class=\"fa fa-plus\" aria-hidden=\"true\"></i><span>New</span></a>";
+                            $output .= "<a class=\"ikamy-management-item__action ikamy-management-item__action--new\" href=\"" . h($new_url) . "\" title=\"" . ikamy_te('New') . " · " . ikamy_te($label) . "\"><i class=\"fa fa-plus\" aria-hidden=\"true\"></i><span>" . ikamy_te('New') . "</span></a>";
                         }
 
                         $output .= "</span>";
@@ -250,9 +252,9 @@ if ($layout_context == "public") {
                         $script_name = basename((string)($_SERVER['SCRIPT_NAME'] ?? ''));
                         $active = ($script_name === basename($page)) ? ' active' : '';
                         $output = "<li class=\"ikamy-management-item{$active}\">";
-                        $output .= "<a class=\"ikamy-management-item__label\" href=\"" . h($href) . "\">" . h($label) . "</a>";
+                        $output .= "<a class=\"ikamy-management-item__label\" href=\"" . h($href) . "\">" . ikamy_te($label) . "</a>";
                         $output .= "<span class=\"ikamy-management-item__actions\">";
-                        $output .= "<a class=\"ikamy-management-item__action\" href=\"" . h($href) . "\" title=\"" . h($title) . "\"><i class=\"fa " . h($icon) . "\" aria-hidden=\"true\"></i><span>Open</span></a>";
+                        $output .= "<a class=\"ikamy-management-item__action\" href=\"" . h($href) . "\" title=\"" . ikamy_te($title) . "\"><i class=\"fa " . h($icon) . "\" aria-hidden=\"true\"></i><span>" . ikamy_te('Open') . "</span></a>";
                         $output .= "</span>";
                         $output .= "</li>";
 
@@ -267,22 +269,22 @@ if ($layout_context == "public") {
                     } else {
                         echo " class=\"dropdown ikamy-management-menu\"";
                     } ?>
-                ><a href="#" data-toggle="dropdown">Management<span class="caret"></span></a>
+                ><a href="#" data-toggle="dropdown"><?php echo $nav_in_french ? 'Gestion' : 'Management'; ?><span class="caret"></span></a>
 
                     <ul class="dropdown-menu ikamy-management-dropdown">
                         <?php if (User::is_admin()) { ?>
-                            <li class="dropdown-header">Planning</li>
+                            <li class="dropdown-header"><?php echo ikamy_te('Planning'); ?></li>
                             <?php echo $management_item('Calendar', 'Calendar'); ?>
                         <?php } ?>
 
-                        <li class="dropdown-header">Content and tools</li>
+                        <li class="dropdown-header"><?php echo ikamy_te('Content and tools'); ?></li>
                         <?php echo $management_item('Article', 'Article'); ?>
                         <?php echo $management_item('Book', 'Book'); ?>
                         <?php echo $management_item('ToDoList', 'To Do List'); ?>
                         <?php echo $management_item('Chat', 'Chat'); ?>
                         <?php echo $management_item('ChatFriend', 'Chat Friend'); ?>
 
-                        <li class="dropdown-header">Expenses</li>
+                        <li class="dropdown-header"><?php echo ikamy_te('Expenses'); ?></li>
                         <?php echo $management_item('MyHouseExpense', 'House Expense'); ?>
                         <?php echo $management_item('MyExpense', 'Expense'); ?>
                         <?php if (User::is_admin()) { ?>
@@ -302,16 +304,16 @@ if ($layout_context == "public") {
                         <?php echo $management_item('MyHouseExpenseType', 'House Expense Type'); ?>
                         <?php echo $management_item('Currency', 'Currency'); ?>
 
-                        <li class="dropdown-header">People</li>
+                        <li class="dropdown-header"><?php echo ikamy_te('People'); ?></li>
                         <li class="ikamy-management-item">
-                            <a class="ikamy-management-item__label" href="/public/admin/manage_user.php">User</a>
+                            <a class="ikamy-management-item__label" href="/public/admin/manage_user.php"><?php echo ikamy_te('User'); ?></a>
                             <span class="ikamy-management-item__actions">
-                                <a class="ikamy-management-item__action" href="/public/admin/manage_user.php" title="Manage User"><i class="fa fa-list" aria-hidden="true"></i><span>Manage</span></a>
-                                <a class="ikamy-management-item__action ikamy-management-item__action--new" href="<?php echo h(str_replace("///", "/", "/" . $Nav->top_folder . "/admin/crud/ajax/new_ajax.php?class_name=User")); ?>" title="New User"><i class="fa fa-plus" aria-hidden="true"></i><span>New</span></a>
+                                <a class="ikamy-management-item__action" href="/public/admin/manage_user.php" title="<?php echo ikamy_te('Manage User'); ?>"><i class="fa fa-list" aria-hidden="true"></i><span><?php echo ikamy_te('Manage'); ?></span></a>
+                                <a class="ikamy-management-item__action ikamy-management-item__action--new" href="<?php echo h(str_replace("///", "/", "/" . $Nav->top_folder . "/admin/crud/ajax/new_ajax.php?class_name=User")); ?>" title="<?php echo ikamy_te('New User'); ?>"><i class="fa fa-plus" aria-hidden="true"></i><span><?php echo ikamy_te('New'); ?></span></a>
                             </span>
                         </li>
 
-                        <li class="dropdown-header">Links</li>
+                        <li class="dropdown-header"><?php echo ikamy_te('Links'); ?></li>
                         <?php echo $management_link('Saved links', 'saved_links.php', 'Open saved URLs', 'fa-bookmark'); ?>
                         <?php echo $management_item('Links', 'Links'); ?>
                         <?php echo $management_item('LinksCategory', 'Links Category'); ?>
@@ -328,7 +330,7 @@ if ($layout_context == "public") {
                     } else {
                         echo " class=\" dropdown\"";
                     } ?>
-                ><a href="#" data-toggle="dropdown">Photo Gallery<span class="caret"></span></a>
+                ><a href="#" data-toggle="dropdown"><?php echo ikamy_te('Photo Gallery'); ?><span class="caret"></span></a>
 
                     <ul class="dropdown-menu">
 
@@ -357,7 +359,7 @@ if ($layout_context == "public") {
                     } else {
                         echo " class=\" dropdown\"";
                     } ?>
-                ><a href="#" data-toggle="dropdown">Photo Gallery<span class="caret"></span></a>
+                ><a href="#" data-toggle="dropdown"><?php echo ikamy_te('Photo Gallery'); ?><span class="caret"></span></a>
 
                     <ul class="dropdown-menu">
 
@@ -389,16 +391,14 @@ if ($layout_context == "public") {
 
                     <ul class="dropdown-menu">
                         <li><a href="<?php echo $path_public; ?>_f/ocas/ocas.php">Ocas</a></li>
-                        <li><a href="<?php echo $path_public; ?>_f/kamy/recurring_appointment.php">Recurring
-                                Calendar</a></li>
-                        <li><a href="<?php echo $path_public; ?>admin/delete_unwanter_user.php">Del unwanted
-                                Users</a></li>
+                        <li><a href="<?php echo $path_public; ?>_f/kamy/recurring_appointment.php"><?php echo ikamy_te('Recurring Calendar'); ?></a></li>
+                        <li><a href="<?php echo $path_public; ?>admin/delete_unwanter_user.php"><?php echo ikamy_te('Del unwanted Users'); ?></a></li>
                         <li class="divider"></li>
-                        <li><a href="<?php echo $path_public; ?>_f/music/music.php">Music</a></li>
+                        <li><a href="<?php echo $path_public; ?>_f/music/music.php"><?php echo ikamy_te('Music'); ?></a></li>
 
                         <li><a href="<?php echo $path_public; ?>_f/kamy/kamy_1.php">Finance</a></li>
-                        <li><a href="<?php echo $path_public; ?>_f/kamy/loan_expense.php">Loans Kamy</a></li>
-                        <li><a href="<?php echo $path_public; ?>_f/kamy/pay_brazil.php">Pay Bresil</a></li>
+                        <li><a href="<?php echo $path_public; ?>_f/kamy/loan_expense.php"><?php echo ikamy_te('Loans Kamy'); ?></a></li>
+                        <li><a href="<?php echo $path_public; ?>_f/kamy/pay_brazil.php"><?php echo ikamy_te('Pay Bresil'); ?></a></li>
 
                         <li class="divider"></li>
                         <li><a target="_blank" rel="noopener noreferrer" href="https://app.nearscreen.com/accounts/login/">nearscreen
@@ -434,14 +434,14 @@ if ($layout_context == "public") {
                 <?php
                 if (User::is_kamy()) {
                     $note_quick_class = User::is_admin() ? "nav-quick-action nav-quick-action--add nav-quick-action--note-add" : "nav-quick-action nav-quick-action--add nav-quick-action--note-add nav-quick-action--end";
-                    echo "<li><a class='nav-quick-action nav-quick-action--calendar' href='" . SITE_URL . "/public/calendar.php' title='Manage calendar' aria-label='Manage calendar' data-tooltip='Manage calendar'><i class='fa fa-calendar' aria-hidden='true'></i><span class='sr-only'>Manage calendar</span></a></li>";
-                    echo "<li><a class='nav-quick-action nav-quick-action--add nav-quick-action--calendar-add' href='" . SITE_URL . "/public/admin/crud/ajax/new_ajax.php?class_name=Calendar' title='Add calendar date' aria-label='Add calendar date' data-tooltip='Add calendar date' data-ikamy-modal-target='#ikamy-calendar-modal'><span class='nav-quick-action__stack'><i class='fa fa-calendar-o' aria-hidden='true'></i><i class='fa fa-plus nav-quick-action__badge' aria-hidden='true'></i></span><span class='sr-only'>Add calendar date</span></a></li>";
-                    echo "<li><a class='nav-quick-action nav-quick-action--notes' href='" . SITE_URL . "/public/admin/notes.php?viewAllNote=no' title='Quick notes' aria-label='Quick notes' data-tooltip='Quick notes'><i class='fa fa-edit' aria-hidden='true'></i><span class='sr-only'>Quick notes</span></a></li>";
-                    echo "<li><a class='" . h($note_quick_class) . "' href='" . SITE_URL . "/public/admin/crud/ajax/new_ajax.php?class_name=Note' title='Add note' aria-label='Add note' data-tooltip='Add note' data-ikamy-modal-target='#ikamy-note-modal'><span class='nav-quick-action__stack'><i class='fa fa-edit' aria-hidden='true'></i><i class='fa fa-plus nav-quick-action__badge' aria-hidden='true'></i></span><span class='sr-only'>Add note</span></a></li>";
+                    echo "<li><a class='nav-quick-action nav-quick-action--calendar' href='" . SITE_URL . "/public/calendar.php' title='" . ikamy_te('Manage calendar') . "' aria-label='" . ikamy_te('Manage calendar') . "' data-tooltip='" . ikamy_te('Manage calendar') . "'><i class='fa fa-calendar' aria-hidden='true'></i><span class='sr-only'>" . ikamy_te('Manage calendar') . "</span></a></li>";
+                    echo "<li><a class='nav-quick-action nav-quick-action--add nav-quick-action--calendar-add' href='" . SITE_URL . "/public/admin/crud/ajax/new_ajax.php?class_name=Calendar' title='" . ikamy_te('Add calendar date') . "' aria-label='" . ikamy_te('Add calendar date') . "' data-tooltip='" . ikamy_te('Add calendar date') . "' data-ikamy-modal-target='#ikamy-calendar-modal'><span class='nav-quick-action__stack'><i class='fa fa-calendar-o' aria-hidden='true'></i><i class='fa fa-plus nav-quick-action__badge' aria-hidden='true'></i></span><span class='sr-only'>" . ikamy_te('Add calendar date') . "</span></a></li>";
+                    echo "<li><a class='nav-quick-action nav-quick-action--notes' href='" . SITE_URL . "/public/admin/notes.php?viewAllNote=no' title='" . ikamy_te('Quick notes') . "' aria-label='" . ikamy_te('Quick notes') . "' data-tooltip='" . ikamy_te('Quick notes') . "'><i class='fa fa-edit' aria-hidden='true'></i><span class='sr-only'>" . ikamy_te('Quick notes') . "</span></a></li>";
+                    echo "<li><a class='" . h($note_quick_class) . "' href='" . SITE_URL . "/public/admin/crud/ajax/new_ajax.php?class_name=Note' title='" . ikamy_te('Add note') . "' aria-label='" . ikamy_te('Add note') . "' data-tooltip='" . ikamy_te('Add note') . "' data-ikamy-modal-target='#ikamy-note-modal'><span class='nav-quick-action__stack'><i class='fa fa-edit' aria-hidden='true'></i><i class='fa fa-plus nav-quick-action__badge' aria-hidden='true'></i></span><span class='sr-only'>" . ikamy_te('Add note') . "</span></a></li>";
                 }
                 if (User::is_admin()) {
                     $expense_quick_class = User::is_kamy() ? "nav-quick-action nav-quick-action--add nav-quick-action--expense-add" : "nav-quick-action nav-quick-action--add nav-quick-action--expense-add nav-quick-action--solo";
-                    echo "<li><a class='" . h($expense_quick_class) . "' href='" . SITE_URL . "/public/admin/crud/ajax/new_ajax.php?class_name=MyExpense' title='Add expense' aria-label='Add expense' data-tooltip='Add expense' data-ikamy-modal-target='#ikamy-expense-modal'><span class='nav-quick-action__stack'><i class='fa fa-money' aria-hidden='true'></i><i class='fa fa-plus nav-quick-action__badge' aria-hidden='true'></i></span><span class='sr-only'>Add expense</span></a></li>";
+                    echo "<li><a class='" . h($expense_quick_class) . "' href='" . SITE_URL . "/public/admin/crud/ajax/new_ajax.php?class_name=MyExpense' title='" . ikamy_te('Add expense') . "' aria-label='" . ikamy_te('Add expense') . "' data-tooltip='" . ikamy_te('Add expense') . "' data-ikamy-modal-target='#ikamy-expense-modal'><span class='nav-quick-action__stack'><i class='fa fa-money' aria-hidden='true'></i><i class='fa fa-plus nav-quick-action__badge' aria-hidden='true'></i></span><span class='sr-only'>" . ikamy_te('Add expense') . "</span></a></li>";
                 }
                 ?>
 
@@ -468,21 +468,21 @@ if ($layout_context == "public") {
                         <ul class="dropdown-menu">
 
                             <?php if (isset($_SESSION["user_id"]) and $user->is_admin()) { ?>
-                                <li><a href="<?php echo $path_admin; ?>index.php">Index Admin</a></li>
-                                <li><a href="<?php echo $path_admin; ?>profile.php">Profile</a></li>
-                                <li><a href="<?php echo $path_admin; ?>upload.php">Upload file photo</a></li>
+                                <li><a href="<?php echo $path_admin; ?>index.php"><?php echo ikamy_te('Index Admin'); ?></a></li>
+                                <li><a href="<?php echo $path_admin; ?>profile.php"><?php echo ikamy_te('Profile'); ?></a></li>
+                                <li><a href="<?php echo $path_admin; ?>upload.php"><?php echo ikamy_te('Upload file photo'); ?></a></li>
                                 <li class="divider"></li>
 
                                 <?php echo $Nav->menu_item('FailedLogin', 'Manage Failed Login', 'manage_ajax.php', 'admin/crud/ajax'); ?>
                                 <?php echo $Nav->menu_item('BlacklistIp', 'Manage Blacklist Ip', 'manage_ajax.php', 'admin/crud/ajax'); ?>
                                 <?php echo $Nav->menu_item('UserType', 'Manage User Type', 'manage_ajax.php', 'admin/crud/ajax'); ?>
 
-                                <li><a href="<?php echo $path_admin; ?>logfile.php">Log File</a></li>
+                                <li><a href="<?php echo $path_admin; ?>logfile.php"><?php echo ikamy_te('Log File'); ?></a></li>
 
                                 <li class="divider"></li>
                             <?php } ?>
 
-                            <li><a href="<?php echo $path_admin; ?>logout.php">Logout</a></li>
+                            <li><a href="<?php echo $path_admin; ?>logout.php"><?php echo ikamy_te('Logout'); ?></a></li>
 
                         </ul>
 
@@ -496,7 +496,7 @@ if ($layout_context == "public") {
                 } ?>
                 ><a href="<?php echo $path_admin; ?>login.php"><span class='glyphicon glyphicon-user'
                                                                      aria-hidden='true'></span><?php echo "&nbsp;&nbsp;" ?>
-                        Login<?php echo "&nbsp;&nbsp;&nbsp;&nbsp;"; ?></a></li><?php } ?>
+                        <?php echo ikamy_te('Login'); ?><?php echo "&nbsp;&nbsp;&nbsp;&nbsp;"; ?></a></li><?php } ?>
 
 
             </ul>
@@ -516,34 +516,34 @@ if ($layout_context == "public") {
         <div class="modal-dialog modal-lg" role="document">
             <div class="modal-content">
                 <form class="form-horizontal ikamy-create-modal__form"
-                      action="/public/calendar_events.php" data-calendar-form method="post" novalidate lang="fr">
+                      action="/public/calendar_events.php" data-calendar-form method="post" novalidate>
                     <input type="hidden" name="csrf_token_calendar" value="<?php echo h(csrf_token_is_recent('_calendar') ? $_SESSION['csrf_token_calendar'] : create_csrf_token('_calendar')); ?>">
                     <input type="hidden" name="id" value="">
                     <input type="hidden" name="occurrence_date" value="">
 
                     <div class="modal-header ikamy-create-modal__header ikamy-create-modal__header--calendar">
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo ikamy_te('Close'); ?>">
                             <span aria-hidden="true">&times;</span>
                         </button>
-                        <h4 class="modal-title" id="ikamy-calendar-modal-title">Nouveau rendez-vous</h4>
+                        <h4 class="modal-title" id="ikamy-calendar-modal-title"><?php echo ikamy_te('Nouveau rendez-vous'); ?></h4>
                     </div>
 
                     <div class="modal-body ikamy-create-modal__body">
                         <div class="ikamy-create-modal__status" role="alert" hidden></div>
                         <div class="form-group ikamy-calendar-modal__scope" data-calendar-scope hidden>
-                            <label class="control-label" for="ikamy-calendar-scope">Appliquer à</label>
+                            <label class="control-label" for="ikamy-calendar-scope"><?php echo ikamy_te('Appliquer à'); ?></label>
                             <select class="form-control" id="ikamy-calendar-scope" name="scope">
-                                <option value="event">Ce rendez-vous</option>
-                                <option value="occurrence">Cette occurrence</option>
-                                <option value="following">Cette occurrence et les suivantes</option>
-                                <option value="series">Toute la série</option>
+                                <option value="event"><?php echo ikamy_te('Ce rendez-vous'); ?></option>
+                                <option value="occurrence"><?php echo ikamy_te('Cette occurrence'); ?></option>
+                                <option value="following"><?php echo ikamy_te('Cette occurrence et les suivantes'); ?></option>
+                                <option value="series"><?php echo ikamy_te('Toute la série'); ?></option>
                             </select>
                         </div>
                         <div class="ikamy-create-modal__row">
                             <div class="ikamy-create-modal__cell">
                                 <div class="form-group">
-                                    <span class="control-label ikamy-create-modal__group-label">Personne<span class="ikamy-required-star" aria-hidden="true">*</span></span>
-                                    <div class="ikamy-choice-group" role="radiogroup" aria-label="Personne">
+                                    <span class="control-label ikamy-create-modal__group-label"><?php echo ikamy_te('Personne'); ?><span class="ikamy-required-star" aria-hidden="true">*</span></span>
+                                    <div class="ikamy-choice-group" role="radiogroup" aria-label="<?php echo ikamy_te('Personne'); ?>">
                                         <label class="ikamy-choice ikamy-choice--person-kamy">
                                             <input id="ikamy-calendar-person-kamy" name="person" type="radio"
                                                    value="0" required checked>
@@ -552,7 +552,7 @@ if ($layout_context == "public") {
                                         <label class="ikamy-choice ikamy-choice--person-mum">
                                             <input id="ikamy-calendar-person-mum" name="person" type="radio"
                                                    value="1" required>
-                                            <span>Maman</span>
+                                            <span><?php echo ikamy_te('Maman'); ?></span>
                                         </label>
                                     </div>
                                 </div>
@@ -562,7 +562,7 @@ if ($layout_context == "public") {
                         <div class="ikamy-create-modal__row">
                             <div class="ikamy-create-modal__cell">
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-calendar-title">Titre<span class="ikamy-required-star" aria-hidden="true">*</span></label>
+                                    <label class="control-label" for="ikamy-calendar-title"><?php echo ikamy_te('Titre'); ?><span class="ikamy-required-star" aria-hidden="true">*</span></label>
                                     <input class="form-control" id="ikamy-calendar-title" name="title" type="text"
                                            maxlength="255" required>
                                 </div>
@@ -579,13 +579,13 @@ if ($layout_context == "public") {
                             </div>
                             <div class="ikamy-create-modal__cell" data-calendar-time>
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-calendar-start">Début<span class="ikamy-required-star" aria-hidden="true">*</span></label>
+                                    <label class="control-label" for="ikamy-calendar-start"><?php echo ikamy_te('Début'); ?><span class="ikamy-required-star" aria-hidden="true">*</span></label>
                                     <input class="form-control" id="ikamy-calendar-start" name="start_time" type="time" required>
                                 </div>
                             </div>
                             <div class="ikamy-create-modal__cell" data-calendar-time>
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-calendar-end">Fin</label>
+                                    <label class="control-label" for="ikamy-calendar-end"><?php echo ikamy_te('Fin'); ?></label>
                                     <input class="form-control" id="ikamy-calendar-end" name="end_time" type="time">
                                 </div>
                             </div>
@@ -594,19 +594,19 @@ if ($layout_context == "public") {
                         <div class="ikamy-create-modal__row">
                             <div class="ikamy-create-modal__cell" data-calendar-frequency>
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-calendar-frequency">Répétition</label>
+                                    <label class="control-label" for="ikamy-calendar-frequency"><?php echo ikamy_te('Répétition'); ?></label>
                                     <select class="form-control" id="ikamy-calendar-frequency" name="frequency">
-                                        <option value="none">Jamais</option>
-                                        <option value="daily">Chaque jour</option>
-                                        <option value="weekly">Chaque semaine</option>
-                                        <option value="monthly">Chaque mois</option>
-                                        <option value="yearly">Anniversaire annuel · toute la journée</option>
+                                        <option value="none"><?php echo ikamy_te('Jamais'); ?></option>
+                                        <option value="daily"><?php echo ikamy_te('Chaque jour'); ?></option>
+                                        <option value="weekly"><?php echo ikamy_te('Chaque semaine'); ?></option>
+                                        <option value="monthly"><?php echo ikamy_te('Chaque mois'); ?></option>
+                                        <option value="yearly"><?php echo ikamy_te('Anniversaire annuel · toute la journée'); ?></option>
                                     </select>
                                 </div>
                             </div>
                             <div class="ikamy-create-modal__cell" data-calendar-until hidden>
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-calendar-until">Répéter jusqu’au (facultatif)</label>
+                                    <label class="control-label" for="ikamy-calendar-until"><?php echo ikamy_te('Répéter jusqu’au (facultatif)'); ?></label>
                                     <input class="form-control" id="ikamy-calendar-until" name="repeat_until" type="date">
                                 </div>
                             </div>
@@ -615,16 +615,16 @@ if ($layout_context == "public") {
                         <div class="ikamy-create-modal__row" data-calendar-weekdays hidden>
                             <div class="ikamy-create-modal__cell">
                                 <div class="form-group">
-                                    <span class="control-label ikamy-create-modal__group-label" id="ikamy-calendar-weekday-label">Jours de répétition<span class="ikamy-required-star" aria-hidden="true">*</span></span>
+                                    <span class="control-label ikamy-create-modal__group-label" id="ikamy-calendar-weekday-label"><?php echo ikamy_te('Jours de répétition'); ?><span class="ikamy-required-star" aria-hidden="true">*</span></span>
                                     <div class="ikamy-choice-group ikamy-choice-group--compact" role="group" aria-labelledby="ikamy-calendar-weekday-label">
                                         <?php foreach ([1 => 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'] as $day => $label) { ?>
                                             <label class="ikamy-choice">
                                                 <input type="checkbox" name="weekly_days[]" value="<?php echo $day; ?>" disabled>
-                                                <span><?php echo h($label); ?></span>
+                                                <span><?php echo ikamy_te($label); ?></span>
                                             </label>
                                         <?php } ?>
                                     </div>
-                                    <p class="help-block">Les jours choisis s’appliquent à partir de la date de début.</p>
+                                    <p class="help-block"><?php echo ikamy_te('Les jours choisis s’appliquent à partir de la date de début.'); ?></p>
                                 </div>
                             </div>
                         </div>
@@ -632,14 +632,14 @@ if ($layout_context == "public") {
                         <div class="ikamy-create-modal__row">
                             <div class="ikamy-create-modal__cell">
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-calendar-reminders">Rappels par e-mail</label>
+                                    <label class="control-label" for="ikamy-calendar-reminders"><?php echo ikamy_te('Rappels par e-mail'); ?></label>
                                     <select class="form-control" id="ikamy-calendar-reminders" name="reminder_mode"
                                             data-default-previous="<?php echo h(CalendarReminderRules::DEFAULTS['day_before']); ?>"
                                             data-default-lead="<?php echo h(CalendarReminderRules::DEFAULTS['minutes_before']); ?>"
                                             data-default-additional-lead="<?php echo h(CalendarReminderRules::DEFAULTS['additional_minutes_before']); ?>">
-                                        <option value="inherit">Par défaut</option>
-                                        <option value="custom">Personnaliser</option>
-                                        <option value="off">Aucun rappel</option>
+                                        <option value="inherit"><?php echo ikamy_te('Par défaut'); ?></option>
+                                        <option value="custom"><?php echo ikamy_te('Personnaliser'); ?></option>
+                                        <option value="off"><?php echo ikamy_te('Aucun rappel'); ?></option>
                                     </select>
                                     <p class="help-block" data-calendar-reminder-summary></p>
                                 </div>
@@ -648,20 +648,20 @@ if ($layout_context == "public") {
                         <div class="ikamy-create-modal__row ikamy-create-modal__row--three" data-calendar-reminder-fields hidden>
                             <div class="ikamy-create-modal__cell">
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-calendar-reminder-previous">La veille à (facultatif)</label>
+                                    <label class="control-label" for="ikamy-calendar-reminder-previous"><?php echo ikamy_te('La veille à (facultatif)'); ?></label>
                                     <input class="form-control" id="ikamy-calendar-reminder-previous" name="reminder_previous_time" type="time">
                                 </div>
                             </div>
                             <div class="ikamy-create-modal__cell" data-calendar-reminder-lead>
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-calendar-reminder-lead">Minutes avant (facultatif)</label>
+                                    <label class="control-label" for="ikamy-calendar-reminder-lead"><?php echo ikamy_te('Minutes avant (facultatif)'); ?></label>
                                     <input class="form-control" id="ikamy-calendar-reminder-lead" name="reminder_lead_minutes"
                                            type="number" min="1" max="<?php echo h(CalendarReminderRules::MAX_LEAD_MINUTES); ?>" step="1">
                                 </div>
                             </div>
                             <div class="ikamy-create-modal__cell" data-calendar-reminder-lead>
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-calendar-reminder-additional-lead">Autre délai en minutes (facultatif)</label>
+                                    <label class="control-label" for="ikamy-calendar-reminder-additional-lead"><?php echo ikamy_te('Autre délai en minutes (facultatif)'); ?></label>
                                     <input class="form-control" id="ikamy-calendar-reminder-additional-lead" name="reminder_additional_lead_minutes"
                                            type="number" min="1" max="<?php echo h(CalendarReminderRules::MAX_LEAD_MINUTES); ?>" step="1">
                                 </div>
@@ -671,7 +671,7 @@ if ($layout_context == "public") {
                         <div class="ikamy-create-modal__row">
                             <div class="ikamy-create-modal__cell">
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-calendar-comment">Commentaire</label>
+                                    <label class="control-label" for="ikamy-calendar-comment"><?php echo ikamy_te('Commentaire'); ?></label>
                                     <textarea class="form-control" id="ikamy-calendar-comment" name="comment" rows="2"></textarea>
                                 </div>
                             </div>
@@ -680,18 +680,18 @@ if ($layout_context == "public") {
 
                     <div class="modal-footer ikamy-create-modal__footer ikamy-calendar-modal__footer">
                         <div class="ikamy-calendar-modal__actions" data-calendar-edit-actions>
-                            <button type="button" class="btn btn-danger" data-calendar-delete-button hidden>Supprimer</button>
-                            <button type="button" class="btn btn-default" data-dismiss="modal">Annuler</button>
-                            <button type="submit" class="btn btn-primary ikamy-create-modal__submit">Enregistrer</button>
+                            <button type="button" class="btn btn-danger" data-calendar-delete-button hidden><?php echo ikamy_te('Supprimer'); ?></button>
+                            <button type="button" class="btn btn-default" data-dismiss="modal"><?php echo ikamy_te('Annuler'); ?></button>
+                            <button type="submit" class="btn btn-primary ikamy-create-modal__submit"><?php echo ikamy_te('Enregistrer'); ?></button>
                         </div>
                         <div data-calendar-delete-confirmation role="group" aria-labelledby="ikamy-calendar-delete-question" hidden>
                             <p id="ikamy-calendar-delete-question" class="ikamy-calendar-modal__delete-question" aria-live="polite"></p>
                             <div class="ikamy-calendar-modal__actions">
-                                <button type="button" class="btn btn-default" data-calendar-delete-back>Retour</button>
-                                <button type="button" class="btn btn-danger" data-calendar-delete-scope="event" hidden>Supprimer le rendez-vous</button>
-                                <button type="button" class="btn btn-danger" data-calendar-delete-scope="occurrence" hidden>Cette occurrence</button>
-                                <button type="button" class="btn btn-danger" data-calendar-delete-scope="following" hidden>Cette occurrence et les suivantes</button>
-                                <button type="button" class="btn btn-danger" data-calendar-delete-scope="series" hidden>Toute la série</button>
+                                <button type="button" class="btn btn-default" data-calendar-delete-back><?php echo ikamy_te('Retour'); ?></button>
+                                <button type="button" class="btn btn-danger" data-calendar-delete-scope="event" hidden><?php echo ikamy_te('Supprimer le rendez-vous'); ?></button>
+                                <button type="button" class="btn btn-danger" data-calendar-delete-scope="occurrence" hidden><?php echo ikamy_te('Cette occurrence'); ?></button>
+                                <button type="button" class="btn btn-danger" data-calendar-delete-scope="following" hidden><?php echo ikamy_te('Cette occurrence et les suivantes'); ?></button>
+                                <button type="button" class="btn btn-danger" data-calendar-delete-scope="series" hidden><?php echo ikamy_te('Toute la série'); ?></button>
                             </div>
                         </div>
                     </div>
@@ -717,11 +717,11 @@ if ($layout_context == "public") {
                     <input type="hidden" name="progress" value="5">
 
                     <div class="modal-header ikamy-create-modal__header ikamy-create-modal__header--note">
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo ikamy_te('Close'); ?>">
                             <span aria-hidden="true">&times;</span>
                         </button>
                         <p class="ikamy-create-modal__eyebrow">Notes</p>
-                        <h4 class="modal-title" id="ikamy-note-modal-title">New note</h4>
+                        <h4 class="modal-title" id="ikamy-note-modal-title"><?php echo ikamy_te('New note'); ?></h4>
                     </div>
 
                     <div class="modal-body ikamy-create-modal__body">
@@ -735,29 +735,29 @@ if ($layout_context == "public") {
                         <div class="ikamy-create-modal__row ikamy-create-modal__row--note-meta">
                             <div class="ikamy-create-modal__cell">
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-note-due">Due date</label>
+                                    <label class="control-label" for="ikamy-note-due"><?php echo ikamy_te('Due date'); ?></label>
                                     <input class="form-control js-flatpickr-date" id="ikamy-note-due" name="due_date" type="text"
                                            value="<?php echo h(date('Y-m-d')); ?>">
                                 </div>
                             </div>
                             <div class="ikamy-create-modal__cell">
                                 <div class="form-group">
-                                    <label class="control-label" for="ikamy-note-rank">Rank</label>
+                                    <label class="control-label" for="ikamy-note-rank"><?php echo ikamy_te('Rank'); ?></label>
                                     <input class="form-control" id="ikamy-note-rank" name="rank" type="number" min="0"
                                            value="1">
                                 </div>
                             </div>
                             <div class="ikamy-create-modal__cell">
                                 <div class="form-group">
-                                    <span class="control-label ikamy-create-modal__group-label">Done/finished<span class="ikamy-required-star" aria-hidden="true">*</span></span>
-                                    <div class="ikamy-choice-group ikamy-choice-group--compact" role="radiogroup" aria-label="Done or finished">
+                                    <span class="control-label ikamy-create-modal__group-label"><?php echo ikamy_te('Done/finished'); ?><span class="ikamy-required-star" aria-hidden="true">*</span></span>
+                                    <div class="ikamy-choice-group ikamy-choice-group--compact" role="radiogroup" aria-label="<?php echo ikamy_te('Done or finished'); ?>">
                                         <label class="ikamy-choice">
                                             <input id="ikamy-note-done-no" name="done" type="radio" value="0" required checked>
-                                            <span>No</span>
+                                            <span><?php echo ikamy_te('No'); ?></span>
                                         </label>
                                         <label class="ikamy-choice">
                                             <input id="ikamy-note-done-yes" name="done" type="radio" value="1" required>
-                                            <span>Yes</span>
+                                            <span><?php echo ikamy_te('Yes'); ?></span>
                                         </label>
                                     </div>
                                 </div>
@@ -765,22 +765,22 @@ if ($layout_context == "public") {
                         </div>
 
                         <div class="form-group">
-                            <label class="control-label" for="ikamy-note-web-address">Website address</label>
+                            <label class="control-label" for="ikamy-note-web-address"><?php echo ikamy_te('Website address'); ?></label>
                             <input class="form-control" id="ikamy-note-web-address" name="web_address" type="url"
                                    placeholder="https://example.com">
                         </div>
 
                         <div class="form-group">
-                            <label class="control-label" for="ikamy-note-comment">Comment</label>
+                            <label class="control-label" for="ikamy-note-comment"><?php echo ikamy_te('Comment'); ?></label>
                             <textarea class="form-control" id="ikamy-note-comment" name="comment" rows="3"
                                       placeholder="Optional details"></textarea>
                         </div>
                     </div>
 
                     <div class="modal-footer ikamy-create-modal__footer">
-                        <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-default" data-dismiss="modal"><?php echo ikamy_te('Cancel'); ?></button>
                         <button type="submit" class="btn btn-primary ikamy-create-modal__submit">
-                            <i class="fa fa-pencil-square-o" aria-hidden="true"></i> Create note
+                            <i class="fa fa-pencil-square-o" aria-hidden="true"></i> <?php echo ikamy_te('Create note'); ?>
                         </button>
                     </div>
                 </form>
@@ -809,13 +809,13 @@ if ($layout_context == "public") {
                         <input type="hidden" name="modification_time" value="<?php echo h(datetime_sql()); ?>">
 
                         <div class="modal-header ikamy-create-modal__header ikamy-create-modal__header--expense">
-                            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo ikamy_te('Close'); ?>">
                                 <span aria-hidden="true">&times;</span>
                             </button>
-                            <p class="ikamy-create-modal__eyebrow">Expense</p>
-                            <h4 class="modal-title" id="ikamy-expense-modal-title">New expense</h4>
+                            <p class="ikamy-create-modal__eyebrow"><?php echo ikamy_te('Expense'); ?></p>
+                            <h4 class="modal-title" id="ikamy-expense-modal-title"><?php echo ikamy_te('New expense'); ?></h4>
                             <a class="ikamy-create-modal__header-link" href="<?php echo h(SITE_URL . '/Inspinia/loan_exp.php'); ?>">
-                                <i class="fa fa-list" aria-hidden="true"></i> Manage expenses
+                                <i class="fa fa-list" aria-hidden="true"></i> <?php echo ikamy_te('Manage expenses'); ?>
                             </a>
                         </div>
 
@@ -825,14 +825,14 @@ if ($layout_context == "public") {
                             <div class="ikamy-create-modal__row ikamy-create-modal__row--three">
                                 <div class="ikamy-create-modal__cell">
                                     <div class="form-group">
-                                        <label class="control-label" for="ikamy-expense-amount">Amount<span class="ikamy-required-star" aria-hidden="true">*</span></label>
+                                        <label class="control-label" for="ikamy-expense-amount"><?php echo ikamy_te('Amount'); ?><span class="ikamy-required-star" aria-hidden="true">*</span></label>
                                         <input class="form-control" id="ikamy-expense-amount" name="amount" type="number"
                                                step="0.01" placeholder="0.00" required>
                                     </div>
                                 </div>
                                 <div class="ikamy-create-modal__cell">
                                     <div class="form-group">
-                                        <label class="control-label" for="ikamy-expense-ccy-id">Currency<span class="ikamy-required-star" aria-hidden="true">*</span></label>
+                                        <label class="control-label" for="ikamy-expense-ccy-id"><?php echo ikamy_te('Currency'); ?><span class="ikamy-required-star" aria-hidden="true">*</span></label>
                                         <select class="form-control" id="ikamy-expense-ccy-id" name="ccy_id" required>
                                             <?php foreach ($ikamy_expense_currencies as $currency) { ?>
                                                 <option value="<?php echo h((string)$currency->id); ?>"<?php echo (string)$currency->id === "1" ? " selected" : ""; ?>><?php echo h((string)$currency->currency); ?></option>
@@ -842,7 +842,7 @@ if ($layout_context == "public") {
                                 </div>
                                 <div class="ikamy-create-modal__cell">
                                     <div class="form-group">
-                                        <label class="control-label" for="ikamy-expense-rate">Rate<span class="ikamy-required-star" aria-hidden="true">*</span></label>
+                                        <label class="control-label" for="ikamy-expense-rate"><?php echo ikamy_te('Rate'); ?><span class="ikamy-required-star" aria-hidden="true">*</span></label>
                                         <input class="form-control" id="ikamy-expense-rate" name="rate" type="number"
                                                step="0.00001" min="0.00001" value="1" required>
                                     </div>
@@ -852,14 +852,14 @@ if ($layout_context == "public") {
                             <div class="ikamy-create-modal__row ikamy-create-modal__row--three">
                                 <div class="ikamy-create-modal__cell">
                                     <div class="form-group">
-                                        <label class="control-label" for="ikamy-expense-date">Expense date<span class="ikamy-required-star" aria-hidden="true">*</span></label>
+                                        <label class="control-label" for="ikamy-expense-date"><?php echo ikamy_te('Expense date'); ?><span class="ikamy-required-star" aria-hidden="true">*</span></label>
                                         <input class="form-control js-flatpickr-date" id="ikamy-expense-date" name="expense_date" type="text"
                                                value="<?php echo h(date('Y-m-d')); ?>" required>
                                     </div>
                                 </div>
                                 <div class="ikamy-create-modal__cell">
                                     <div class="form-group">
-                                        <label class="control-label" for="ikamy-expense-person-id">Person<span class="ikamy-required-star" aria-hidden="true">*</span></label>
+                                        <label class="control-label" for="ikamy-expense-person-id"><?php echo ikamy_te('Person'); ?><span class="ikamy-required-star" aria-hidden="true">*</span></label>
                                         <select class="form-control" id="ikamy-expense-person-id" name="person_id" required>
                                             <?php foreach ($ikamy_expense_people as $person) { ?>
                                                 <option value="<?php echo h((string)$person->id); ?>"<?php echo (string)$person->id === $ikamy_expense_default_person_id ? " selected" : ""; ?>><?php echo h((string)$person->person_name); ?></option>
@@ -869,9 +869,9 @@ if ($layout_context == "public") {
                                 </div>
                                 <div class="ikamy-create-modal__cell">
                                     <div class="form-group">
-                                        <label class="control-label" for="ikamy-expense-type-id">Expense type<span class="ikamy-required-star" aria-hidden="true">*</span></label>
+                                        <label class="control-label" for="ikamy-expense-type-id"><?php echo ikamy_te('Expense type'); ?><span class="ikamy-required-star" aria-hidden="true">*</span></label>
                                         <select class="form-control" id="ikamy-expense-type-id" name="expense_type_id" required>
-                                            <option value="">Choose type</option>
+                                            <option value=""><?php echo ikamy_te('Choose type'); ?></option>
                                             <?php foreach ($ikamy_expense_types as $expense_type) { ?>
                                                 <option value="<?php echo h((string)$expense_type->id); ?>"><?php echo h((string)$expense_type->expense_type); ?></option>
                                             <?php } ?>
@@ -883,15 +883,15 @@ if ($layout_context == "public") {
                             <div class="ikamy-create-modal__row">
                                 <div class="ikamy-create-modal__cell">
                                     <div class="form-group ikamy-create-modal__compact-group">
-                                        <span class="control-label ikamy-create-modal__group-label">Cash<span class="ikamy-required-star" aria-hidden="true">*</span></span>
-                                        <div class="ikamy-choice-group ikamy-choice-group--compact" role="radiogroup" aria-label="Cash">
+                                        <span class="control-label ikamy-create-modal__group-label"><?php echo ikamy_te('Cash'); ?><span class="ikamy-required-star" aria-hidden="true">*</span></span>
+                                        <div class="ikamy-choice-group ikamy-choice-group--compact" role="radiogroup" aria-label="<?php echo ikamy_te('Cash'); ?>">
                                             <label class="ikamy-choice">
                                                 <input id="ikamy-expense-cash-no" name="cash" type="radio" value="0" required checked>
-                                                <span>No</span>
+                                                <span><?php echo ikamy_te('No'); ?></span>
                                             </label>
                                             <label class="ikamy-choice">
                                                 <input id="ikamy-expense-cash-yes" name="cash" type="radio" value="1" required>
-                                                <span>Yes</span>
+                                                <span><?php echo ikamy_te('Yes'); ?></span>
                                             </label>
                                         </div>
                                     </div>
@@ -899,7 +899,7 @@ if ($layout_context == "public") {
                             </div>
 
                             <div class="form-group">
-                                <label class="control-label" for="ikamy-expense-comment">Comment</label>
+                                <label class="control-label" for="ikamy-expense-comment"><?php echo ikamy_te('Comment'); ?></label>
                                 <textarea class="form-control" id="ikamy-expense-comment" name="comment" rows="3"
                                           placeholder="Optional details"></textarea>
                             </div>
@@ -907,14 +907,14 @@ if ($layout_context == "public") {
                             <div class="form-group">
                                 <label class="control-label" for="ikamy-expense-document">Document</label>
                                 <input class="form-control" id="ikamy-expense-document" name="document" type="text"
-                                       placeholder="Document path or reference">
+                                       placeholder="<?php echo ikamy_te('Document path or reference'); ?>">
                             </div>
                         </div>
 
                         <div class="modal-footer ikamy-create-modal__footer">
-                            <button type="button" class="btn btn-default" data-dismiss="modal">Cancel</button>
+                            <button type="button" class="btn btn-default" data-dismiss="modal"><?php echo ikamy_te('Cancel'); ?></button>
                             <button type="submit" class="btn btn-primary ikamy-create-modal__submit">
-                                <i class="fa fa-money" aria-hidden="true"></i> Create expense
+                                <i class="fa fa-money" aria-hidden="true"></i> <?php echo ikamy_te('Create expense'); ?>
                             </button>
                         </div>
                     </form>

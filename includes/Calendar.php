@@ -200,12 +200,12 @@ class Calendar extends DatabaseObject
         $past = isCalendarPast();
         $agenda = CalendarSeries::agenda($past);
         $sections = $past
-            ? ['past' => ['ATTENTION: Planning Past before ' . $date->format('l d.m.Y'), 2]]
+            ? ['past' => [sprintf(ikamy_t('Past appointments before %s'), ikamy_ui_date($date)), 2]]
             : [
-                'soon' => ['Planning Coming up', 1],
-                'today' => ['Planning Today ' . $date->format('l d.m.Y'), 2],
-                'tomorrow' => ['Planning Tomorrow ' . $tomorrow->format('l d.m.Y'), 3],
-                'future' => ['Planning upcoming in future', 4],
+                'soon' => [ikamy_t('Planning coming up'), 1],
+                'today' => [ikamy_t('Today’s schedule') . ' · ' . ikamy_ui_date($date), 2],
+                'tomorrow' => [ikamy_t('Tomorrow’s schedule') . ' · ' . ikamy_ui_date($tomorrow), 3],
+                'future' => [ikamy_t('Upcoming appointments'), 4],
             ];
 
         $message = '';
@@ -286,7 +286,7 @@ class Calendar extends DatabaseObject
 
             if ($date_changed !== $appointment->start_date) {
 
-                $msg .= "<p>&nbsp;&nbsp;<b>" . $date2->format('l d.m.Y') . " " . $diff_name . "</b></p>";
+                $msg .= "<p>&nbsp;&nbsp;<b>" . h(ikamy_ui_date($date2) . ' ' . ikamy_tr($diff_name, $diff->format('%R%a jours'))) . "</b></p>";
                 $mail .= "<p>&nbsp;&nbsp;<b>" . $date2->format('l d.m.Y') . " " . $diff_name . "</b></p>";
             }
             $date_changed = $appointment->start_date;
@@ -306,10 +306,10 @@ class Calendar extends DatabaseObject
             $birthday = (int) $appointment->is_birthday === 1;
             if (!$birthday && $mydate >= $hour_minus_1_comp && $mydate <= $hour_add_1_comp && $appointment->start_date == $dt) {
                 if ($mydate < $dtTime) {
-                    $coming_up = "<span class='ikamy-calendar-card__status ikamy-calendar-card__status--past'>In Past</span>";
+                    $coming_up = "<span class='ikamy-calendar-card__status ikamy-calendar-card__status--past'>" . ikamy_te('In the past') . "</span>";
                     $coming_up_mail = "<span style='font-size: 1em;color: darkgrey;'><b>In Past<br></b></span>";
                 } else {
-                    $coming_up = "<span class='ikamy-calendar-card__status ikamy-calendar-card__status--soon'>Coming Up</span>";
+                    $coming_up = "<span class='ikamy-calendar-card__status ikamy-calendar-card__status--soon'>" . ikamy_te('Coming up') . "</span>";
                     $coming_up_mail = "<span style='font-size: 1em;color: teal;'><b>Coming Up<br></b></span>";
                 }
 
@@ -320,8 +320,9 @@ class Calendar extends DatabaseObject
             }
 
 
-            $myday = "<span lang='fr' class='ikamy-calendar-card__day-offset'>$myday</span>";
-            $myday_mail = "<span lang='fr' style='font-size: smaller;padding: 0.2em'>$myday</span>";
+            $myday_mail = "<span lang='fr' style='font-size: smaller;padding: 0.2em'><span class='ikamy-calendar-card__day-offset'>$myday</span></span>";
+            $day_label = $myday === $diff_name ? ikamy_tr($diff_name, $diff->format('%R%a jours')) : ikamy_t(trim($myday));
+            $myday = "<span class='ikamy-calendar-card__day-offset'>" . h($day_label) . "</span>";
 
             $bcolor = "#00dce3";
             $color = "black";
@@ -349,7 +350,7 @@ class Calendar extends DatabaseObject
             $person_class = strtolower($person);
             $appointment_id = (int) $appointment->id;
             $card_id = $appointment_id . ($appointment->occurrence_date ? '-' . $appointment->occurrence_date : '');
-            $msg .= "<article id='calendar-card-" . h($card_id) . "' data-calendar-id='{$appointment_id}' lang='fr' class='ikamy-calendar-card ikamy-calendar-card--{$person_class}'>";
+            $msg .= "<article id='calendar-card-" . h($card_id) . "' data-calendar-id='{$appointment_id}' class='ikamy-calendar-card ikamy-calendar-card--{$person_class}'>";
             $mail .= "<div lang='fr' style='color:$bcolor_mail '>";
 
             $appointment_person = h($person);
@@ -359,21 +360,24 @@ class Calendar extends DatabaseObject
                 " data-ikamy-calendar-edit=\"1\"" .
                 " data-calendar-id=\"" . h($appointment_id) . "\"" .
                 " data-calendar-editor=\"" . h(json_encode(CalendarSeries::editor($appointment), JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR)) . "\"";
-            $edit = "<a class='ikamy-calendar-card__person' href='" . h($edit_url) . "' $calendar_edit_data>$appointment_person</a>";
-            $edit1 = "<span class='ikamy-calendar-card__person'>$appointment_person</span>";
+            $card_person = ikamy_te($person);
+            $edit = "<a class='ikamy-calendar-card__person' href='" . h($edit_url) . "' $calendar_edit_data>$card_person</a>";
+            $edit1 = "<span class='ikamy-calendar-card__person'>$card_person</span>";
 
             $onclick = "onclick=\"return confirm('Are you sure you want to delete ID {$appointment_id}?');\"";
 
             $delete = "<a class='ikamy-calendar-card__action ikamy-calendar-card__action--delete' href='" . h($delete_url) . "' $onclick aria-label='Delete appointment {$appointment_id}' title='Delete appointment {$appointment_id}'>
             <i class='fa fa-trash' aria-hidden='true'></i><span class='sr-only'>Delete appointment {$appointment_id}</span></a>";
-            $edit_action = "<a class='ikamy-calendar-card__action ikamy-calendar-card__action--edit' href='" . h($edit_url) . "' $calendar_edit_data aria-label='Edit appointment {$appointment_id}' title='Edit appointment {$appointment_id}'>
-            <i class='fa fa-pencil' aria-hidden='true'></i><span class='sr-only'>Edit appointment {$appointment_id}</span></a>";
+            $edit_label = ikamy_te('Edit appointment') . ' #' . $appointment_id;
+            $edit_action = "<a class='ikamy-calendar-card__action ikamy-calendar-card__action--edit' href='" . h($edit_url) . "' $calendar_edit_data aria-label='$edit_label' title='$edit_label'>
+            <i class='fa fa-pencil' aria-hidden='true'></i><span class='sr-only'>$edit_label</span></a>";
             $delete1 = $appointment_person;
 
             $nbsp = str_repeat("&nbsp;", 20);
 
             if ($can_edit) {
-                $delete_action = "<a class='ikamy-calendar-card__action ikamy-calendar-card__action--delete' href='" . h($edit_url) . "' $calendar_edit_data data-calendar-delete='1' aria-label='Supprimer le rendez-vous' title='Supprimer le rendez-vous'><i class='fa fa-trash' aria-hidden='true'></i></a>";
+                $delete_label = ikamy_te('Delete appointment');
+                $delete_action = "<a class='ikamy-calendar-card__action ikamy-calendar-card__action--delete' href='" . h($edit_url) . "' $calendar_edit_data data-calendar-delete='1' aria-label='$delete_label' title='$delete_label'><i class='fa fa-trash' aria-hidden='true'></i></a>";
                 $msg .= "<div class='ikamy-calendar-card__top'>
                     <div class='ikamy-calendar-card__title'>$coming_up $edit <span class='ikamy-calendar-card__separator'>:</span> <strong>" . h($appointment->title) . "</strong></div>
                     <div class='ikamy-calendar-card__actions'>$edit_action $delete_action</div>
@@ -401,13 +405,13 @@ class Calendar extends DatabaseObject
             $hourmin = date("H:i", strtotime($mydate));
 
 
-            $time_text = $date->format('l d.m.Y') . ($birthday ? ' · Anniversaire, toute la journée' : ' @ ' . $hourmin);
+            $time_text = ikamy_ui_date($date) . ($birthday ? ' · ' . ikamy_t('Birthday, all day') : ' @ ' . $hourmin);
             $mail .= "<b> " . $date->format('l d.m.Y') . " @ " . $hourmin . "</b> $myday_mail $nbsp $delete";
 
             if (!$birthday && $appointment->end_time && $appointment->end_time !== '00:00:00') {
                 $mydate1 = "$appointment->start_date $appointment->end_time";
                 $hourmin1 = date("H:i", strtotime($mydate1));
-                $time_text .= " to " . $hourmin1;
+                $time_text .= ' ' . ikamy_t('to') . ' ' . $hourmin1;
                 $mail .= " To <b>" . $hourmin1 . "</b> ";
             } else {
                 $mail .= "<br>";
@@ -416,7 +420,7 @@ class Calendar extends DatabaseObject
             $msg .= "<div class='ikamy-calendar-card__meta'><span><i class='fa fa-clock-o' aria-hidden='true'></i> <b>" . h($time_text) . "</b></span>$myday</div>";
 
             if ($appointment->comment != "") {
-                $msg .= "<div class='ikamy-calendar-card__comment'><span>comment:</span> <b>" . h($appointment->comment) . "</b></div>";
+                $msg .= "<div class='ikamy-calendar-card__comment'><span>" . ikamy_te('Comment') . ":</span> <b>" . h($appointment->comment) . "</b></div>";
                 $mail .= "<span lang='fr'> <b>" . h($appointment->comment) . "</b></span><br>";
             }
 

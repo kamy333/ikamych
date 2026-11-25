@@ -2,7 +2,7 @@
 
 
 <!DOCTYPE html>
-<html>
+<html lang="<?php echo ikamy_ui_language(); ?>">
 
 <head>
 
@@ -69,6 +69,7 @@
 
 
 
+    <link rel="stylesheet" href="/public/css/ui-language.css">
 </head>
 
 <?php

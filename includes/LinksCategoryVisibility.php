@@ -106,8 +106,8 @@ class LinksCategoryVisibility extends DatabaseObject
         static::ensure_table();
 
         $output = "<div class='links-visibility-panel'>";
-        $output .= "<button type='button' class='links-visibility-panel__button' data-toggle='modal' data-target='#links-visibility-modal'><i class='fa fa-eye' aria-hidden='true'></i> Visible categories</button>";
-        $output .= "<a class='links-visibility-panel__manage' href='" . h(static::$page_manage) . "'><i class='fa fa-list' aria-hidden='true'></i> Manage hidden</a>";
+        $output .= "<button type='button' class='links-visibility-panel__button' data-toggle='modal' data-target='#links-visibility-modal'><i class='fa fa-eye' aria-hidden='true'></i> " . ikamy_te('Visible categories') . "</button>";
+        $output .= "<a class='links-visibility-panel__manage' href='" . h(static::$page_manage) . "'><i class='fa fa-list' aria-hidden='true'></i> " . ikamy_te('Manage hidden') . "</a>";
         $output .= "</div>";
         $output .= static::modal();
 
@@ -162,18 +162,18 @@ class LinksCategoryVisibility extends DatabaseObject
         $output .= "        <div class='modal-content'>";
         $output .= "            <form method='post' action='" . h(current_request_uri()) . "'>";
         $output .= "                <div class='modal-header'>";
-        $output .= "                    <button type='button' class='close' data-dismiss='modal' aria-label='Close'><span aria-hidden='true'>&times;</span></button>";
-        $output .= "                    <h5 class='modal-title' id='links-visibility-modal-title'>Visible link categories</h5>";
+        $output .= "                    <button type='button' class='close' data-dismiss='modal' aria-label='" . ikamy_te('Close') . "'><span aria-hidden='true'>&times;</span></button>";
+        $output .= "                    <h5 class='modal-title' id='links-visibility-modal-title'>" . ikamy_te('Visible link categories') . "</h5>";
         $output .= "                </div>";
         $output .= "                <div class='modal-body'>";
         $output .= static::links_visibility_csrf_token_tag();
         $output .= "                    <input type='hidden' name='links_visibility_action' value='save'>";
-        $output .= "                    <p class='links-visibility-modal__intro'>Uncheck categories that should be hidden from the links page.</p>";
+        $output .= "                    <p class='links-visibility-modal__intro'>" . ikamy_te('Uncheck categories that should be hidden from the links page.') . "</p>";
         $output .= "                    <div class='links-visibility-modal__grid'>";
 
         foreach ($groups as $source_field => $group) {
             $output .= "                    <section class='links-visibility-modal__group'>";
-            $output .= "                        <h6>" . h($group['label']) . "</h6>";
+            $output .= "                        <h6>" . ikamy_te($group['label']) . "</h6>";
 
             $fallback_rank = 10;
             foreach ($group['values'] as $value) {
@@ -196,8 +196,8 @@ class LinksCategoryVisibility extends DatabaseObject
         $output .= "                    </div>";
         $output .= "                </div>";
         $output .= "                <div class='modal-footer links-visibility-modal__footer'>";
-        $output .= "                    <button type='button' class='links-modal-btn links-modal-btn--close' data-dismiss='modal'><i class='fa fa-times' aria-hidden='true'></i> Cancel</button>";
-        $output .= "                    <button type='submit' class='links-modal-btn links-modal-btn--edit'><i class='fa fa-save' aria-hidden='true'></i> Save visibility</button>";
+        $output .= "                    <button type='button' class='links-modal-btn links-modal-btn--close' data-dismiss='modal'><i class='fa fa-times' aria-hidden='true'></i> " . ikamy_te('Cancel') . "</button>";
+        $output .= "                    <button type='submit' class='links-modal-btn links-modal-btn--edit'><i class='fa fa-save' aria-hidden='true'></i> " . ikamy_te('Save visibility') . "</button>";
         $output .= "                </div>";
         $output .= "            </form>";
         $output .= "        </div>";

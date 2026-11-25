@@ -32,7 +32,7 @@
 
                         <h2>
                        <span class="pull-right"> <a href="index.php"
-                                                    class="btn btn-primary">back Home</a></span></h2>
+                                                    class="btn btn-primary"><?php echo ikamy_te('back Home'); ?></a></span></h2>
                         <blockquote></blockquote>
 
                         <div class="text-center">

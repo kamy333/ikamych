@@ -11,7 +11,7 @@
 <?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "header.php") ?>
 <?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "nav.php") ?>
 
-<h1 class="text-center">Music</h1>
+<h1 class="text-center"><?php echo ikamy_te('Music'); ?></h1>
 
 
 <div class="row">

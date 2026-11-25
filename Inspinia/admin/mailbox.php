@@ -26,7 +26,7 @@ if(User::is_employee() || User::is_secretary()){ redirect_to('index.php');}
                             <div class="space-25"></div>
                             <h5>Folders</h5>
                             <ul class="folder-list m-b-md" style="padding: 0">
-                                <li><a href="mailbox.php"> <i class="fa fa-inbox "></i> Inbox <span class="label label-warning pull-right">16</span> </a></li>
+                                <li><a href="mailbox.php"> <i class="fa fa-inbox "></i> <?php echo ikamy_te('Inbox'); ?> <span class="label label-warning pull-right">16</span> </a></li>
                                 <li><a href="mailbox.php"> <i class="fa fa-envelope-o"></i> Send Mail</a></li>
                                 <li><a href="mailbox.php"> <i class="fa fa-certificate"></i> Important</a></li>
                                 <li><a href="mailbox.php"> <i class="fa fa-file-text-o"></i> Drafts <span class="label label-danger pull-right">2</span></a></li>
@@ -45,10 +45,10 @@ if(User::is_employee() || User::is_secretary()){ redirect_to('index.php');}
                             <ul class="tag-list" style="padding: 0">
                                 <li><a href=""><i class="fa fa-tag"></i> Family</a></li>
                                 <li><a href=""><i class="fa fa-tag"></i> Work</a></li>
-                                <li><a href=""><i class="fa fa-tag"></i> Home</a></li>
+                                <li><a href=""><i class="fa fa-tag"></i> <?php echo ikamy_te('Home'); ?></a></li>
                                 <li><a href=""><i class="fa fa-tag"></i> Children</a></li>
                                 <li><a href=""><i class="fa fa-tag"></i> Holidays</a></li>
-                                <li><a href=""><i class="fa fa-tag"></i> Music</a></li>
+                                <li><a href=""><i class="fa fa-tag"></i> <?php echo ikamy_te('Music'); ?></a></li>
                                 <li><a href=""><i class="fa fa-tag"></i> Photography</a></li>
                                 <li><a href=""><i class="fa fa-tag"></i> Film</a></li>
                             </ul>
@@ -65,7 +65,7 @@ if(User::is_employee() || User::is_secretary()){ redirect_to('index.php');}
                         <input type="text" class="form-control input-sm" name="search" placeholder="Search email">
                         <div class="input-group-btn">
                             <button type="submit" class="btn btn-sm btn-primary">
-                                Search
+                                <?php echo ikamy_te('Search'); ?>
                             </button>
                         </div>
                     </div>
@@ -112,7 +112,7 @@ if(User::is_employee() || User::is_secretary()){ redirect_to('index.php');}
                     <td class="check-mail">
                         <input type="checkbox" class="i-checks">
                     </td>
-                    <td class="mail-ontact"><a href="mail_detail.php">Facebook</a> <span class="label label-warning pull-right">Clients</span> </td>
+                    <td class="mail-ontact"><a href="mail_detail.php"><?php echo ikamy_te('Facebook'); ?></a> <span class="label label-warning pull-right">Clients</span> </td>
                     <td class="mail-subject"><a href="mail_detail.php">Many desktop publishing packages and web page editors.</a></td>
                     <td class=""></td>
                     <td class="text-right mail-date">Jan 16</td>

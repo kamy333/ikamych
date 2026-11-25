@@ -113,7 +113,7 @@ if (request_is_post() && request_is_same_domain()) {
             <!--                <h1 class="logo-name">KA+</h1>-->
 
         </div>
-        <h2>Welcome to <?php echo $logo; ?></h2>
+        <h2><?php echo ikamy_te('Welcome to'); ?> <?php echo $logo; ?></h2>
 
         <p>Login in to access to admin area</p>
         <form class="m-t" role="form" action="<?php echo h($_SERVER['PHP_SELF']); ?>" method="POST">
@@ -125,16 +125,16 @@ if (request_is_post() && request_is_same_domain()) {
 
             <div class="form-group">
                 <label for="username" class="sr-only">username</label>
-                <input type="text" name="username" id="username" class="form-control" placeholder="Username" required
+                <input type="text" name="username" id="username" class="form-control" placeholder="<?php echo ikamy_te('Username'); ?>" required
                        autofocus <?php echo 'value="' . htmlentities($username, ENT_COMPAT, 'utf-8') . '"'; ?>>
             </div>
 
             <div class="form-group">
-                <label for="password" class="sr-only">Password</label>
-                <input type="password" id="username" name="password" class="form-control" placeholder="Password"
+                <label for="password" class="sr-only"><?php echo ikamy_te('Password'); ?></label>
+                <input type="password" id="username" name="password" class="form-control" placeholder="<?php echo ikamy_te('Password'); ?>"
                        required="">
             </div>
-            <button type="submit" name="submit" class="btn btn-primary block full-width m-b">Login</button>
+            <button type="submit" name="submit" class="btn btn-primary block full-width m-b"><?php echo ikamy_te('Login'); ?></button>
 
             <a href="<?php echo $path_admin; ?>login_forgot_password_email.php"><small>Forgot password?</small></a>
             &nbsp;&nbsp;&nbsp;&nbsp;

@@ -19,7 +19,7 @@
 
                 <div class="ibox-content">
 
-                    <h2>Family<span class="pull-right"> <a href="index.php" class="btn btn-primary">back Home</a></span> </h2>
+                    <h2>Family<span class="pull-right"> <a href="index.php" class="btn btn-primary"><?php echo ikamy_te('back Home'); ?></a></span> </h2>
                     <p>
 
                         <?php echo blueimp_lightBoxGallery( get_picture_folder_blueimp_gallery("Famille/Famille 1","Kamy Bar Mitzvah",$folder_project_name)); ?>

@@ -78,12 +78,12 @@
 
                 <li>
                     <a href="<?php echo $path_public; ?>loan_exp.php"><i class="fa fa-th-large"></i> <span
-                                class="nav-label">Loan</span></a>
+                                class="nav-label"><?php echo ikamy_te('Loan'); ?></span></a>
                 </li>
 
                 <li>
                     <a href="<?php echo $path_admin; ?>index.php"><i class="fa fa-th-large"></i> <span
-                                class="nav-label">Dashboard</span></a>
+                                class="nav-label"><?php echo ikamy_te('Dashboard'); ?></span></a>
                 </li>
 
                 <li class="<?php if (isset($class_admin_active)) {
@@ -162,7 +162,7 @@
 
                 <ul class="nav nav-second-level">
                     <li>
-                        <a href="#"><i class="fa fa-file-photo-o"></i> <span class="nav-label">Galleries</span> <span class="fa arrow"></span></a>
+                        <a href="#"><i class="fa fa-file-photo-o"></i> <span class="nav-label"><?php echo ikamy_te('Galleries'); ?></span> <span class="fa arrow"></span></a>
                         <ul class="nav nav-third-level">
 
                             <?php echo $Nav->menu_item('','Home public','index.php','public') ?>
@@ -188,7 +188,7 @@
                 <a href="#"><i class="fa fa-sitemap"></i> <span class="nav-label">Admin</span><span class="fa arrow"></span></a>
                 <ul class="nav nav-second-level">
                     <li>
-                        <a href="#">Manage<span class="fa arrow"></span></a>
+                        <a href="#"><?php echo ikamy_te('Manage'); ?><span class="fa arrow"></span></a>
                         <ul class="nav nav-third-level">
 
                             <?php echo $Nav->menu_item('User','Users','class_manage.php') ?>
@@ -268,7 +268,7 @@
 
 
             <li class="landing_link">
-                <a target="_blank" rel="noopener noreferrer" href="<?php echo $path_public; ?>landing.php"><i class="fa fa-star"></i> <span class="nav-label">Landing Page</span> <span class="label label-warning pull-right">NEW</span></a>
+                <a target="_blank" rel="noopener noreferrer" href="<?php echo $path_public; ?>landing.php"><i class="fa fa-star"></i> <span class="nav-label"><?php echo ikamy_te('Landing Page'); ?></span> <span class="label label-warning pull-right"><?php echo ikamy_te('NEW'); ?></span></a>
             </li>
 
 

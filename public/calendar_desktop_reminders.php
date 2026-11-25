@@ -14,7 +14,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
     header('Allow: GET');
     desktop_reminder_response(405, ['error' => 'Method not allowed.']);
 }
-$local = in_array($_SERVER['SERVER_NAME'] ?? '', ['ikamy.local', 'localhost', '127.0.0.1', '::1'], true);
+$local = in_array($_SERVER['SERVER_NAME'] ?? '', ['ikamy.local', 'ikamy.localhost', 'localhost', '127.0.0.1', '::1'], true);
 if (!$local && (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS'] === 'off')) {
     desktop_reminder_response(403, ['error' => 'HTTPS required.']);
 }

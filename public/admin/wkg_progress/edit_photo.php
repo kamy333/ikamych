@@ -52,13 +52,13 @@ if (request_is_post() && isset($_POST["update"])) {
     <div class="container-fluid">
         <div class="row">
             <div class="col-lg-12">
-                <h1 class="page-header">Photo <small>Edit</small></h1>
+                <h1 class="page-header">Photo <small><?php echo ikamy_te('Edit'); ?></small></h1>
 
                 <form action="<?php echo h($_SERVER['PHP_SELF'] . "?id=" . u($id)); ?>" method="post">
                     <?php echo csrf_token_tag(); ?>
                     <div class="col-md-6">
                         <div class="form-group">
-                            <label for="title">Title</label>
+                            <label for="title"><?php echo ikamy_te('Title'); ?></label>
                             <input type="text" id="title" name="title" class="form-control" value="<?php echo h($photo->title); ?>">
                         </div>
 
@@ -85,7 +85,7 @@ if (request_is_post() && isset($_POST["update"])) {
                     <div class="col-md-4">
                         <div class="photo-info-box">
                             <div class="info-box-header">
-                                <h4>Save</h4>
+                                <h4><?php echo ikamy_te('Save'); ?></h4>
                             </div>
                             <div class="inside">
                                 <div class="box-inner">
@@ -108,7 +108,7 @@ if (request_is_post() && isset($_POST["update"])) {
                     <form method="post" action="delete_photo.php">
                         <?php echo csrf_token_tag(); ?>
                         <input type="hidden" name="id" value="<?php echo h($photo->id); ?>">
-                        <button type="submit" class="btn btn-danger btn-lg" onclick="return confirm('Delete this photo?');">Delete</button>
+                        <button type="submit" class="btn btn-danger btn-lg" onclick="return confirm('Delete this photo?');"><?php echo ikamy_te('Delete'); ?></button>
                     </form>
                 </div>
             </div>

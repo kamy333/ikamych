@@ -1998,7 +1998,7 @@ $status_messages = [
 
     <section class="loan-exp-header">
         <div class="loan-exp-header-main">
-            <p class="loan-exp-kicker">Loan expenses</p>
+            <p class="loan-exp-kicker"><?php echo ikamy_te('Loan expenses'); ?></p>
             <h1 class="loan-exp-title"><?php echo h($loan_people_title); ?> - Kamran</h1>
             <div class="loan-exp-summary">
                 <?php if ($people_selection['mode'] !== 'single') { ?>
@@ -2012,26 +2012,26 @@ $status_messages = [
             </div>
         </div>
         <div class="loan-exp-header-actions">
-            <a class="btn btn-info" href="/public/loan_expense_1.php">Summary Mum</a>
+            <a class="btn btn-info" href="/public/loan_expense_1.php"><?php echo ikamy_te('Summary Mum'); ?></a>
             <?php if (User::is_admin()) { ?>
                 <button class="btn btn-success js-loan-exp-open" type="button" data-loan-exp-target="#loanExpenseCreateModal">
-                    <i class="fa fa-plus" aria-hidden="true"></i> Add expense
+                    <i class="fa fa-plus" aria-hidden="true"></i> <?php echo ikamy_te('Add expense'); ?>
                 </button>
             <?php } ?>
         </div>
     </section>
 
-    <section class="loan-exp-stats" aria-label="Expense overview">
+    <section class="loan-exp-stats" aria-label="<?php echo ikamy_te('Expense overview'); ?>">
         <div class="loan-exp-stat">
-            <span class="loan-exp-stat__label">Balance</span>
+            <span class="loan-exp-stat__label"><?php echo ikamy_te('Balance'); ?></span>
             <strong class="<?php echo $sum_value < 0 ? 'loan-exp-negative' : 'loan-exp-positive'; ?>"><?php echo h("CHF " . number_format($sum_value, 2)); ?></strong>
         </div>
         <div class="loan-exp-stat">
-            <span class="loan-exp-stat__label">Category</span>
+            <span class="loan-exp-stat__label"><?php echo ikamy_te('Category'); ?></span>
             <strong><?php echo h($cat_name); ?></strong>
         </div>
         <div class="loan-exp-stat">
-            <span class="loan-exp-stat__label">Visible rows</span>
+            <span class="loan-exp-stat__label"><?php echo ikamy_te('Visible rows'); ?></span>
             <strong><?php echo h(number_format($total_count)); ?></strong>
         </div>
         <div class="loan-exp-stat">
@@ -2046,7 +2046,7 @@ $status_messages = [
         <?php } ?>
 
         <div class="form-group loan-exp-filter--category">
-            <label for="loan-category">Category</label>
+            <label for="loan-category"><?php echo ikamy_te('Category'); ?></label>
             <select id="loan-category" class="form-control" name="type_category">
                 <?php foreach (MyExpense::loan_category_options() as $value => $label) {
                     $selected = $value === $cat ? " selected" : "";
@@ -2078,13 +2078,13 @@ $status_messages = [
                 <label for="loan-doc">Documents</label>
             <?php } ?>
             <select id="loan-doc" class="form-control" name="show_hide_doc">
-                <option<?php echo !$show_doc ? " selected" : ""; ?> value="hide_doc">Hide</option>
-                <option<?php echo $show_doc ? " selected" : ""; ?> value="show_doc">Show</option>
+                <option<?php echo !$show_doc ? " selected" : ""; ?> value="hide_doc"><?php echo ikamy_te('Hide'); ?></option>
+                <option<?php echo $show_doc ? " selected" : ""; ?> value="show_doc"><?php echo ikamy_te('Show'); ?></option>
             </select>
         </div>
 
         <div class="form-group loan-exp-filter--per-page">
-            <label for="loan-per-page">Per page</label>
+            <label for="loan-per-page"><?php echo ikamy_te('Per page'); ?></label>
             <select id="loan-per-page" class="form-control" name="per_page">
                 <?php foreach ([10, 25, 50, 100] as $option) {
                     $selected = $option === $per_page ? " selected" : "";
@@ -2095,26 +2095,26 @@ $status_messages = [
 
         <?php if (User::is_admin()) { ?>
             <div class="form-group loan-exp-filter--zero-balance">
-                <label for="loan-zero-balance">Accounts</label>
+                <label for="loan-zero-balance"><?php echo ikamy_te('Accounts'); ?></label>
                 <label class="loan-exp-compact-check" for="loan-zero-balance">
                     <input id="loan-zero-balance" type="checkbox" name="zero_balance" value="exclude"
                            onchange="this.form.requestSubmit();"<?php echo $zero_balance_mode === "exclude" ? " checked" : ""; ?>>
                     <span class="loan-exp-compact-check__box" aria-hidden="true"><i class="fa fa-check"></i></span>
-                    <span>Hide zero balances</span>
+                    <span><?php echo ikamy_te('Hide zero balances'); ?></span>
                 </label>
             </div>
         <?php } ?>
 
         <div class="form-group loan-exp-toolbar__search">
-            <label for="loan-search">Search</label>
+            <label for="loan-search"><?php echo ikamy_te('Search'); ?></label>
             <div class="loan-exp-search-row">
-                <input id="loan-search" class="form-control" type="search" name="q" value="<?php echo h($search); ?>" placeholder="Type 2 letters to search" autocomplete="off">
-                <button class="btn btn-primary" id="loan-search-submit" type="submit"><i class="fa fa-search" aria-hidden="true"></i> Search</button>
+                <input id="loan-search" class="form-control" type="search" name="q" value="<?php echo h($search); ?>" placeholder="<?php echo ikamy_te('Type 2 letters to search'); ?>" autocomplete="off">
+                <button class="btn btn-primary" id="loan-search-submit" type="submit"><i class="fa fa-search" aria-hidden="true"></i> <?php echo ikamy_te('Search'); ?></button>
                 <button class="btn btn-info loan-exp-advanced-trigger" type="button"
                         data-toggle="modal" data-target="#loanExpenseFilterModal"
                         data-loan-exp-target="#loanExpenseFilterModal"
                         onclick="return window.loanExpOpenModalFallback ? window.loanExpOpenModalFallback('#loanExpenseFilterModal') : true;">
-                    <i class="fa fa-sliders" aria-hidden="true"></i> Advanced
+                    <i class="fa fa-sliders" aria-hidden="true"></i> <?php echo ikamy_te('Advanced'); ?>
                     <?php if ($advanced_filter_count > 0) { ?>
                         <span class="loan-exp-filter-count" aria-label="<?php echo h($advanced_filter_count); ?> active advanced filters"><?php echo h($advanced_filter_count); ?></span>
                     <?php } ?>
@@ -2130,13 +2130,13 @@ $status_messages = [
                     "zero_balance" => null,
                     "page" => 1,
                     "loan_status" => null,
-                ])); ?>"><i class="fa fa-times" aria-hidden="true"></i> Clear filters</a>
+                ])); ?>"><i class="fa fa-times" aria-hidden="true"></i> <?php echo ikamy_te('Clear filters'); ?></a>
             </div>
             <div class="loan-exp-search-status" id="loan-search-status" aria-live="polite"></div>
         </div>
         <?php if ($advanced_filter_count > 0) { ?>
-            <div class="loan-exp-active-filters" aria-label="Active advanced filters">
-                <span>Advanced filters:</span>
+            <div class="loan-exp-active-filters" aria-label="<?php echo ikamy_te('Active advanced filters'); ?>">
+                <span><?php echo ikamy_te('Advanced filters:'); ?></span>
                 <?php foreach ($advanced_filter_labels as $filter_label) { ?>
                     <span class="loan-exp-active-filter"><?php echo h($filter_label); ?></span>
                 <?php } ?>
@@ -2149,15 +2149,15 @@ $status_messages = [
                     "date_month" => null,
                     "page" => 1,
                     "loan_status" => null,
-                ])); ?>"><i class="fa fa-times-circle" aria-hidden="true"></i> Remove advanced filters</a>
+                ])); ?>"><i class="fa fa-times-circle" aria-hidden="true"></i> <?php echo ikamy_te('Remove advanced filters'); ?></a>
             </div>
         <?php } ?>
     </form>
 
     <section class="loan-exp-table-card">
         <div class="loan-exp-table-meta">
-            <span><?php echo h(number_format($total_count)); ?> item<?php echo $total_count === 1 ? "" : "s"; ?></span>
-            <span>Page <?php echo h($page); ?> of <?php echo h($total_pages); ?></span>
+            <span><?php echo h(number_format($total_count)); ?> <?php echo ikamy_te('item'); ?><?php echo $total_count === 1 ? "" : "s"; ?></span>
+            <span>Page <?php echo h($page); ?> <?php echo ikamy_te('of'); ?> <?php echo h($total_pages); ?></span>
         </div>
 
         <?php echo loan_exp_pagination_html($page, $total_pages, $total_count, $offset, $per_page, "top"); ?>
@@ -2218,7 +2218,7 @@ $status_messages = [
                                             data-expense-date="<?php echo h(substr((string) $row["expense_date"], 0, 10)); ?>"
                                             data-comment="<?php echo h($row["comment"]); ?>"
                                             data-document="<?php echo h($row["document"]); ?>">
-                                            <i class="fa fa-pencil" aria-hidden="true"></i> Edit
+                                            <i class="fa fa-pencil" aria-hidden="true"></i> <?php echo ikamy_te('Edit'); ?>
                                         </button>
                                         <button
                                             type="button"
@@ -2226,7 +2226,7 @@ $status_messages = [
                                             data-loan-exp-target="#loanExpenseDeleteModal"
                                             data-id="<?php echo h($row["id"]); ?>"
                                             data-comment="<?php echo h(loan_exp_comment_text($row["comment"])); ?>">
-                                            <i class="fa fa-trash" aria-hidden="true"></i> Delete
+                                            <i class="fa fa-trash" aria-hidden="true"></i> <?php echo ikamy_te('Delete'); ?>
                                         </button>
                                     </div>
                                 </td>
@@ -2235,7 +2235,7 @@ $status_messages = [
                     <?php }
                 } else { ?>
                     <tr>
-                        <td colspan="<?php echo h(User::is_admin() ? ($show_doc ? 13 : 12) : ($show_doc ? 12 : 11)); ?>" class="text-center">No expense item found.</td>
+                        <td colspan="<?php echo h(User::is_admin() ? ($show_doc ? 13 : 12) : ($show_doc ? 12 : 11)); ?>" class="text-center"><?php echo ikamy_te('No expense item found.'); ?></td>
                     </tr>
                 <?php } ?>
                 </tbody>
@@ -2260,58 +2260,58 @@ $status_messages = [
                 <input type="hidden" name="q" value="<?php echo h($search); ?>">
             <?php } ?>
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><span aria-hidden="true">&times;</span></button>
-                <p class="loan-exp-modal__eyebrow">Search</p>
-                <h4 class="modal-title" id="loanExpenseFilterTitle">Advanced filters</h4>
-                <p class="loan-exp-filter-help" id="loanExpenseFilterDescription">Combine an amount condition with a year or a specific month.</p>
+                <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo ikamy_te('Close'); ?>" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><span aria-hidden="true">&times;</span></button>
+                <p class="loan-exp-modal__eyebrow"><?php echo ikamy_te('Search'); ?></p>
+                <h4 class="modal-title" id="loanExpenseFilterTitle"><?php echo ikamy_te('Advanced filters'); ?></h4>
+                <p class="loan-exp-filter-help" id="loanExpenseFilterDescription"><?php echo ikamy_te('Combine an amount condition with a year or a specific month.'); ?></p>
             </div>
             <div class="modal-body">
-                <div class="loan-exp-filter-error-summary" id="loan-filter-error-summary" role="alert" hidden>Please correct the highlighted filters.</div>
+                <div class="loan-exp-filter-error-summary" id="loan-filter-error-summary" role="alert" hidden><?php echo ikamy_te('Please correct the highlighted filters.'); ?></div>
 
                 <section class="loan-exp-filter-section" aria-labelledby="loanAmountFilterTitle">
-                    <h5 class="loan-exp-filter-section__title" id="loanAmountFilterTitle">Amount (Amount CCY column)</h5>
+                    <h5 class="loan-exp-filter-section__title" id="loanAmountFilterTitle"><?php echo ikamy_te('Amount (Amount CCY column)'); ?></h5>
                     <div class="form-group">
                         <label for="loan-filter-amount-mode">Condition</label>
                         <select class="form-control" id="loan-filter-amount-mode" name="amount_filter">
-                            <option value="any"<?php echo $amount_filter === "any" ? " selected" : ""; ?>>Any amount</option>
-                            <option value="positive"<?php echo $amount_filter === "positive" ? " selected" : ""; ?>>Positive amounts (greater than 0)</option>
-                            <option value="negative"<?php echo $amount_filter === "negative" ? " selected" : ""; ?>>Negative amounts (less than 0)</option>
-                            <option value="zero"<?php echo $amount_filter === "zero" ? " selected" : ""; ?>>Zero amounts (equal to 0)</option>
-                            <option value="range"<?php echo $amount_filter === "range" ? " selected" : ""; ?>>Custom range</option>
+                            <option value="any"<?php echo $amount_filter === "any" ? " selected" : ""; ?>><?php echo ikamy_te('Any amount'); ?></option>
+                            <option value="positive"<?php echo $amount_filter === "positive" ? " selected" : ""; ?>><?php echo ikamy_te('Positive amounts (greater than 0)'); ?></option>
+                            <option value="negative"<?php echo $amount_filter === "negative" ? " selected" : ""; ?>><?php echo ikamy_te('Negative amounts (less than 0)'); ?></option>
+                            <option value="zero"<?php echo $amount_filter === "zero" ? " selected" : ""; ?>><?php echo ikamy_te('Zero amounts (equal to 0)'); ?></option>
+                            <option value="range"<?php echo $amount_filter === "range" ? " selected" : ""; ?>><?php echo ikamy_te('Custom range'); ?></option>
                         </select>
                     </div>
                     <div class="loan-exp-filter-grid loan-exp-filter-field" id="loan-filter-amount-range"<?php echo $amount_filter === "range" ? "" : " hidden"; ?>>
                         <div class="form-group">
-                            <label for="loan-filter-amount-min">Minimum amount</label>
-                            <input class="form-control" id="loan-filter-amount-min" name="amount_min" type="number" step="0.01" value="<?php echo h($amount_min_input); ?>" placeholder="e.g. -500">
+                            <label for="loan-filter-amount-min"><?php echo ikamy_te('Minimum amount'); ?></label>
+                            <input class="form-control" id="loan-filter-amount-min" name="amount_min" type="number" step="0.01" value="<?php echo h($amount_min_input); ?>" placeholder="<?php echo ikamy_te('e.g. -500'); ?>">
                             <span class="loan-exp-inline-error" id="loan-filter-amount-min-error"></span>
                         </div>
                         <div class="form-group">
-                            <label for="loan-filter-amount-max">Maximum amount</label>
-                            <input class="form-control" id="loan-filter-amount-max" name="amount_max" type="number" step="0.01" value="<?php echo h($amount_max_input); ?>" placeholder="e.g. 250">
+                            <label for="loan-filter-amount-max"><?php echo ikamy_te('Maximum amount'); ?></label>
+                            <input class="form-control" id="loan-filter-amount-max" name="amount_max" type="number" step="0.01" value="<?php echo h($amount_max_input); ?>" placeholder="<?php echo ikamy_te('e.g. 250'); ?>">
                             <span class="loan-exp-inline-error" id="loan-filter-amount-max-error"></span>
                         </div>
                     </div>
-                    <p class="loan-exp-filter-help">For a range, enter at least one boundary.</p>
+                    <p class="loan-exp-filter-help"><?php echo ikamy_te('For a range, enter at least one boundary.'); ?></p>
                 </section>
 
                 <section class="loan-exp-filter-section" aria-labelledby="loanDateFilterTitle">
-                    <h5 class="loan-exp-filter-section__title" id="loanDateFilterTitle">Expense date</h5>
+                    <h5 class="loan-exp-filter-section__title" id="loanDateFilterTitle"><?php echo ikamy_te('Expense date'); ?></h5>
                     <div class="form-group">
-                        <label for="loan-filter-date-mode">Period</label>
+                        <label for="loan-filter-date-mode"><?php echo ikamy_te('Period'); ?></label>
                         <select class="form-control" id="loan-filter-date-mode" name="date_period">
-                            <option value="any"<?php echo $date_period === "any" ? " selected" : ""; ?>>Any date</option>
-                            <option value="year"<?php echo $date_period === "year" ? " selected" : ""; ?>>A whole year</option>
-                            <option value="month"<?php echo $date_period === "month" ? " selected" : ""; ?>>A specific month</option>
+                            <option value="any"<?php echo $date_period === "any" ? " selected" : ""; ?>><?php echo ikamy_te('Any date'); ?></option>
+                            <option value="year"<?php echo $date_period === "year" ? " selected" : ""; ?>><?php echo ikamy_te('A whole year'); ?></option>
+                            <option value="month"<?php echo $date_period === "month" ? " selected" : ""; ?>><?php echo ikamy_te('A specific month'); ?></option>
                         </select>
                     </div>
                     <div class="form-group loan-exp-filter-field" id="loan-filter-year-field"<?php echo $date_period === "year" ? "" : " hidden"; ?>>
-                        <label for="loan-filter-year">Year</label>
+                        <label for="loan-filter-year"><?php echo ikamy_te('Year'); ?></label>
                         <input class="form-control" id="loan-filter-year" name="date_year" type="number" min="1900" max="2100" step="1" value="<?php echo h($date_year_input !== "" ? $date_year_input : date('Y')); ?>" placeholder="<?php echo h(date('Y')); ?>">
                         <span class="loan-exp-inline-error" id="loan-filter-year-error"></span>
                     </div>
                     <div class="form-group loan-exp-filter-field" id="loan-filter-month-field"<?php echo $date_period === "month" ? "" : " hidden"; ?>>
-                        <label for="loan-filter-month">Month and year</label>
+                        <label for="loan-filter-month"><?php echo ikamy_te('Month and year'); ?></label>
                         <input class="form-control" id="loan-filter-month" name="date_month" type="month" min="1900-01" max="2100-12" value="<?php echo h($date_month_input !== "" ? $date_month_input : date('Y-m')); ?>">
                         <span class="loan-exp-inline-error" id="loan-filter-month-error"></span>
                     </div>
@@ -2327,9 +2327,9 @@ $status_messages = [
                     "date_month" => null,
                     "page" => 1,
                     "loan_status" => null,
-                ])); ?>">Clear advanced filters</a>
-                <button type="button" class="btn btn-default" data-dismiss="modal" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;">Cancel</button>
-                <button type="submit" class="btn btn-primary"><i class="fa fa-filter" aria-hidden="true"></i> Apply filters</button>
+                ])); ?>"><?php echo ikamy_te('Clear advanced filters'); ?></a>
+                <button type="button" class="btn btn-default" data-dismiss="modal" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><?php echo ikamy_te('Cancel'); ?></button>
+                <button type="submit" class="btn btn-primary"><i class="fa fa-filter" aria-hidden="true"></i> <?php echo ikamy_te('Apply filters'); ?></button>
             </div>
         </form>
     </div>
@@ -2343,13 +2343,13 @@ $status_messages = [
                 <input type="hidden" name="loan_exp_action" value="update_people_visibility">
                 <input type="hidden" name="return_to" value="<?php echo h(loan_exp_current_url(["loan_status" => null])); ?>">
                 <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><span aria-hidden="true">&times;</span></button>
-                    <p class="loan-exp-modal__eyebrow">Expense people</p>
-                    <h4 class="modal-title" id="loanExpensePeopleTitle">Choose who appears</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo ikamy_te('Close'); ?>" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><span aria-hidden="true">&times;</span></button>
+                    <p class="loan-exp-modal__eyebrow"><?php echo ikamy_te('Expense people'); ?></p>
+                    <h4 class="modal-title" id="loanExpensePeopleTitle"><?php echo ikamy_te('Choose who appears'); ?></h4>
                 </div>
                 <div class="modal-body">
-                    <p class="loan-exp-people-intro" id="loanExpensePeopleDescription">Uncheck old or closed accounts to remove them from the Person list. Their expenses and history are not deleted.</p>
-                    <div class="loan-exp-filter-error-summary" id="loan-exp-people-error-summary" role="alert" hidden>Please keep at least one person visible.</div>
+                    <p class="loan-exp-people-intro" id="loanExpensePeopleDescription"><?php echo ikamy_te('Uncheck old or closed accounts to remove them from the Person list. Their expenses and history are not deleted.'); ?></p>
+                    <div class="loan-exp-filter-error-summary" id="loan-exp-people-error-summary" role="alert" hidden><?php echo ikamy_te('Please keep at least one person visible.'); ?></div>
                     <div class="loan-exp-people-list" id="loan-exp-people-list">
                         <?php foreach ($person_balance_rows as $person_balance_row) {
                             $personIsVisible = (int) $person_balance_row["close_person"] === 0;
@@ -2369,11 +2369,11 @@ $status_messages = [
                 </div>
                 <div class="modal-footer">
                     <a class="btn btn-default" href="/public/admin/crud/ajax/manage_ajax.php?class_name=MyExpensePerson">
-                        <i class="fa fa-table" aria-hidden="true"></i> Open full table
+                        <i class="fa fa-table" aria-hidden="true"></i> <?php echo ikamy_te('Open full table'); ?>
                     </a>
                     <div class="loan-exp-people-modal__actions">
-                        <button type="button" class="btn btn-default" data-dismiss="modal" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;">Cancel</button>
-                        <button type="submit" class="btn btn-primary"><i class="fa fa-check" aria-hidden="true"></i> Save visibility</button>
+                        <button type="button" class="btn btn-default" data-dismiss="modal" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><?php echo ikamy_te('Cancel'); ?></button>
+                        <button type="submit" class="btn btn-primary"><i class="fa fa-check" aria-hidden="true"></i> <?php echo ikamy_te('Save visibility'); ?></button>
                     </div>
                 </div>
             </form>
@@ -2387,17 +2387,17 @@ $status_messages = [
                 <input type="hidden" name="loan_exp_action" value="create">
                 <input type="hidden" name="return_to" value="<?php echo h(loan_exp_current_url(["loan_status" => null])); ?>">
                 <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><span aria-hidden="true">&times;</span></button>
-                    <p class="loan-exp-modal__eyebrow">Expense</p>
-                    <h4 class="modal-title" id="loanExpenseCreateTitle">New expense</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo ikamy_te('Close'); ?>" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><span aria-hidden="true">&times;</span></button>
+                    <p class="loan-exp-modal__eyebrow"><?php echo ikamy_te('Expense'); ?></p>
+                    <h4 class="modal-title" id="loanExpenseCreateTitle"><?php echo ikamy_te('New expense'); ?></h4>
                 </div>
                 <div class="modal-body">
                     <?php include SITE_ROOT . DS . 'Inspinia' . DS . 'loan_exp_form_fields.php'; ?>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-default" data-dismiss="modal" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;">Cancel</button>
+                    <button type="button" class="btn btn-default" data-dismiss="modal" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><?php echo ikamy_te('Cancel'); ?></button>
                     <button type="submit" class="btn btn-primary loan-exp-modal__submit">
-                        <i class="fa fa-money" aria-hidden="true"></i> Create expense
+                        <i class="fa fa-money" aria-hidden="true"></i> <?php echo ikamy_te('Create expense'); ?>
                     </button>
                 </div>
             </form>
@@ -2412,8 +2412,8 @@ $status_messages = [
                 <input type="hidden" name="return_to" value="<?php echo h(loan_exp_current_url(["loan_status" => null])); ?>">
                 <input type="hidden" name="id" id="edit-expense-id">
                 <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><span aria-hidden="true">&times;</span></button>
-                    <h4 class="modal-title" id="loanExpenseEditTitle">Edit expense item</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo ikamy_te('Close'); ?>" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><span aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title" id="loanExpenseEditTitle"><?php echo ikamy_te('Edit expense item'); ?></h4>
                 </div>
                 <div class="modal-body">
                     <?php
@@ -2424,8 +2424,8 @@ $status_messages = [
                     ?>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-default" data-dismiss="modal" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Save changes</button>
+                    <button type="button" class="btn btn-default" data-dismiss="modal" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><?php echo ikamy_te('Cancel'); ?></button>
+                    <button type="submit" class="btn btn-primary"><?php echo ikamy_te('Save changes'); ?></button>
                 </div>
             </form>
         </div>
@@ -2439,16 +2439,16 @@ $status_messages = [
                 <input type="hidden" name="return_to" value="<?php echo h(loan_exp_current_url(["loan_status" => null])); ?>">
                 <input type="hidden" name="id" id="delete-expense-id">
                 <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><span aria-hidden="true">&times;</span></button>
-                    <h4 class="modal-title" id="loanExpenseDeleteTitle">Delete expense item</h4>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo ikamy_te('Close'); ?>" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><span aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title" id="loanExpenseDeleteTitle"><?php echo ikamy_te('Delete expense item'); ?></h4>
                 </div>
                 <div class="modal-body">
-                    <p>Delete this expense item?</p>
+                    <p><?php echo ikamy_te('Delete this expense item?'); ?></p>
                     <p class="text-muted" id="delete-expense-summary"></p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-default" data-dismiss="modal" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;">Cancel</button>
-                    <button type="submit" class="btn btn-danger"><i class="fa fa-trash" aria-hidden="true"></i> Delete</button>
+                    <button type="button" class="btn btn-default" data-dismiss="modal" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><?php echo ikamy_te('Cancel'); ?></button>
+                    <button type="submit" class="btn btn-danger"><i class="fa fa-trash" aria-hidden="true"></i> <?php echo ikamy_te('Delete'); ?></button>
                 </div>
             </form>
         </div>

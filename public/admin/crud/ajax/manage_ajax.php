@@ -29,14 +29,14 @@ if ($view_full_table == 1) {
     if (isset($page)) {
         $page_link_view = $class_name::$page_manage . $query_string . "page=" . u($page) . "&view=" . u(0);
     }
-    $page_link_text = $class_name::$page_name . " short view";
+    $page_link_text = ikamy_t('Short view');
     //$add_view="&view=".u(1);
     $offset = "col-md-offset-2";
 } else {
     if (isset($page)) {
         $page_link_view = $class_name::$page_manage . $query_string . "page=" . u($page) . "&view=" . u(1);
     }
-    $page_link_text = $class_name::$page_name . " full view";
+    $page_link_text = ikamy_t('Full view');
     $offset = '';
 
 }
@@ -61,15 +61,15 @@ if ($view_full_table == 1) {
         echo $message;
     } ?>
 </div>
-<div class="modal fade admin-crud-modal" id="adminCrudModal" tabindex="-1" role="dialog" aria-labelledby="adminCrudModalTitle" data-admin-crud-page-name="<?php echo h($class_name::$page_name); ?>">
+<div class="modal fade admin-crud-modal" id="adminCrudModal" tabindex="-1" role="dialog" aria-labelledby="adminCrudModalTitle" data-admin-crud-page-name="<?php echo ikamy_te($class_name::$page_name); ?>">
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header admin-crud-modal__header">
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo ikamy_te('Close'); ?>">
                     <span aria-hidden="true">&times;</span>
                 </button>
                 <p class="admin-crud-modal__eyebrow"><?php echo h($class_name); ?></p>
-                <h4 class="modal-title" id="adminCrudModalTitle"><?php echo h($class_name::$page_name); ?></h4>
+                <h4 class="modal-title" id="adminCrudModalTitle"><?php echo ikamy_te($class_name::$page_name); ?></h4>
             </div>
             <div class="modal-body admin-crud-modal__body">
                 <iframe id="adminCrudModalFrame" class="admin-crud-modal__frame" title="CRUD form"></iframe>

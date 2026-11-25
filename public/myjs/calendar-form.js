@@ -1,4 +1,5 @@
 (() => {
+    const text = (english, french) => document.documentElement.lang === 'en' ? english : french;
     const modal = document.getElementById('ikamy-calendar-modal');
     if (!modal) return;
 
@@ -67,7 +68,7 @@
     function updateReminderFields() {
         const allDay = fields.frequency.value === 'yearly';
         const custom = fields.reminder_mode.value === 'custom';
-        fields.reminder_mode.options[0].textContent = fields.scope.value === 'occurrence' ? 'Comme la série' : 'Par défaut';
+        fields.reminder_mode.options[0].textContent = fields.scope.value === 'occurrence' ? text("Same as the series", 'Comme la série') : text("Default", 'Par défaut');
         reminderGroup.hidden = !custom;
         reminderLeadGroups.forEach(group => { group.hidden = allDay; });
         fields.reminder_previous_time.disabled = !custom;
@@ -75,13 +76,13 @@
         reminderSummary.hidden = fields.reminder_mode.value !== 'inherit';
         const settings = inheritedReminders();
         const parts = [];
-        if (settings.day_before) parts.push('La veille à ' + settings.day_before.replace(':', ' h '));
+        if (settings.day_before) parts.push(text('The day before at ', 'La veille à ') + text(settings.day_before, settings.day_before.replace(':', ' h ')));
         if (!allDay) {
             for (const minutes of [settings.minutes_before, settings.additional_minutes_before].filter(Boolean).map(Number)) {
-                parts.push(minutes % 60 === 0 ? `${minutes / 60} h avant` : `${minutes} min avant`);
+                parts.push((minutes % 60 === 0 ? `${minutes / 60} h` : `${minutes} min`) + text(' before', ' avant'));
             }
         }
-        reminderSummary.textContent = parts.join(' · ') || 'Aucun rappel';
+        reminderSummary.textContent = parts.join(' · ') || text('No reminders', 'Aucun rappel');
     }
 
     function isoWeekday(date) {
@@ -135,8 +136,10 @@
         const recurring = !!editor?.series;
         editActions.hidden = show;
         deleteConfirmation.hidden = !show;
-        heading.textContent = show ? 'Supprimer le rendez-vous' : (editor ? 'Modifier le rendez-vous' : 'Nouveau rendez-vous');
-        deleteQuestion.textContent = recurring ? 'Que veux-tu supprimer ?' : 'Supprimer ce rendez-vous ?';
+        heading.textContent = show ? text('Delete appointment', 'Supprimer le rendez-vous')
+            : (editor ? text('Edit appointment', 'Modifier le rendez-vous') : text('New appointment', 'Nouveau rendez-vous'));
+        deleteQuestion.textContent = recurring ? text('What do you want to delete?', 'Que veux-tu supprimer ?')
+            : text('Delete this appointment?', 'Supprimer ce rendez-vous ?');
         deleteChoices.forEach(button => {
             button.hidden = recurring ? button.dataset.calendarDeleteScope === 'event' : button.dataset.calendarDeleteScope !== 'event';
         });
@@ -187,31 +190,31 @@
         showErrors();
         if (operation === 'save') {
             const errors = {};
-            if (!fields.title.value.trim()) errors.title = 'Saisis un titre.';
-            if (!fields.start_date.value || !fields.start_date.validity.valid) errors.start_date = 'Saisis une date valide.';
-            if (!fields.start_time.disabled && !fields.start_time.value) errors.start_time = 'Saisis une heure de début.';
+            if (!fields.title.value.trim()) errors.title = text('Enter a title.', 'Saisis un titre.');
+            if (!fields.start_date.value || !fields.start_date.validity.valid) errors.start_date = text('Enter a valid date.', 'Saisis une date valide.');
+            if (!fields.start_time.disabled && !fields.start_time.value) errors.start_time = text("Enter a start time.", 'Saisis une heure de début.');
             if (!fields.end_time.disabled && fields.end_time.value && fields.end_time.value <= fields.start_time.value) {
-                errors.end_time = 'L’heure de fin doit être après l’heure de début.';
+                errors.end_time = text("The end time must be later than the start time.", 'L’heure de fin doit être après l’heure de début.');
             }
             if (!fields.repeat_until.disabled && !fields.repeat_until.validity.valid) {
-                errors.repeat_until = 'La date de fin doit être le jour du premier rendez-vous ou après.';
+                errors.repeat_until = text("The end date must be on or after the first appointment.", 'La date de fin doit être le jour du premier rendez-vous ou après.');
             }
             if (!weekdayGroup.hidden && !weekdayFields.some(field => field.checked)) {
-                errors.weekly_days = 'Choisis au moins un jour de la semaine.';
+                errors.weekly_days = text('Choose at least one day of the week.', 'Choisis au moins un jour de la semaine.');
             }
             if (fields.reminder_mode.value === 'custom') {
                 const previous = fields.reminder_previous_time;
-                if (!previous.validity.valid) errors.reminder_previous_time = 'Saisis une heure valide pour le rappel de la veille.';
+                if (!previous.validity.valid) errors.reminder_previous_time = text('Enter a valid time for the day-before reminder.', 'Saisis une heure valide pour le rappel de la veille.');
                 const visibleLeads = reminderLeadFields.filter(field => !field.disabled);
                 for (const lead of visibleLeads) {
-                    if (!lead.validity.valid) errors[lead.name] = 'Saisis un délai de 1 à 10 080 minutes.';
+                    if (!lead.validity.valid) errors[lead.name] = text("Enter a lead time from 1 to 10,080 minutes.", 'Saisis un délai de 1 à 10 080 minutes.');
                 }
                 if (!previous.value && !visibleLeads.some(lead => lead.value) && !Object.keys(errors).some(field => field.startsWith('reminder_'))) {
-                    errors.reminder_previous_time = 'Saisis au moins un rappel ou choisis « Aucun rappel ».';
+                    errors.reminder_previous_time = text('Enter at least one reminder or choose “No reminders”.', 'Saisis au moins un rappel ou choisis « Aucun rappel ».');
                 }
             }
             if (Object.keys(errors).length) {
-                showErrors(errors, 'Vérifie les champs indiqués.');
+                showErrors(errors, text("Check the highlighted fields.", 'Vérifie les champs indiqués.'));
                 return;
             }
         }
@@ -244,7 +247,7 @@
                 window.location.assign(url);
             }
         } catch {
-            showErrors({}, 'La réponse du calendrier est indisponible. Actualise la page pour vérifier le rendez-vous.');
+            showErrors({}, text("The calendar response is unavailable. Refresh the page to check the appointment.", 'La réponse du calendrier est indisponible. Actualise la page pour vérifier le rendez-vous.'));
         } finally {
             busy = false;
             actionButtons.forEach(button => { button.disabled = false; });

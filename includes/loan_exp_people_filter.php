@@ -3,12 +3,12 @@ $picker_ids = $people_selection['mode'] === 'all' ? [] : $people_selection['ids'
 ?>
 <div class="form-group loan-exp-filter--person">
     <div class="loan-exp-filter-heading">
-        <label for="loan-person">People</label>
+        <label for="loan-person"><?php echo ikamy_te('People'); ?></label>
         <button class="loan-exp-manage-people-trigger" type="button"
                 data-toggle="modal" data-target="#loanExpensePeopleModal"
                 data-loan-exp-target="#loanExpensePeopleModal"
                 onclick="return window.loanExpOpenModalFallback ? window.loanExpOpenModalFallback('#loanExpensePeopleModal') : true;">
-            <i class="fa fa-users" aria-hidden="true"></i> Manage
+            <i class="fa fa-users" aria-hidden="true"></i> <?php echo ikamy_te('Manage'); ?>
         </button>
     </div>
     <select id="loan-person" class="form-control" name="person_id" aria-describedby="loan-people-help">
@@ -33,22 +33,22 @@ $picker_ids = $people_selection['mode'] === 'all' ? [] : $people_selection['ids'
         <div class="loan-people-picker__panel">
             <p class="loan-people-help">You can also select accounts hidden from the single-person list.</p>
             <div class="loan-people-picker__actions">
-                <button type="button" data-loan-people-check="all">Select all</button>
+                <button type="button" data-loan-people-check="all"><?php echo ikamy_te('Select all'); ?></button>
                 <button type="button" data-loan-people-check="none">Clear selection</button>
             </div>
             <fieldset class="loan-people-picker__list" aria-describedby="loan-people-error">
-                <legend class="sr-only">People to combine</legend>
+                <legend class="sr-only"><?php echo ikamy_te('People to combine'); ?></legend>
                 <?php foreach ($person_balance_rows as $person_balance_row) { ?>
                     <label class="loan-people-picker__option">
                         <input type="checkbox" name="person_ids[]" value="<?php echo h($person_balance_row['id']); ?>"<?php echo in_array((int) $person_balance_row['id'], $picker_ids, true) ? ' checked' : ''; ?><?php echo $people_selection['mode'] === 'selected' ? '' : ' disabled'; ?>>
-                        <span><?php echo h($person_balance_row['person_name']); ?><?php if ((int) $person_balance_row['close_person'] !== 0) { ?><small>Hidden from list</small><?php } ?></span>
+                        <span><?php echo h($person_balance_row['person_name']); ?><?php if ((int) $person_balance_row['close_person'] !== 0) { ?><small><?php echo ikamy_te('Hidden from list'); ?></small><?php } ?></span>
                         <span class="loan-people-picker__balance">CHF <?php echo h(number_format((float) $person_balance_row['balance_chf'], 2)); ?></span>
                     </label>
                 <?php } ?>
             </fieldset>
             <p class="loan-people-picker__error" id="loan-people-error" role="alert"<?php echo $people_selection['invalid'] ? '' : ' hidden'; ?>>Select at least one person.</p>
             <div class="loan-people-picker__footer">
-                <button class="btn btn-default" id="loan-people-cancel" type="button">Cancel</button>
+                <button class="btn btn-default" id="loan-people-cancel" type="button"><?php echo ikamy_te('Cancel'); ?></button>
                 <button class="btn btn-primary" type="submit">Apply selection</button>
             </div>
         </div>

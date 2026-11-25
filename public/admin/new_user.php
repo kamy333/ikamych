@@ -174,20 +174,20 @@ if(isset($requested_id)){
 ?>
 
 
-<h4 class="text-center"><mark><a href="<?php echo h($post_link) ?>">New User</a> </mark></h4>
+<h4 class="text-center"><mark><a href="<?php echo h($post_link) ?>"><?php echo ikamy_te('New User'); ?></a> </mark></h4>
 
 
 <div class="col-md-7 col-md-offset-2 col-lg-7 col-lg-offset-2">
-    <a class="btn btn-warning" href="index.php">Index</a><span>&nbsp;</span>
-    <a class="btn btn-primary" href="<?php echo h($class_name::$page_manage) ?>" >Manage User</a><span>&nbsp;</span>
+    <a class="btn btn-warning" href="index.php"><?php echo ikamy_te('Index'); ?></a><span>&nbsp;</span>
+    <a class="btn btn-primary" href="<?php echo h($class_name::$page_manage) ?>" ><?php echo ikamy_te('Manage User'); ?></a><span>&nbsp;</span>
 
     <div class ="background_light_blue">
 
 
         <form name="form_user"  class="form-horizontal" method="post" action="<?php echo h($post_link);?>" enctype="multipart/form-data">
 
-            <fieldset id="login" title="User">
-                <legend class="text-center" style="color: #0000ff">New User</legend>
+            <fieldset id="login" title="<?php echo ikamy_te('User'); ?>">
+                <legend class="text-center" style="color: #0000ff"><?php echo ikamy_te('New User'); ?></legend>
 
 
 
@@ -219,11 +219,11 @@ if(isset($requested_id)){
 
 
             <div class="col-sm-offset-3 col-sm-7 col-xs-3">
-                <button type="submit" name="submit" id="submit_user" class="btn btn-primary">Ajouter</button>
+                <button type="submit" name="submit" id="submit_user" class="btn btn-primary"><?php echo ikamy_te('Ajouter'); ?></button>
             </div>
 
             <div class="text-right " >
-                <a href="<?php echo h($class_name::$page_manage); ?>" class="btn btn-info " role="button">Cancel</a>
+                <a href="<?php echo h($class_name::$page_manage); ?>" class="btn btn-info " role="button"><?php echo ikamy_te('Cancel'); ?></a>
             </div>
 
 

@@ -416,7 +416,7 @@ class DatabaseObject
         $safe_return_to = is_safe_local_redirect($return_to) ? $return_to : current_request_uri();
 
         $output = "";
-        $title_text = trim($page1 . " " . static::$page_name);
+        $title_text = ikamy_t($has_id ? 'Edit' : 'Add') . ' · ' . ikamy_t(static::$page_name);
         $link = $is_crud_modal
             ? "<span>" . h($title_text) . "</span>"
             : "<a  href='" . h($post_link) . " '>" . h($title_text) . "</a>";
@@ -450,10 +450,10 @@ class DatabaseObject
         $actions_class = $is_crud_modal ? "admin-crud-form__actions" : "admin-crud-form__actions col-sm-offset-3 col-sm-7 col-xs-3";
         $output .= " <div class='{$actions_class}'>
                    <button  type='submit' name='submit' id='{$jquery}' class='btn btn-primary' >"
-            . $page . ' ' . static::$page_name . "</button></div>";
+            . ikamy_te($has_id ? 'Save changes' : 'Create') . "</button></div>";
         $cancel_attrs = $is_crud_modal ? " data-dismiss='modal' onclick='if (window.parent && window.parent !== window) { window.parent.postMessage({type: \"ikamyCrudModalCancel\"}, window.location.origin); return false; }'" : "";
         $output .= "<div class='text-right admin-crud-form__cancel' ><a href='"
-            . clean_query_string(static::$page_manage) . "'" . " id='cancel-update-new' class='btn btn-info' role='button'{$cancel_attrs} >Cancel</a></div>";
+            . clean_query_string(static::$page_manage) . "'" . " id='cancel-update-new' class='btn btn-info' role='button'{$cancel_attrs} >" . ikamy_te('Cancel') . "</a></div>";
         $output .= "";
         $output .= "</form>";
         $output .= "</div>";
@@ -751,13 +751,14 @@ class DatabaseObject
         $output .= "<div class=\"col-md-12 {$offset}\" > ";
         $output .= "<div class=\"admin-crud-toolbar\">";
         $output .= "<div class=\"admin-crud-toolbar__title\">";
-        $output .= "<span class=\"admin-crud-toolbar__eyebrow\">Management</span>";
-        $output .= "<h1>" . h(static::$page_name) . "</h1>";
+        $output .= "<span class=\"admin-crud-toolbar__eyebrow\">" . ikamy_te('Management') . "</span>";
+        $output .= "<h1>" . ikamy_te(static::$page_name) . "</h1>";
         $output .= "</div>";
         $output .= "<div class=\"admin-crud-toolbar__actions\">";
-        $output .= "<a class=\"btn btn-default admin-crud-btn\" href=\"" . h(SITE_URL . "/public/admin/index.php") . "\"><i class=\"fa fa-th-large\" aria-hidden=\"true\"></i><span>Index</span></a>";
+        $output .= "<a class=\"btn btn-default admin-crud-btn\" href=\"" . h(SITE_URL . "/public/admin/index.php") . "\"><i class=\"fa fa-th-large\" aria-hidden=\"true\"></i><span>" . ikamy_te('Dashboard') . "</span></a>";
         $output .= "<a class=\"btn btn-info admin-crud-btn ajax-pagination\" href=\"" . h($href) . "\"><i class=\"fa fa-table\" aria-hidden=\"true\"></i><span>" . h($page_link_text) . "</span></a>";
-        $output .= "<a class=\"btn btn-primary admin-crud-btn button-add-form\" href=\"" . h($new_href) . "\"" . static::crud_modal_attributes("Add " . static::$page_name) . "><i class=\"fa fa-plus\" aria-hidden=\"true\"></i><span>Add " . h(static::$page_name) . "</span></a>";
+        $add_label = ikamy_t('Add') . ' · ' . ikamy_t(static::$page_name);
+        $output .= "<a class=\"btn btn-primary admin-crud-btn button-add-form\" href=\"" . h($new_href) . "\"" . static::crud_modal_attributes($add_label) . "><i class=\"fa fa-plus\" aria-hidden=\"true\"></i><span>" . h($add_label) . "</span></a>";
         $output .= static::table_nav_additional();
         $output .= "</div>";
         $output .= "</div>";
@@ -1741,7 +1742,7 @@ HTML;
                 $fieldname = str_replace("_", " ", $fieldname);
                 $fieldname = ucfirst($fieldname);
 
-                $output .= "<th class='text-center'>" . $fieldname . "</th>";
+                $output .= "<th class='text-center'>" . ikamy_te($fieldname) . "</th>";
             }
         }
 

@@ -7,6 +7,12 @@ header('Cache-Control: private, no-store');
 
 function calendar_response(int $status, array $body): never
 {
+    if (isset($body['message'])) {
+        $body['message'] = ikamy_t($body['message']);
+    }
+    if (isset($body['errors'])) {
+        $body['errors'] = array_map('ikamy_t', $body['errors']);
+    }
     http_response_code($status);
     echo json_encode($body, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
     exit;
@@ -37,7 +43,7 @@ try {
             $endTime = $appointment->end_time;
             $events[] = [
                 'id' => $editor['occurrenceDate'] ? $editor['id'] . '-' . $editor['occurrenceDate'] : (string) $editor['id'],
-                'title' => ($birthday ? 'Anniversaire · ' : '') . $editor['title'],
+                'title' => ($birthday ? ikamy_t('Birthday') . ' · ' : '') . $editor['title'],
                 'start' => $birthday ? $date : $date . 'T' . $startTime,
                 'end' => !$birthday && $endTime && $endTime > $startTime ? $date . 'T' . $endTime : null,
                 'allDay' => $birthday,

@@ -9,18 +9,18 @@
 
 
         <div class="pull-right">
-            <p>Music here!</p>
+            <p><?php echo ikamy_te('Music here!'); ?></p>
             <audio controls>
                 <!--                <source src="horse.ogg" type="audio/ogg">-->
                 <source src="img/audio/SomewhereOvertheRainbow.mp3" type="audio/mpeg">
                 <source src="img/audio/ArmikLagrimasDeGuitarra.mp3" type="audio/mpeg">
-                Your browser does not support the audio element.
+                <?php echo ikamy_te('Your browser does not support the audio element.'); ?>
             </audio>
 
             <audio controls >
                 <!--                <source src="horse.ogg" type="audio/ogg">-->
                 <source src="img/audio/ArmikLagrimasDeGuitarra.mp3" type="audio/mpeg">
-                Your browser does not support the audio element.
+                <?php echo ikamy_te('Your browser does not support the audio element.'); ?>
             </audio>
         </div>
     </div>
@@ -42,7 +42,7 @@
                         <div class="col-md-4">
 
                         <div class="fb-video"
-                             data-href="https://www.facebook.com/albert.tabibian/videos/vb.1270734952/10206162000150236/?type=2&amp;theater" data-width="500" data-show-text="true"><div class="fb-xfbml-parse-ignore"><blockquote cite="https://www.facebook.com/albert.tabibian/videos/10206162000150236/"><a href="https://www.facebook.com/albert.tabibian/videos/10206162000150236/">Captured by Albert Tabibian</a><p></p>Posted by <a href="#" role="button">Albert Tabibian</a> on Tuesday, April 19, 2016</blockquote></div></div>
+                             data-href="https://www.facebook.com/albert.tabibian/videos/vb.1270734952/10206162000150236/?type=2&amp;theater" data-width="500" data-show-text="true"><div class="fb-xfbml-parse-ignore"><blockquote cite="https://www.facebook.com/albert.tabibian/videos/10206162000150236/"><a href="https://www.facebook.com/albert.tabibian/videos/10206162000150236/"><?php echo ikamy_te('Captured by Albert Tabibian'); ?></a><p></p><?php echo ikamy_te('Posted by'); ?> <a href="#" role="button">Albert Tabibian</a> <?php echo ikamy_te('on Tuesday, April 19, 2016'); ?></blockquote></div></div>
                     </div>
 
 

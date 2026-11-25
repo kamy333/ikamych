@@ -158,11 +158,11 @@ if (!User::is_caroline()) {
     <div class="col-lg-12">
         <div class="ibox loan-exp-toolbar">
             <div class="ibox-content">
-                <h2 class="loan-exp-toolbar-title">Loans Mum Summary</h2>
+                <h2 class="loan-exp-toolbar-title"><?php echo ikamy_te('Loans Mum Summary'); ?></h2>
                 <div class="loan-exp-toolbar-actions">
-                    <a class="btn btn-excel" href="/Inspinia/loan_exp_2.php?report=Report4&id=0&filename=Pret-Rbt+Mum+All"><i class="fa fa-file-excel-o" aria-hidden="true"></i> Export all Excel</a>
+                    <a class="btn btn-excel" href="/Inspinia/loan_exp_2.php?report=Report4&id=0&filename=Pret-Rbt+Mum+All"><i class="fa fa-file-excel-o" aria-hidden="true"></i> <?php echo ikamy_te('Export all Excel'); ?></a>
                     <a class="btn btn-excel" href="/Inspinia/loan_exp_2.php?report=Report4a&id=0&filename=Pret-Rbt+Mum+Cash"><i class="fa fa-file-excel-o" aria-hidden="true"></i> Export cash Excel</a>
-                    <a class="btn btn-primary" href="/Inspinia/loan_exp.php"><i class="fa fa-list" aria-hidden="true"></i> Go to expense</a>
+                    <a class="btn btn-primary" href="/Inspinia/loan_exp.php"><i class="fa fa-list" aria-hidden="true"></i> <?php echo ikamy_te('Go to expense'); ?></a>
                 </div>
             </div>
         </div>

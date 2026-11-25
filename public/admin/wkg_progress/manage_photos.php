@@ -53,9 +53,9 @@
                 <th>Photo</th>
                 <th>ID</th>
                 <th>Filename</th>
-                <th>Title</th>
+                <th><?php echo ikamy_te('Title'); ?></th>
                 <th>Size</th>
-                <th>Comments</th>
+                <th><?php echo ikamy_te('Comments'); ?></th>
             </tr>
             </thead>
             <tbody>

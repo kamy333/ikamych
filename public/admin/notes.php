@@ -29,12 +29,12 @@ Note::quickupdate();
 
     <header class="ikamy-notes-page__header">
         <div>
-            <h1>Quick notes</h1>
-            <p>Tick an open note to mark it done; it leaves this list immediately.</p>
+            <h1><?php echo ikamy_te('Quick notes'); ?></h1>
+            <p><?php echo ikamy_te('Tick an open note to mark it done; it leaves this list immediately.'); ?></p>
         </div>
         <a class="ikamy-notes-page__add" href="<?php echo h(SITE_URL . '/public/admin/crud/ajax/new_ajax.php?class_name=Note'); ?>"
            data-ikamy-modal-target="#ikamy-note-modal">
-            <i class="fa fa-plus" aria-hidden="true"></i> Add note
+            <i class="fa fa-plus" aria-hidden="true"></i> <?php echo ikamy_te('Add note'); ?>
         </a>
     </header>
 

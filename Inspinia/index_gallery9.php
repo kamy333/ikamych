@@ -13,7 +13,7 @@ if (!User::is_admin()) {
     <div class="row">
 
         <div class="pull-right">
-            <p class="text-center">Music here!</p>
+            <p class="text-center"><?php echo ikamy_te('Music here!'); ?></p>
 
         </div>
     </div>

@@ -16,7 +16,7 @@ if (request_is_get() && is_string($planningCode) && $planningCode !== ''
 $session->confirmation_protected_page();
 if (!CalendarSeries::canAccess()) {
     http_response_code(403);
-    exit('Ce calendrier est privé.');
+    exit(ikamy_t('Ce calendrier est privé.'));
 }
 
 $calendarGrid = ($_GET['view'] ?? '') === 'calendar';
@@ -55,37 +55,37 @@ include(__DIR__ . '/layouts/nav.php');
 
 <div class="container-fluid ikamy-calendar-page">
     <header class="ikamy-calendar-page__header<?php echo $past && !$calendarGrid ? ' ikamy-calendar-page__header--past' : ''; ?>">
-        <h1><a href="/public/admin/crud/ajax/manage_ajax.php?class_name=Calendar"><?php echo $past && !$calendarGrid ? 'Past appointments calendar' : 'Appointments Calendar'; ?></a></h1>
-        <p><b><?php echo $past && !$calendarGrid ? 'before Geneva ' : 'Geneva '; ?><?php echo h($now->format('l d.m.Y H:i')); ?></b></p>
-        <nav class="ikamy-calendar-page__actions" aria-label="Calendar actions">
+        <h1><a href="/public/admin/crud/ajax/manage_ajax.php?class_name=Calendar"><?php echo ikamy_te($past && !$calendarGrid ? 'Past appointments calendar' : 'Appointments Calendar'); ?></a></h1>
+        <p><b><?php echo ikamy_te($past && !$calendarGrid ? 'Before, Geneva' : 'Geneva,'); ?> <?php echo h(ikamy_ui_date($now, 'l d.m.Y H:i')); ?></b></p>
+        <nav class="ikamy-calendar-page__actions" aria-label="<?php echo ikamy_te('Calendar actions'); ?>">
             <a class="ikamy-calendar-page__action ikamy-calendar-page__action--primary"
-               href="/public/admin/crud/ajax/new_ajax.php?class_name=Calendar" data-ikamy-modal-target="#ikamy-calendar-modal"><i class="fa fa-calendar-plus-o" aria-hidden="true"></i> Ajouter</a>
+               href="/public/admin/crud/ajax/new_ajax.php?class_name=Calendar" data-ikamy-modal-target="#ikamy-calendar-modal"><i class="fa fa-calendar-plus-o" aria-hidden="true"></i> <?php echo ikamy_te('Ajouter'); ?></a>
             <?php if ($calendarGrid) { ?>
-                <a class="ikamy-calendar-page__action ikamy-calendar-page__action--secondary" href="<?php echo h($agendaUrl); ?>"><i class="fa fa-list" aria-hidden="true"></i> Vue agenda</a>
+                <a class="ikamy-calendar-page__action ikamy-calendar-page__action--secondary" href="<?php echo h($agendaUrl); ?>"><i class="fa fa-list" aria-hidden="true"></i> <?php echo ikamy_te('Vue agenda'); ?></a>
             <?php } else { ?>
-                <a class="ikamy-calendar-page__action ikamy-calendar-page__action--secondary" href="<?php echo h($gridUrl); ?>"><i class="fa fa-calendar" aria-hidden="true"></i> Vue calendrier</a>
+                <a class="ikamy-calendar-page__action ikamy-calendar-page__action--secondary" href="<?php echo h($gridUrl); ?>"><i class="fa fa-calendar" aria-hidden="true"></i> <?php echo ikamy_te('Vue calendrier'); ?></a>
                 <?php if (User::is_admin()) { ?>
-                    <a class="ikamy-calendar-page__action ikamy-calendar-page__action--neutral" href="/public/_f/kamy/recurring_appointment.php"><i class="fa fa-list-alt" aria-hidden="true"></i> Modèles de rendez-vous</a>
+                    <a class="ikamy-calendar-page__action ikamy-calendar-page__action--neutral" href="/public/_f/kamy/recurring_appointment.php"><i class="fa fa-list-alt" aria-hidden="true"></i> <?php echo ikamy_te('Modèles de rendez-vous'); ?></a>
                 <?php } ?>
-                <a class="ikamy-calendar-page__action ikamy-calendar-page__action--secondary" href="<?php echo $past ? '/public/calendar.php' : '/public/calendar.php?type=Past'; ?>"><i class="fa <?php echo $past ? 'fa-calendar-check-o' : 'fa-history'; ?>" aria-hidden="true"></i> <?php echo $past ? 'Future' : 'Past'; ?></a>
+                <a class="ikamy-calendar-page__action ikamy-calendar-page__action--secondary" href="<?php echo $past ? '/public/calendar.php' : '/public/calendar.php?type=Past'; ?>"><i class="fa <?php echo $past ? 'fa-calendar-check-o' : 'fa-history'; ?>" aria-hidden="true"></i> <?php echo ikamy_te($past ? 'Future' : 'Past'); ?></a>
             <?php } ?>
         </nav>
     </header>
 
     <?php echo $session->message(); ?>
     <a class="ikamy-calendar-floating-add" href="/public/admin/crud/ajax/new_ajax.php?class_name=Calendar"
-       data-ikamy-modal-target="#ikamy-calendar-modal" title="Ajouter un rendez-vous" aria-label="Ajouter un rendez-vous"><i class="fa fa-calendar-plus-o" aria-hidden="true"></i><span>Ajouter</span></a>
+       data-ikamy-modal-target="#ikamy-calendar-modal" title="<?php echo ikamy_te('Ajouter un rendez-vous'); ?>" aria-label="<?php echo ikamy_te('Ajouter un rendez-vous'); ?>"><i class="fa fa-calendar-plus-o" aria-hidden="true"></i><span><?php echo ikamy_te('Ajouter'); ?></span></a>
 
     <div class="row ikamy-calendar-page__grid">
         <div class="col-lg-10 col-lg-offset-1 ikamy-calendar-page__planning">
             <?php if ($calendarGrid) { ?>
-                <section class="ikamy-calendar-board" lang="fr" aria-label="Vue calendrier">
+                <section class="ikamy-calendar-board" aria-label="<?php echo ikamy_te('Vue calendrier'); ?>">
                     <div class="ikamy-calendar-board__top">
                         <span class="ikamy-calendar-board__person ikamy-calendar-board__person--kamy">Kamy</span>
-                        <span class="ikamy-calendar-board__person ikamy-calendar-board__person--mum">Maman</span>
+                        <span class="ikamy-calendar-board__person ikamy-calendar-board__person--mum"><?php echo ikamy_te('Maman'); ?></span>
                     </div>
                     <?php if ($openRequested && $openEditor === '') { ?>
-                        <p class="ikamy-calendar-board__status ikamy-calendar-board__status--error" role="alert">Ce rendez-vous n’est plus disponible.</p>
+                        <p class="ikamy-calendar-board__status ikamy-calendar-board__status--error" role="alert"><?php echo ikamy_te('Ce rendez-vous n’est plus disponible.'); ?></p>
                     <?php } ?>
                     <p id="ikamy-calendar-grid-status" class="ikamy-calendar-board__status" role="status" hidden></p>
                     <div id="ikamy-calendar-grid" data-feed="/public/calendar_events.php"

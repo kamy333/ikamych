@@ -145,7 +145,7 @@
 
 <div class="row">
 <div class="col-md-2">
-<h5>Invoice</h5>
+<h5><?php echo ikamy_te('Invoice'); ?></h5>
 <ul>
     <li>id</li>
     <li>client_id</li>

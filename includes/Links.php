@@ -737,8 +737,8 @@ class Links extends DatabaseObject
         $output = "";
 
 
-        $output .= "<a class='links-info-trigger' href='#' data-target='#{$div_id}' onclick=\"return window.linksOpenDetailModal ? window.linksOpenDetailModal('{$div_id}') : true;\" aria-label='View details for " . self::html($link->name) . "' title='View details'>";
-        $output .= "<span class='sr-only'>View details</span>";
+        $output .= "<a class='links-info-trigger' href='#' data-target='#{$div_id}' onclick=\"return window.linksOpenDetailModal ? window.linksOpenDetailModal('{$div_id}') : true;\" aria-label='" . ikamy_te('View details for') . ' ' . h($link->name) . "' title='" . ikamy_te('View details') . "'>";
+        $output .= "<span class='sr-only'>" . ikamy_te('View details') . "</span>";
         $output .= "<span class=\"glyphicon glyphicon-info-sign\" aria-hidden='true'>";
         $output .= "</span>";
         $output .= "</a>";
@@ -749,8 +749,8 @@ class Links extends DatabaseObject
         $output .= "    <div class='modal-dialog'>";
         $output .= "        <div class='modal-content'>";
         $output .= "            <div class='modal-header'>";
-        $output .= "                <button type='button' class='close' data-dismiss='modal' aria-label='Close'><span aria-hidden='true'>&times;</span></button>";
-        $output .= "                <h5 class='modal-title' id='myModalLabel'>" . self::html($link->name) . " <span>Categ: " . self::html($link->category) . "</span></h5>";
+        $output .= "                <button type='button' class='close' data-dismiss='modal' aria-label='" . ikamy_te('Close') . "'><span aria-hidden='true'>&times;</span></button>";
+        $output .= "                <h5 class='modal-title' id='myModalLabel'>" . self::html($link->name) . " <span>" . ikamy_te('Category') . ' · ' . self::html($link->category) . "</span></h5>";
         $output .= "            </div>";
         $output .= "            <div class='modal-body'>";
 
@@ -775,7 +775,7 @@ class Links extends DatabaseObject
         $output .= "            </div>";
 
         $output .= "            <div class='modal-footer'>";
-        $output .= "                <div class='links-modal-actions' role='group' aria-label='Link actions'>";
+        $output .= "                <div class='links-modal-actions' role='group' aria-label='" . ikamy_te('Link actions') . "'>";
         $link_data = " data-link-id=\"" . self::html($link->id) . "\"";
         $link_data .= " data-link-name=\"" . self::html($link->name) . "\"";
         $link_data .= " data-link-web-address=\"" . self::html($link->web_address) . "\"";
@@ -790,7 +790,7 @@ class Links extends DatabaseObject
         $output .= "                    <a class='links-modal-btn links-modal-btn--copy btn btn-success' href='{$p_copy}" . urlencode($link_id) . "&duplicate_record=1' data-link-action='copy' data-link-action-title='Copy link' data-link-submit-url='{$p_new}'{$link_data} onclick='return window.linksOpenActionModal ? window.linksOpenActionModal(this) : true;'><i class='fa fa-clone' aria-hidden='true'></i> Copy</a>";
         $output .= "                    <a class='links-modal-btn links-modal-btn--add btn btn-info' href='{$p_new}' data-link-action='new' data-link-action-title='New link' data-link-submit-url='{$p_new}' onclick='return window.linksOpenActionModal ? window.linksOpenActionModal(this) : true;'><i class='fa fa-plus' aria-hidden='true'></i> New</a>";
         $delete_url = append_query_param($p_del . urlencode($link_id), 'return_to', current_request_uri());
-        $delete_confirm = "Are you sure you want to delete " . $link->name . "?";
+        $delete_confirm = sprintf(ikamy_tr('Delete the link “%s”?', 'Supprimer le lien « %s » ?'), $link->name);
         $output .= "                    <a class='links-modal-btn links-modal-btn--delete btn btn-danger' href='" . h($delete_url) . "' data-link-action='delete' data-link-delete-confirm='" . self::html($delete_confirm) . "'{$link_data} onclick='return window.linksOpenActionModal ? window.linksOpenActionModal(this) : confirm(" . h(j($delete_confirm)) . ");'><i class='fa fa-trash' aria-hidden='true'></i> Delete</a>";
         $output .= "                    <button type='button' class='links-modal-btn links-modal-btn--close btn btn-info' data-dismiss='modal' onclick='return window.linksCloseModalButton ? window.linksCloseModalButton(this) : true;'><i class='fa fa-times' aria-hidden='true'></i> Close</button>";
         $output .= "                </div>";

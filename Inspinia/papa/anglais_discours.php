@@ -1,6 +1,8 @@
+<?php require_once dirname(__DIR__, 2) . '/includes/ui_language.php'; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="stylesheet" href="/public/css/ui-language.css">
     <meta charset="UTF-8">
     <title>Tribute to My Father</title>
     <style>

@@ -421,7 +421,7 @@ if (request_is_post() && request_is_same_domain()) {
 <?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "nav.php") ?>
 
 <?php $me = recurring_self_url() ?>
-<h1 class="text-center"><a href="<?php echo h($me); ?>">Recurring Appointmement</a></h1>
+<h1 class="text-center"><a href="<?php echo h($me); ?>"><?php echo ikamy_te('Recurring Appointmement'); ?></a></h1>
 
 
 <?php

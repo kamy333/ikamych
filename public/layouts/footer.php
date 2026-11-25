@@ -3,7 +3,7 @@
         <p class="my_footer__copyright">
             <small>&#xA9;&nbsp;2014 - <?php echo date("Y"); ?>,<?php echo " " . $logo; ?></small>
         </p>
-        <div class="socialmediaicons my_footer__social" aria-label="Social links"></div>
+        <div class="socialmediaicons my_footer__social" aria-label="<?php echo ikamy_te('Social links'); ?>"></div>
     </div>
 </footer>
 
@@ -70,7 +70,24 @@
         }
 
         if (window.flatpickr) {
+            var pickerLocale = document.documentElement.lang === 'fr' ? {
+                firstDayOfWeek: 1,
+                weekdays: {
+                    shorthand: ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'],
+                    longhand: ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi']
+                },
+                months: {
+                    shorthand: ['Janv.', 'Févr.', 'Mars', 'Avr.', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'],
+                    longhand: ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']
+                },
+                yearAriaLabel: 'Année',
+                monthAriaLabel: 'Mois',
+                hourAriaLabel: 'Heure',
+                minuteAriaLabel: 'Minute'
+            } : { firstDayOfWeek: 1 };
+
             flatpickr('.js-flatpickr-date', {
+                locale: pickerLocale,
                 altInput: true,
                 altFormat: 'd.m.Y',
                 dateFormat: 'Y-m-d',
@@ -78,6 +95,7 @@
             });
 
             flatpickr('.js-flatpickr-time', {
+                locale: pickerLocale,
                 enableTime: true,
                 noCalendar: true,
                 dateFormat: 'H:i',
@@ -178,7 +196,7 @@
                     idInput.value = noteId;
                 }
                 if (title) {
-                    title.textContent = 'Edit note';
+                    title.textContent = <?php echo ikamy_tj('Edit note'); ?>;
                 }
                 if (submit) {
                     submit.innerHTML = '<i class="fa fa-save" aria-hidden="true"></i> Save note';
@@ -198,7 +216,7 @@
                     idInput.value = '';
                 }
                 if (title) {
-                    title.textContent = 'New note';
+                    title.textContent = <?php echo ikamy_tj('New note'); ?>;
                 }
                 if (submit) {
                     submit.innerHTML = '<i class="fa fa-pencil-square-o" aria-hidden="true"></i> Create note';
@@ -304,7 +322,7 @@
 
             frame.setAttribute('src', href);
             if (title) {
-                title.textContent = modal.getAttribute('data-admin-crud-page-name') || 'Record';
+                title.textContent = modal.getAttribute('data-admin-crud-page-name') || <?php echo ikamy_tj('Record'); ?>;
             }
 
             showModal(modal);
@@ -406,7 +424,7 @@
             detailsToggle.setAttribute('aria-expanded', isExpanded ? 'false' : 'true');
             detailsToggle.title = isExpanded ? 'Show note details' : 'Hide note details';
             detailsToggle.querySelectorAll('.sr-only').forEach(function(label) {
-                label.textContent = isExpanded ? 'Show note details' : 'Hide note details';
+                label.textContent = isExpanded ? <?php echo ikamy_tj('Show note details'); ?> : <?php echo ikamy_tj('Hide note details'); ?>;
             });
         };
 
@@ -1009,10 +1027,11 @@
                 setExpenseModalMode(modal);
             }
 
-            var noun = modalName === 'calendar' ? 'Calendar date' : (modalName === 'note' ? 'Note' : 'Expense');
-            var verb = status === 'updated' ? 'updated' : (status === 'error' ? 'could not be saved' : 'created');
             var type = status === 'error' ? 'error' : 'success';
-            setModalStatus(modal, noun + ' ' + verb + '.', type);
+            var feedback = status === 'updated'
+                ? <?php echo ikamy_tj('Updated successfully.'); ?>
+                : (status === 'error' ? <?php echo ikamy_tj('Could not save. Check the form and try again.'); ?> : <?php echo ikamy_tj('Created successfully.'); ?>);
+            setModalStatus(modal, feedback, type);
             showModal(modal);
 
             cleanReturnedModalUrl();
@@ -1162,7 +1181,7 @@ $(document).ready(function () {
 
             if (!invalid && $field.data('disallow-zero') && $.trim($field.val() || '') !== '' && parseFloat($field.val()) === 0) {
                 invalid = true;
-                errorText = 'cannot be zero.';
+                errorText = <?php echo ikamy_tj('cannot be zero.'); ?>;
             }
 
             if (!invalid) {
@@ -1183,7 +1202,7 @@ $(document).ready(function () {
             }
 
             if (!errorText) {
-                errorText = 'is required.';
+                errorText = <?php echo ikamy_tj('is required.'); ?>;
             }
 
             $group.addClass('has-error');
@@ -1200,7 +1219,7 @@ $(document).ready(function () {
             return true;
         }
 
-        $form.prepend('<div class="alert alert-danger js-validation-summary">Please correct the highlighted fields.</div>');
+        $form.prepend($('<div class="alert alert-danger js-validation-summary">').text(<?php echo ikamy_tj('Please correct the highlighted fields.'); ?>));
         $('html, body').animate({scrollTop: Math.max($form.offset().top - 80, 0)}, 200);
         $(firstInvalid).focus();
         return false;

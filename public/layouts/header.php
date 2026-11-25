@@ -2,9 +2,7 @@
     $layout_context = "public";
 } ?>
 
-<?php if (!isset($lang)) {
-    $lang = "en";
-} ?>
+<?php $lang = ikamy_ui_language(); ?>
 
 <?php // if (isset($_SESSION["nom"])) {$nom=$_SESSION["nom"]; } else { $nom=false;}?>
 <?php // if (isset($_SESSION["username"])) {$username=$_SESSION["username"]; } else { $username=false;}?>
@@ -40,6 +38,7 @@
     <link rel="manifest" href="/public/manifest.webmanifest">
     <meta name="theme-color" content="#0b8fcb">
     <meta name="application-name" content="ikamy.ch">
+    <link rel="stylesheet" href="/public/css/ui-language.css">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="ikamy">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -65,6 +64,9 @@
     <link href="<?php echo $Nav->path_public; ?>css/bootstrap.min.css" rel="stylesheet">
     <link href="<?php echo $Nav->path_public; ?>font-awesome/css/font-awesome.css" rel="stylesheet">
 
+    <?php if ($stylesheets == 'ikamy_home') { ?>
+        <link rel="stylesheet" href="/public/css/ikamy-home.css?v=<?php echo filemtime(SITE_ROOT . DS . 'public' . DS . 'css' . DS . 'ikamy-home.css'); ?>">
+    <?php } ?>
 
 
 

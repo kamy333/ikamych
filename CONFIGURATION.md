@@ -66,6 +66,21 @@ If any `IKAMY_*` config variable is present, the loader assumes environment mode
 and requires all mandatory `IKAMY_*` values listed above. This avoids mixing
 partial environment config with stale file config.
 
+## Saved links themes
+
+Apply the [saved links themes migration](sql/2026_11_25_saved_link_themes.sql)
+after the saved links tables are installed. Existing links start without a
+theme. Chrome imports continue to use the same API.
+
+## Website language
+
+The menu stores the French or English preference in the browser. French is the
+default. Language links retain the current route and its query parameters.
+Interface translations live in `includes/ui_language/catalogue.php`. Use
+`ikamy_te()` for HTML text and attributes and `ikamy_tj()` for JavaScript strings
+embedded in PHP templates. Saved links, notes, records and their titles keep
+the text entered by their authors.
+
 ## Calendar database migration
 
 Apply the [calendar recurrence migration](sql/2026_11_19_calendar_recurrence.sql)
@@ -133,5 +148,9 @@ The application treats these server names as local by default:
 - `127.0.0.1`
 - `::1`
 - `ikamy.local`
+- `ikamy.localhost`
+
+In Laragon, point both iKamy virtual hosts to the project root. Restrict
+`ikamy.localhost` to local requests and reload Apache after adding the host.
 
 Production is any other host name, such as `ikamy.ch`.

@@ -188,9 +188,9 @@ function output_message($message = "", $type = "error")
         $output = "<div class=\"alert alert-{$alert} fade in\"  role='alert' >";
         $output .= "<a href='#' class='close' data-dismiss='alert'>&times;</a>";
         $output .= "<span class=\"glyphicon glyphicon-{$gliphicon}\" aria-hidden='true'></span>";
-        $output .= "<span class=\"sr-only\">{$txt}:</span>";
+        $output .= "<span class=\"sr-only\">" . ikamy_te($txt) . ":</span>";
 
-        $output .= " &nbsp;" . htmlentities($message, ENT_COMPAT, 'utf-8');
+        $output .= " &nbsp;" . ikamy_te((string)$message);
         $output .= "</div>";
 
         return $output;

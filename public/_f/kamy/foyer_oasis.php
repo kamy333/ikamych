@@ -154,7 +154,7 @@ if (isset($_GET["date"]) && isset($_GET["name"])) {
 <?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "nav.php") ?>
 
 <?php $me = $_SERVER['PHP_SELF'] ?>
-<h1 class="text-center"><a href="<?= $me ?>">Recurring Appointmement</a></h1>
+<h1 class="text-center"><a href="<?= $me ?>"><?php echo ikamy_te('Recurring Appointmement'); ?></a></h1>
 
 
 <?php

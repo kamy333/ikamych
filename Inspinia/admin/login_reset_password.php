@@ -102,7 +102,7 @@ if(request_is_post() && request_is_same_domain()) {
             <div class="row">
                 <div class="col-md-12">
                     <div class="ibox-content">
-                        <h2 class="font-bold">Reset password</h2>
+                        <h2 class="font-bold"><?php echo ikamy_te('Reset password'); ?></h2>
 
                         <p>
                             Enter  your new password and confirm.
@@ -116,7 +116,7 @@ if(request_is_post() && request_is_same_domain()) {
 
                 <?php echo csrf_token_tag(); ?>
 
-                <p class="help-block col-lg-offset-2 col-md-offset-2"><a style="color:blue-decoration: underline" href="login.php">back to login</a></p>
+                <p class="help-block col-lg-offset-2 col-md-offset-2"><a style="color:blue-decoration: underline" href="login.php"><?php echo ikamy_te('back to login'); ?></a></p>
 
                 <div class="form-group">
                     <input type="password" name="password" class="form-control" placeholder="New Password" required="">
@@ -131,7 +131,7 @@ if(request_is_post() && request_is_same_domain()) {
 
 
 
-                <button type="submit"  name="submit_new_password" class="btn btn-primary block full-width m-b">Reset password</button>
+                <button type="submit"  name="submit_new_password" class="btn btn-primary block full-width m-b"><?php echo ikamy_te('Reset password'); ?></button>
 
 
 

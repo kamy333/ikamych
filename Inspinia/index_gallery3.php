@@ -17,7 +17,7 @@
 
                 <div class="ibox-content">
 
-                    <h2>Friends<span class="pull-right"> <a href="index.php" class="btn btn-primary">back Home</a></span> </h2>
+                    <h2>Friends<span class="pull-right"> <a href="index.php" class="btn btn-primary"><?php echo ikamy_te('back Home'); ?></a></span> </h2>
                     <p>
 
 

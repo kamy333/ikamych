@@ -75,8 +75,8 @@ $picture="<img  class='admin-photo-comment' src=\"" . h($photo->picture_path()) 
                     <tr>
                         <th>ID</th>
 <!--                        <th>Photo</th>-->
-                        <th>Author</th>
-                        <th>Comment</th>
+                        <th><?php echo ikamy_te('Author'); ?></th>
+                        <th><?php echo ikamy_te('Comment'); ?></th>
                         <th>Date tine</th>
                         <th colspan="2" class="text-center">Action</th>
 

@@ -1710,16 +1710,16 @@ if (!function_exists('public_links_render_page')) {
     <div class="gemini-links-shell">
         <section class="gemini-links-hero">
             <div class="gemini-links-hero__content">
-                <p class="gemini-links-hero__kicker"><?php echo h($kicker); ?></p>
-                <h1><?php echo h($title); ?></h1>
-                <p class="gemini-links-hero__copy"><?php echo h($copy); ?></p>
+                <p class="gemini-links-hero__kicker"><?php echo ikamy_te($kicker); ?></p>
+                <h1><?php echo ikamy_te($title); ?></h1>
+                <p class="gemini-links-hero__copy"><?php echo ikamy_te($copy); ?></p>
                 <div class="gemini-links-actions">
-                    <a class="gemini-links-action gemini-links-action--primary" href="<?php echo h(Links::$page_new); ?>" data-link-action="new" data-link-action-title="New link" data-link-submit-url="<?php echo h(Links::$page_new); ?>">
-                        <i class="fa fa-plus" aria-hidden="true"></i>&nbsp; New link
+                    <a class="gemini-links-action gemini-links-action--primary" href="<?php echo h(Links::$page_new); ?>" data-link-action="new" data-link-action-title="<?php echo ikamy_te('New link'); ?>" data-link-submit-url="<?php echo h(Links::$page_new); ?>">
+                        <i class="fa fa-plus" aria-hidden="true"></i>&nbsp; <?php echo ikamy_te('New link'); ?>
                     </a>
                     <?php if (User::is_admin()) { ?>
                         <a class="gemini-links-action" href="<?php echo h(Links::$page_manage); ?>">
-                            <i class="fa fa-pencil" aria-hidden="true"></i>&nbsp; Manage
+                            <i class="fa fa-pencil" aria-hidden="true"></i>&nbsp; <?php echo ikamy_te('Manage'); ?>
                         </a>
                     <?php } ?>
                 </div>
@@ -1731,23 +1731,23 @@ if (!function_exists('public_links_render_page')) {
             <?php echo $config['messages'] ?? ''; ?>
         </div>
 
-        <nav class="gemini-links-tabs" aria-label="Link categories">
+        <nav class="gemini-links-tabs" aria-label="<?php echo ikamy_te('Link categories'); ?>">
             <?php echo $category_html; ?>
         </nav>
 
         <?php echo $pin_controls; ?>
         <?php echo $visibility_controls; ?>
 
-        <h2 class="gemini-links-section-title"><?php echo h($config['section_title'] ?? 'Saved links'); ?></h2>
-        <section class="gemini-links-grid" style="--gemini-links-columns: <?php echo h((string)$columns); ?>;" aria-label="Saved links">
+        <h2 class="gemini-links-section-title"><?php echo ikamy_te($config['section_title'] ?? 'Saved links'); ?></h2>
+        <section class="gemini-links-grid" style="--gemini-links-columns: <?php echo h((string)$columns); ?>;" aria-label="<?php echo ikamy_te('Saved links'); ?>">
             <?php foreach ($sections as $section) { ?>
                 <div class="gemini-links-dynamic-card"><?php echo $section; ?></div>
             <?php } ?>
         </section>
 
         <?php if (!empty($static_sections)) { ?>
-            <h2 class="gemini-links-section-title"><?php echo h($config['static_title'] ?? 'Pinned links'); ?></h2>
-            <section class="gemini-links-static-grid" aria-label="Pinned links">
+            <h2 class="gemini-links-section-title"><?php echo ikamy_te($config['static_title'] ?? 'Pinned links'); ?></h2>
+            <section class="gemini-links-static-grid" aria-label="<?php echo ikamy_te('Pinned links'); ?>">
                 <?php foreach ($static_sections as $section) {
                     echo public_links_static_card($section['title'], $section['links'], $section['tone'] ?? 'blue');
                 } ?>
@@ -1760,8 +1760,8 @@ if (!function_exists('public_links_render_page')) {
     <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                <h5 class="modal-title" id="links-action-modal-title">Link action</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo ikamy_te('Close'); ?>"><span aria-hidden="true">&times;</span></button>
+                <h5 class="modal-title" id="links-action-modal-title"><?php echo ikamy_te('Link action'); ?></h5>
             </div>
             <div class="modal-body">
                 <form class="links-action-form" id="links-action-form" method="post" action="<?php echo h(Links::$page_new); ?>">
@@ -1774,19 +1774,19 @@ if (!function_exists('public_links_render_page')) {
                     <div class="links-action-form__intro">
                         <div>
                             <p class="links-action-form__eyebrow">Blue Remini link</p>
-                            <p class="links-action-form__name">New link</p>
+                            <p class="links-action-form__name"><?php echo ikamy_te('New link'); ?></p>
                         </div>
-                        <span class="links-action-form__id">New</span>
+                        <span class="links-action-form__id"><?php echo ikamy_te('New'); ?></span>
                     </div>
 
                     <div class="links-action-form__grid">
                         <div class="links-action-field links-action-field--wide links-action-field--privacy">
-                            <label for="links-action-name">Name</label>
+                            <label for="links-action-name"><?php echo ikamy_te('Name'); ?></label>
                             <input id="links-action-name" name="name" type="text" required>
                         </div>
 
                         <div class="links-action-field links-action-field--wide">
-                            <label for="links-action-web-address">Website</label>
+                            <label for="links-action-web-address"><?php echo ikamy_te('Website'); ?></label>
                             <input id="links-action-web-address" name="web_address" type="url" required>
                         </div>
 
@@ -1796,45 +1796,45 @@ if (!function_exists('public_links_render_page')) {
                         </div>
 
                         <div class="links-action-field">
-                            <label for="links-action-category-id">Category</label>
+                            <label for="links-action-category-id"><?php echo ikamy_te('Category'); ?></label>
                             <select id="links-action-category-id" name="category_id" required>
                                 <?php echo public_links_category_options(); ?>
                             </select>
                         </div>
 
                         <div class="links-action-field">
-                            <label for="links-action-rank">Rank</label>
+                            <label for="links-action-rank"><?php echo ikamy_te('Rank'); ?></label>
                             <input id="links-action-rank" name="rank" type="number" min="0" required>
                         </div>
 
                         <div class="links-action-field">
-                            <label for="links-action-sub-category-1">Category 1</label>
+                            <label for="links-action-sub-category-1"><?php echo ikamy_te('Category 1'); ?></label>
                             <input id="links-action-sub-category-1" name="sub_category_1" type="text">
                         </div>
 
                         <div class="links-action-field">
-                            <label for="links-action-sub-category-2">Category 2</label>
+                            <label for="links-action-sub-category-2"><?php echo ikamy_te('Category 2'); ?></label>
                             <input id="links-action-sub-category-2" name="sub_category_2" type="text">
                         </div>
 
                         <div class="links-action-field links-action-field--wide">
-                            <label>Privacy</label>
+                            <label><?php echo ikamy_te('Privacy'); ?></label>
                             <div class="links-action-choice">
                                 <label for="links-action-privacy-no">
                                     <input id="links-action-privacy-no" name="privacy" type="radio" value="0" checked>
-                                    No
+                                    <?php echo ikamy_te('No'); ?>
                                 </label>
                                 <label for="links-action-privacy-yes">
                                     <input id="links-action-privacy-yes" name="privacy" type="radio" value="1">
-                                    Yes
+                                    <?php echo ikamy_te('Yes'); ?>
                                 </label>
                             </div>
                         </div>
                     </div>
 
                     <div class="links-action-form__footer">
-                        <button type="button" class="links-modal-btn links-modal-btn--close" data-dismiss="modal"><i class="fa fa-times" aria-hidden="true"></i> Cancel</button>
-                        <button type="submit" class="links-modal-btn links-modal-btn--edit"><i class="fa fa-save" aria-hidden="true"></i> Save link</button>
+                        <button type="button" class="links-modal-btn links-modal-btn--close" data-dismiss="modal"><i class="fa fa-times" aria-hidden="true"></i> <?php echo ikamy_te('Cancel'); ?></button>
+                        <button type="submit" class="links-modal-btn links-modal-btn--edit"><i class="fa fa-save" aria-hidden="true"></i> <?php echo ikamy_te('Save link'); ?></button>
                     </div>
                 </form>
             </div>
@@ -1846,16 +1846,16 @@ if (!function_exists('public_links_render_page')) {
     <div class="modal-dialog" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                <h5 class="modal-title" id="links-delete-modal-title">Delete link</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo ikamy_te('Close'); ?>"><span aria-hidden="true">&times;</span></button>
+                <h5 class="modal-title" id="links-delete-modal-title"><?php echo ikamy_te('Delete link'); ?></h5>
             </div>
             <div class="links-delete-modal__body">
-                This will permanently delete this saved link.
+                <?php echo ikamy_te('This will permanently delete this saved link.'); ?>
                 <span class="links-delete-modal__name"></span>
             </div>
             <div class="modal-footer">
-                <a class="links-modal-btn links-modal-btn--delete" href="#"><i class="fa fa-trash" aria-hidden="true"></i> Delete</a>
-                <button type="button" class="links-modal-btn links-modal-btn--close" data-dismiss="modal"><i class="fa fa-times" aria-hidden="true"></i> Cancel</button>
+                <a class="links-modal-btn links-modal-btn--delete" href="#"><i class="fa fa-trash" aria-hidden="true"></i> <?php echo ikamy_te('Delete'); ?></a>
+                <button type="button" class="links-modal-btn links-modal-btn--close" data-dismiss="modal"><i class="fa fa-times" aria-hidden="true"></i> <?php echo ikamy_te('Cancel'); ?></button>
             </div>
         </div>
     </div>
@@ -2022,11 +2022,11 @@ if (!function_exists('public_links_render_page')) {
                     try {
                         data = JSON.parse(text);
                     } catch (error) {
-                        throw new Error('Delete did not finish. Please check that you are still logged in.');
+                        throw new Error(<?php echo ikamy_tj('Delete did not finish. Please check that you are still logged in.'); ?>);
                     }
 
                     if (!response.ok || !data.ok) {
-                        throw new Error(data.message || 'Delete failed.');
+                        throw new Error(data.message || <?php echo ikamy_tj('Delete failed.'); ?>);
                     }
 
                     removeDeletedLink(recordId);
@@ -2101,9 +2101,9 @@ if (!function_exists('public_links_render_page')) {
             setCategory(form, (isEdit || isCopy) ? trigger.getAttribute('data-link-category-id') : '1');
             setPrivacy(form, (isEdit || isCopy) ? trigger.getAttribute('data-link-privacy') : '0');
 
-            title.textContent = trigger.getAttribute('data-link-action-title') || 'Link action';
-            introName.textContent = recordName || 'New link';
-            introId.textContent = isEdit ? ('ID ' + recordId) : (isCopy ? 'Copy' : 'New');
+            title.textContent = trigger.getAttribute('data-link-action-title') || <?php echo ikamy_tj('Link action'); ?>;
+            introName.textContent = recordName || <?php echo ikamy_tj('New link'); ?>;
+            introId.textContent = isEdit ? ('ID ' + recordId) : (isCopy ? <?php echo ikamy_tj('Copy'); ?> : <?php echo ikamy_tj('New'); ?>);
             submitButton.innerHTML = isEdit
                 ? '<i class="fa fa-save" aria-hidden="true"></i> Save changes'
                 : '<i class="fa fa-plus" aria-hidden="true"></i> Create link';

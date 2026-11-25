@@ -99,12 +99,12 @@ if (request_is_post() && isset($_POST['submit'])){
         <div class="row">
             <div class="col-lg-12">
                 <h1 class="page-header">
-                    Upload
+                    <?php echo ikamy_te('Upload'); ?>
                     <small>Subheading</small>
                 </h1>
                 <ol class="breadcrumb">
                     <li>
-                        <i class="fa fa-dashboard"></i>  <a href="index.php">Dashboard</a>
+                        <i class="fa fa-dashboard"></i>  <a href="index.php"><?php echo ikamy_te('Dashboard'); ?></a>
                     </li>
                     <li class="active">
                         <i class="fa fa-file"></i> Blank Page
@@ -128,7 +128,7 @@ if (request_is_post() && isset($_POST['submit'])){
 
                     <div class="form-group">
                         <label for="title"></label>
-                        <input class="form-control" type="text" id="title" name="title" placeholder="Title">
+                        <input class="form-control" type="text" id="title" name="title" placeholder="<?php echo ikamy_te('Title'); ?>">
                     </div>
 
                     <div class="form-group">

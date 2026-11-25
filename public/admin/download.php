@@ -405,7 +405,7 @@ $all_class = array_values(array_intersect(['User','UserType','Client','Category'
 
                     <div class="download-admin-actions">
                         <a href="index.php" class="download-admin-btn download-admin-btn--secondary">
-                            <i class="fa fa-times" aria-hidden="true"></i> Cancel
+                            <i class="fa fa-times" aria-hidden="true"></i> <?php echo ikamy_te('Cancel'); ?>
                         </a>
                         <button type="submit" name="download" class="download-admin-btn download-admin-btn--primary">
                             <i class="fa fa-download" aria-hidden="true"></i> Download CSV

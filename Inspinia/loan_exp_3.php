@@ -21,7 +21,7 @@ if (!User::is_caroline()) { redirect_to('../index.php');}
 
 <div class="row">
 <div class="text-center">
-    <a href="/Inspinia/loan_exp.php">Go to expense</a>
+    <a href="/Inspinia/loan_exp.php"><?php echo ikamy_te('Go to expense'); ?></a>
 </div>
 
 </div>

@@ -37,7 +37,7 @@
                 <blockquote
                         cite="https://www.facebook.com/1802450983375972/videos/1982731948681207/?hc_ref=ARTAh1yq1y0DXkO8WOfgm3MK3ZNHkhnwc0UfttrAY9hrVzEdTLfCAlZjsT-6ilF_-zs&fref=gs&dti=892388097454614&hc_location=group">
                     <a href="https://www.facebook.com/1802450983375972/videos/1982731948681207/?hc_ref=ARTAh1yq1y0DXkO8WOfgm3MK3ZNHkhnwc0UfttrAY9hrVzEdTLfCAlZjsT-6ilF_-zs&fref=gs&dti=892388097454614&hc_location=group"></a>
-                    <p>Daniel Cohn-Bendit</p>Posted by <a href="https://www.facebook.com/TheFeverEvent/">The Fever</a>2011
+                    <p>Daniel Cohn-Bendit</p><?php echo ikamy_te('Posted by'); ?> <a href="https://www.facebook.com/TheFeverEvent/">The Fever</a>2011
                 </blockquote>
             </div>
         </div>

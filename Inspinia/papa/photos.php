@@ -1,3 +1,4 @@
+<?php require_once dirname(__DIR__, 2) . '/includes/ui_language.php'; ?>
 <?php
 // Define the directory that holds your photos
 $photoDir = 'assets/img/photos/';
@@ -7,6 +8,7 @@ $photos = glob($photoDir . '*.{jpg,jpeg,png,gif}', GLOB_BRACE);
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="stylesheet" href="/public/css/ui-language.css">
     <meta charset="UTF-8">
     <title>Photo Album</title>
     <style>
@@ -145,10 +147,10 @@ $photos = glob($photoDir . '*.{jpg,jpeg,png,gif}', GLOB_BRACE);
     <!-- Modal for full image view -->
     <div id="modal">
         <span class="close">&times;</span>
-        <img src="" alt="Full view">
+        <img src="" alt="<?php echo ikamy_te('Full view'); ?>">
         <div class="nav-buttons">
             <button id="prev">Prev</button>
-            <button id="next">Next</button>
+            <button id="next"><?php echo ikamy_te('Next'); ?></button>
         </div>
     </div>
 </div>

@@ -139,7 +139,7 @@
         <hr>
 
         <span><a href="#myheader">&laquo;back</a></span><br>
-        <h4 id="delete"><strong>Delete</strong></h4>
+        <h4 id="delete"><strong><?php echo ikamy_te('Delete'); ?></strong></h4>
         Delete file from explorer ,when seeing in staged as delete then to delete in repository
         <pre>git add/rm filename</pre>
         then we do regular commit

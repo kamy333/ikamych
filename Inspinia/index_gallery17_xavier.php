@@ -17,7 +17,7 @@
             <p class="text-center" style="font-size:1em">Rise Up song</p>
             <audio controls>
                 <source src="img/Xavier/mp3/Rise Up - Andra Day (Cover).mp3" type="audio/mpeg">
-                Your browser does not support the audio element.
+                <?php echo ikamy_te('Your browser does not support the audio element.'); ?>
             </audio>
 
         </div>
@@ -31,7 +31,7 @@
 
                         <h2>
                             <button class="btn btn-danger  dim btn-large-dim" type="button"><i class="fa fa-heart"></i></button>
-                            Pour toi mon cher ami Xavier <span class="pull-right"> <a href="index.php" class="btn btn-primary">back Home</a></span> </h2>
+                            Pour toi mon cher ami Xavier <span class="pull-right"> <a href="index.php" class="btn btn-primary"><?php echo ikamy_te('back Home'); ?></a></span> </h2>
                         <blockquote>Je t'aime et je ne t'oublierai jamais</blockquote>
 
 

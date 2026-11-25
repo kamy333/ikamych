@@ -22,7 +22,7 @@
                     <h2>
                         <!--                            <button class="btn btn-danger  dim btn-large-dim" type="button"><i class="fa fa-heart"></i></button>-->
                         With Marco :)<span class="pull-right"> <a href="index.php"
-                                                                  class="btn btn-primary">back Home</a></span></h2>
+                                                                  class="btn btn-primary"><?php echo ikamy_te('back Home'); ?></a></span></h2>
                     <blockquote></blockquote>
 
 

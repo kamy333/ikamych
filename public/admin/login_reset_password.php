@@ -106,34 +106,34 @@ if(request_is_post() && request_is_same_domain()) {
 
         <form id="" class="form-horizontal" action="<?php echo h($_SERVER['PHP_SELF'] . $url); ?>" method="POST">
 
-            <fieldset id="login" title="Reset password">
-                <legend class="text-center" style="color: #005fbf">Set your new password</legend>
+            <fieldset id="login" title="<?php echo ikamy_te('Reset password'); ?>">
+                <legend class="text-center" style="color: #005fbf"><?php echo ikamy_te('Set your new password'); ?></legend>
 
                 <?php echo csrf_token_tag(); ?>
 
-                <p class="help-block col-lg-offset-2 col-md-offset-2"><a style="color:blue-decoration: underline" href="login.php">back to login</a></p>
+                <p class="help-block col-lg-offset-2 col-md-offset-2"><a style="color:blue-decoration: underline" href="login.php"><?php echo ikamy_te('back to login'); ?></a></p>
 
 
                 <div class="help-block col-lg-offset-2 col-md-offset-2">
-                    <p>Enter a new password and confirm</p>
+                    <p><?php echo ikamy_te('Enter a new password and confirm'); ?></p>
                 </div>
                 <div class="form-group">
 
-                    <label class="col-sm-2 control-label" for="password">Password</label>
+                    <label class="col-sm-2 control-label" for="password"><?php echo ikamy_te('Password'); ?></label>
                     <div class="col-sm-10">
                         <input type="password"  class="form-control" name="password" id="password"  />
                     </div></div>
 
                 <div class="form-group">
 
-                    <label class="col-sm-2 control-label" for="password_confirm">Confirm Password</label>
+                    <label class="col-sm-2 control-label" for="password_confirm"><?php echo ikamy_te('Confirm Password'); ?></label>
                     <div class="col-sm-10">
                         <input type="password"  class="form-control" name="password_confirm" id="password_confirm"  />
                     </div></div>
 
 
                 <div class="col-sm-offset-2 col-sm-7 col-xs-2">
-                    <button type="submit" name="submit_new_password" class="btn btn-primary">Submit</button>
+                    <button type="submit" name="submit_new_password" class="btn btn-primary"><?php echo ikamy_te('Submit'); ?></button>
                 </div>
 
 

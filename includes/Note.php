@@ -235,10 +235,10 @@ class Note extends DatabaseObject
 
         if (isset($_GET['done']) && (int)$_GET['done'] == 0) {
             $done = 1;
-            $done_txt = 'Show finished';
+            $done_txt = ikamy_t('Show finished');
         } else {
             $done = 0;
-            $done_txt = 'Show Open';
+            $done_txt = ikamy_t('Show Open');
         }
 
         $output = "</a><span>&nbsp;</span>";
@@ -325,14 +325,14 @@ class Note extends DatabaseObject
 
 
         $get = "?viewAllNote=yes" . "&class_name=" . get_called_class() . "&action=smallNoteList";
-        $text = "Show All";
+        $text = ikamy_t('Show All');
 
         $showall = false;
         isset($_GET['viewAllNote']) && $_GET['viewAllNote'] == 'yes' ? $showall = true : $showall = false;
 
         if ($showall) {
             $get = "?viewAllNote=no" . "&class_name=" . get_called_class() . "&action=smallNoteList";
-            $text = "Show Open";
+            $text = ikamy_t('Show Open');
         }
 
         $link = $_SERVER['PHP_SELF'] . $get;
@@ -354,7 +354,7 @@ class Note extends DatabaseObject
         }
 
         $classnew = "<span style='color:blue;'><i class='fa fa-plus' style='font-size: 1.5em;'></i></span>";
-        $new = "<a class='small-note-add-link' href='" . static::$page_new . "' title='Add note' data-ikamy-modal-target='#ikamy-note-modal'>
+        $new = "<a class='small-note-add-link' href='" . static::$page_new . "' title='" . ikamy_te('Add note') . "' data-ikamy-modal-target='#ikamy-note-modal'>
             $classnew
             </a>";
 
@@ -362,7 +362,7 @@ class Note extends DatabaseObject
 
     <div class=\"ibox float-e-margins\">
     <div class=\"ibox-title\">
-        <h5>Note list</h5> 
+        <h5>" . ikamy_te('Note list') . "</h5>
        <span><small>&nbsp;&nbsp;$href &nbsp;&nbsp; $new</small></span>
         $ibox
     </div>";
@@ -390,7 +390,7 @@ class Note extends DatabaseObject
             $noteComment = isset($note->comment) ? (string)$note->comment : "";
             $noteWebAddress = isset($note->web_address) ? (string)$note->web_address : "";
             $noteUserId = isset($note->user_id) ? (string)$note->user_id : "";
-            $noteDoneLabel = $noteDone === "1" ? "Yes" : "No";
+            $noteDoneLabel = $noteDone === "1" ? ikamy_t('Yes') : ikamy_t('No');
             $noteDeleteHref = SITE_URL . static::$page_delete . "&id=" . $noteId . "&action=delete";
 
             $myId = "<a href=\"" . h($noteEditHref) . "\"
@@ -475,16 +475,16 @@ class Note extends DatabaseObject
                         $output .= "<span class='{$class2} small-note-summary'>";
                         $output .= $note->notes . " <span class='small-note-due'>" . h((string)$note->due_on) . "</span>";
                         $output .= "</span>";
-                        $output .= "<button type='button' class='small-note-details-toggle' aria-expanded='false' aria-controls='small-note-details-{$noteId}' title='Show note details'><i class='fa fa-plus' aria-hidden='true'></i><span class='sr-only'>Show note details</span></button>";
+                        $output .= "<button type='button' class='small-note-details-toggle' aria-expanded='false' aria-controls='small-note-details-{$noteId}' title='" . ikamy_te('Show note details') . "'><i class='fa fa-plus' aria-hidden='true'></i><span class='sr-only'>" . ikamy_te('Show note details') . "</span></button>";
                         $output .= $deleteLink;
                         $output .= "</div>";
                         $output .= "<div class='small-note-details' id='small-note-details-{$noteId}' hidden>";
                         $output .= "<dl>";
-                        $output .= "<dt>Due date</dt><dd>" . h((string)$note->due_on) . "</dd>";
-                        $output .= "<dt>Rank</dt><dd>" . h($noteRank) . "</dd>";
-                        $output .= "<dt>Done</dt><dd>" . h($noteDoneLabel) . "</dd>";
-                        $output .= "<dt>Website</dt><dd>" . (!empty($noteWebAddress) ? "<a href=\"" . h($noteWebAddress) . "\" target=\"_blank\" rel=\"noopener noreferrer\">" . h($noteWebAddress) . "</a>" : "<span class='text-muted'>None</span>") . "</dd>";
-                        $output .= "<dt>Comment</dt><dd>" . (!empty($noteComment) ? nl2br(h($noteComment)) : "<span class='text-muted'>None</span>") . "</dd>";
+                        $output .= "<dt>" . ikamy_te('Due date') . "</dt><dd>" . h((string)$note->due_on) . "</dd>";
+                        $output .= "<dt>" . ikamy_te('Rank') . "</dt><dd>" . h($noteRank) . "</dd>";
+                        $output .= "<dt>" . ikamy_te('Done') . "</dt><dd>" . h($noteDoneLabel) . "</dd>";
+                        $output .= "<dt>" . ikamy_te('Website') . "</dt><dd>" . (!empty($noteWebAddress) ? "<a href=\"" . h($noteWebAddress) . "\" target=\"_blank\" rel=\"noopener noreferrer\">" . h($noteWebAddress) . "</a>" : "<span class='text-muted'>" . ikamy_te('None') . "</span>") . "</dd>";
+                        $output .= "<dt>" . ikamy_te('Comment') . "</dt><dd>" . (!empty($noteComment) ? nl2br(h($noteComment)) : "<span class='text-muted'>" . ikamy_te('None') . "</span>") . "</dd>";
                         $output .= "</dl>";
                         $output .= "</div>";
                         $output .= "</li>";
@@ -496,16 +496,16 @@ class Note extends DatabaseObject
                         $output .= "<span class='{$class2} small-note-summary'>";
                         $output .= $note->notes . " <span class='small-note-due'>" . h((string)$note->due_on) . "</span>";
                         $output .= "</span>";
-                        $output .= "<button type='button' class='small-note-details-toggle' aria-expanded='false' aria-controls='small-note-details-{$noteId}' title='Show note details'><i class='fa fa-plus' aria-hidden='true'></i><span class='sr-only'>Show note details</span></button>";
+                        $output .= "<button type='button' class='small-note-details-toggle' aria-expanded='false' aria-controls='small-note-details-{$noteId}' title='" . ikamy_te('Show note details') . "'><i class='fa fa-plus' aria-hidden='true'></i><span class='sr-only'>" . ikamy_te('Show note details') . "</span></button>";
                         $output .= $deleteLink;
                         $output .= "</div>";
                         $output .= "<div class='small-note-details' id='small-note-details-{$noteId}' hidden>";
                         $output .= "<dl>";
-                        $output .= "<dt>Due date</dt><dd>" . h((string)$note->due_on) . "</dd>";
-                        $output .= "<dt>Rank</dt><dd>" . h($noteRank) . "</dd>";
-                        $output .= "<dt>Done</dt><dd>" . h($noteDoneLabel) . "</dd>";
-                        $output .= "<dt>Website</dt><dd>" . (!empty($noteWebAddress) ? "<a href=\"" . h($noteWebAddress) . "\" target=\"_blank\" rel=\"noopener noreferrer\">" . h($noteWebAddress) . "</a>" : "<span class='text-muted'>None</span>") . "</dd>";
-                        $output .= "<dt>Comment</dt><dd>" . (!empty($noteComment) ? nl2br(h($noteComment)) : "<span class='text-muted'>None</span>") . "</dd>";
+                        $output .= "<dt>" . ikamy_te('Due date') . "</dt><dd>" . h((string)$note->due_on) . "</dd>";
+                        $output .= "<dt>" . ikamy_te('Rank') . "</dt><dd>" . h($noteRank) . "</dd>";
+                        $output .= "<dt>" . ikamy_te('Done') . "</dt><dd>" . h($noteDoneLabel) . "</dd>";
+                        $output .= "<dt>" . ikamy_te('Website') . "</dt><dd>" . (!empty($noteWebAddress) ? "<a href=\"" . h($noteWebAddress) . "\" target=\"_blank\" rel=\"noopener noreferrer\">" . h($noteWebAddress) . "</a>" : "<span class='text-muted'>" . ikamy_te('None') . "</span>") . "</dd>";
+                        $output .= "<dt>" . ikamy_te('Comment') . "</dt><dd>" . (!empty($noteComment) ? nl2br(h($noteComment)) : "<span class='text-muted'>" . ikamy_te('None') . "</span>") . "</dd>";
                         $output .= "</dl>";
                         $output .= "</div>";
                         $output .= "</li>";
@@ -705,9 +705,9 @@ class Note extends DatabaseObject
         $btn_color_open = "btn-$color_btn_inactif btn-lg";
         $btn_color_done = "btn-$color_btn_inactif btn-lg";
 
-        $btn_text_a = "Show All";
-        $btn_text_o = "Show Open";
-        $btn_text_d = "Show Done";
+        $btn_text_a = ikamy_t('Show All');
+        $btn_text_o = ikamy_t('Show Open');
+        $btn_text_d = ikamy_t('Show Done');
 
         $btn_disabled_a = "";
         $btn_disabled_o = "";

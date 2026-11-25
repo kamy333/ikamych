@@ -2,7 +2,7 @@
 
 
 <!DOCTYPE html>
-<html>
+<html lang="<?php echo ikamy_ui_language(); ?>">
 
 <?php $body_onload = ""; ?>
 
@@ -80,6 +80,7 @@
     <!--    --><?php //} unset($pages) ?>
 
 
+    <link rel="stylesheet" href="/public/css/ui-language.css">
 </head>
 
 <body class="top-navigation" <?php echo $body_onload; ?> >

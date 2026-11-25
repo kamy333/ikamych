@@ -270,19 +270,19 @@ class LinksPinnedColumn extends DatabaseObject
         $is_pinned = $selected !== '' && static::is_pinned($source_field, $selected);
         $output = "<div class='links-pin-panel'>";
         if ($selected === '') {
-            $output .= "<span class='links-pin-panel__note'>Choose a category, then pin it as a column.</span>";
+            $output .= "<span class='links-pin-panel__note'>" . ikamy_te('Choose a category, then pin it as a column.') . "</span>";
         } else {
             $output .= "<span class='links-pin-panel__label'>Selected: <strong>" . h($selected) . "</strong></span>";
 
             if ($is_pinned) {
-                $output .= "<span class='links-pin-panel__status'><i class='fa fa-thumb-tack' aria-hidden='true'></i> Pinned</span>";
+                $output .= "<span class='links-pin-panel__status'><i class='fa fa-thumb-tack' aria-hidden='true'></i> " . ikamy_te('Pinned') . "</span>";
             } else {
                 $output .= "<form method='post' action='" . h(current_request_uri()) . "'>";
                 $output .= static::links_pin_csrf_token_tag();
                 $output .= "<input type='hidden' name='links_pin_action' value='pin'>";
                 $output .= "<input type='hidden' name='source_field' value='" . h($source_field) . "'>";
                 $output .= "<input type='hidden' name='source_value' value='" . h($selected) . "'>";
-                $output .= "<button type='submit' class='links-pin-panel__button'><i class='fa fa-thumb-tack' aria-hidden='true'></i> Pin column</button>";
+                $output .= "<button type='submit' class='links-pin-panel__button'><i class='fa fa-thumb-tack' aria-hidden='true'></i> " . ikamy_te('Pin column') . "</button>";
                 $output .= "</form>";
             }
         }
@@ -617,24 +617,24 @@ class LinksPinnedColumn extends DatabaseObject
             <div class="modal-dialog modal-lg" role="document">
                 <div class="modal-content">
                     <div class="modal-header">
-                        <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
-                        <h5 class="modal-title" id="links-pin-modal-title">Manage pinned categories</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo ikamy_te('Close'); ?>"><span aria-hidden="true">&times;</span></button>
+                        <h5 class="modal-title" id="links-pin-modal-title"><?php echo ikamy_te('Manage pinned categories'); ?></h5>
                     </div>
                     <div class="modal-body">
-                        <p class="links-pin-modal__intro">Switch categories on or off instantly. Edit an order number, then save the order.</p>
+                        <p class="links-pin-modal__intro"><?php echo ikamy_te('Switch categories on or off instantly. Edit an order number, then save the order.'); ?></p>
 
                         <details class="links-pin-modal__new"<?php echo $error !== '' ? ' open' : ''; ?>>
-                            <summary><i class="fa fa-plus" aria-hidden="true"></i> Add a category</summary>
+                            <summary><i class="fa fa-plus" aria-hidden="true"></i> <?php echo ikamy_te('Add a category'); ?></summary>
                             <form method="post" action="<?php echo h($return_uri); ?>" data-links-pin-create novalidate>
                                 <?php echo static::links_pin_csrf_token_tag(); ?>
                                 <input type="hidden" name="links_pin_action" value="create_category">
-                                <label for="links-pin-category-name">Category name</label>
+                                <label for="links-pin-category-name"><?php echo ikamy_te('Category name'); ?></label>
                                 <div class="links-pin-modal__new-row">
                                     <input id="links-pin-category-name" name="category_name" type="text" maxlength="20" value="<?php echo h($old_name); ?>" required aria-describedby="links-pin-name-error">
-                                    <button class="links-pin-modal__primary" type="submit"><i class="fa fa-plus" aria-hidden="true"></i> Add category</button>
+                                    <button class="links-pin-modal__primary" type="submit"><i class="fa fa-plus" aria-hidden="true"></i> <?php echo ikamy_te('Add category'); ?></button>
                                 </div>
                                 <p class="links-pin-modal__error" id="links-pin-name-error" role="alert"<?php echo $error === '' ? ' hidden' : ''; ?>><?php echo h($error); ?></p>
-                                <label class="links-pin-modal__icon-label" for="links-pin-new-icon">Icon</label>
+                                <label class="links-pin-modal__icon-label" for="links-pin-new-icon"><?php echo ikamy_te('Icon'); ?></label>
                                 <div class="links-pin-modal__icon-select">
                                     <i class="fa fa-folder-o" id="links-pin-new-icon-preview" aria-hidden="true"></i>
                                     <select id="links-pin-new-icon" name="category_icon">
@@ -643,23 +643,23 @@ class LinksPinnedColumn extends DatabaseObject
                                         <?php } ?>
                                     </select>
                                 </div>
-                                <label class="links-pin-modal__pin-new"><input type="checkbox" name="pin_new_category" value="1" checked> Pin this category now</label>
+                                <label class="links-pin-modal__pin-new"><input type="checkbox" name="pin_new_category" value="1" checked> <?php echo ikamy_te('Pin this category now'); ?></label>
                             </form>
                         </details>
 
                         <section class="links-pin-modal__editor" id="links-pin-editor" hidden aria-labelledby="links-pin-editor-title">
-                            <h6 id="links-pin-editor-title">Edit category</h6>
+                            <h6 id="links-pin-editor-title"><?php echo ikamy_te('Edit category'); ?></h6>
                             <form method="post" action="<?php echo h($return_uri); ?>" data-pin-edit-form novalidate>
                                 <?php echo static::links_pin_csrf_token_tag(); ?>
                                 <input type="hidden" name="links_pin_action" value="update_category">
                                 <input type="hidden" name="category_id" value="">
                                 <div class="links-pin-modal__edit-grid">
-                                    <label>Category name <input name="category_name" type="text" maxlength="20" required></label>
-                                    <label>Category order <input name="category_rank" type="number" min="0" required></label>
+                                    <label><?php echo ikamy_te('Category name'); ?> <input name="category_name" type="text" maxlength="20" required></label>
+                                    <label><?php echo ikamy_te('Category order'); ?> <input name="category_rank" type="number" min="0" required></label>
                                 </div>
-                                <p class="links-pin-modal__field-note">The category name also changes on its existing links.</p>
+                                <p class="links-pin-modal__field-note"><?php echo ikamy_te('The category name also changes on its existing links.'); ?></p>
                                 <fieldset class="links-pin-modal__icons">
-                                    <legend>Icon</legend>
+                                    <legend><?php echo ikamy_te('Icon'); ?></legend>
                                     <?php foreach ($icon_options as $icon_class => $icon_label) { ?>
                                         <label title="<?php echo h($icon_label); ?>">
                                             <input type="radio" name="category_icon" value="<?php echo h($icon_class); ?>">
@@ -669,22 +669,22 @@ class LinksPinnedColumn extends DatabaseObject
                                 </fieldset>
                                 <p class="links-pin-modal__error" data-pin-edit-error role="alert" hidden></p>
                                 <div class="links-pin-modal__actions">
-                                    <button type="button" class="links-modal-btn links-modal-btn--close" data-pin-back>Back</button>
-                                    <button type="submit" class="links-modal-btn links-modal-btn--edit"><i class="fa fa-save" aria-hidden="true"></i> Save category</button>
+                                    <button type="button" class="links-modal-btn links-modal-btn--close" data-pin-back><?php echo ikamy_te('Back'); ?></button>
+                                    <button type="submit" class="links-modal-btn links-modal-btn--edit"><i class="fa fa-save" aria-hidden="true"></i> <?php echo ikamy_te('Save category'); ?></button>
                                 </div>
                             </form>
                         </section>
 
                         <section class="links-pin-modal__delete" id="links-pin-delete" hidden aria-labelledby="links-pin-delete-title">
-                            <h6 id="links-pin-delete-title">Delete category</h6>
+                            <h6 id="links-pin-delete-title"><?php echo ikamy_te('Delete category'); ?></h6>
                             <form method="post" action="<?php echo h($return_uri); ?>" data-pin-delete-form>
                                 <?php echo static::links_pin_csrf_token_tag(); ?>
                                 <input type="hidden" name="links_pin_action" value="delete_category">
                                 <input type="hidden" name="category_id" value="">
                                 <p class="links-pin-modal__delete-message"></p>
-                                <label class="links-pin-modal__replacement" hidden>Move its links to
+                                <label class="links-pin-modal__replacement" hidden><?php echo ikamy_te('Move its links to'); ?>
                                     <select name="replacement_category_id">
-                                        <option value="">Choose a category</option>
+                                        <option value=""><?php echo ikamy_te('Choose a category'); ?></option>
                                         <?php foreach ($categories as $candidate) { ?>
                                             <option value="<?php echo h((string)$candidate->id); ?>"><?php echo h($candidate->category); ?></option>
                                         <?php } ?>
@@ -692,8 +692,8 @@ class LinksPinnedColumn extends DatabaseObject
                                 </label>
                                 <p class="links-pin-modal__error" data-pin-delete-error role="alert" hidden></p>
                                 <div class="links-pin-modal__actions">
-                                    <button type="button" class="links-modal-btn links-modal-btn--close" data-pin-back>Back</button>
-                                    <button type="submit" class="links-pin-modal__danger"><i class="fa fa-trash" aria-hidden="true"></i> Delete category</button>
+                                    <button type="button" class="links-modal-btn links-modal-btn--close" data-pin-back><?php echo ikamy_te('Back'); ?></button>
+                                    <button type="submit" class="links-pin-modal__danger"><i class="fa fa-trash" aria-hidden="true"></i> <?php echo ikamy_te('Delete category'); ?></button>
                                 </div>
                             </form>
                         </section>
@@ -702,8 +702,8 @@ class LinksPinnedColumn extends DatabaseObject
                             <?php echo static::links_pin_csrf_token_tag(); ?>
                             <input type="hidden" name="links_pin_action" value="save_pins">
                             <div class="links-pin-modal__list-header">
-                                <h6>Existing categories</h6>
-                                <input id="links-pin-search" type="search" placeholder="Find a category" aria-label="Find a category">
+                                <h6><?php echo ikamy_te('Existing categories'); ?></h6>
+                                <input id="links-pin-search" type="search" placeholder="<?php echo ikamy_te('Find a category'); ?>" aria-label="<?php echo ikamy_te('Find a category'); ?>">
                             </div>
                             <div class="links-pin-modal__list">
                                 <?php foreach ($categories as $index => $category) {
@@ -732,8 +732,8 @@ class LinksPinnedColumn extends DatabaseObject
                             <p class="links-pin-modal__error" id="links-pin-action-error" role="alert" hidden></p>
                             <p class="links-pin-modal__count" aria-live="polite"></p>
                             <div class="links-pin-modal__actions">
-                                <button type="button" class="links-modal-btn links-modal-btn--close" data-dismiss="modal">Cancel</button>
-                                <button type="submit" class="links-modal-btn links-modal-btn--edit"><i class="fa fa-save" aria-hidden="true"></i> Save order</button>
+                                <button type="button" class="links-modal-btn links-modal-btn--close" data-dismiss="modal"><?php echo ikamy_te('Cancel'); ?></button>
+                                <button type="submit" class="links-modal-btn links-modal-btn--edit"><i class="fa fa-save" aria-hidden="true"></i> <?php echo ikamy_te('Save order'); ?></button>
                             </div>
                         </form>
                     </div>

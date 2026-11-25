@@ -204,6 +204,50 @@ class SavedLink
         return $counts;
     }
 
+    public static function forLibrary(int $user_id, array $terms, string $theme, string $sort, bool $themes_available): array
+    {
+        global $database;
+
+        $where = ['link.user_id = ?'];
+        $params = [$user_id];
+        $theme_query = 'SELECT 1 FROM saved_link_theme_memberships membership
+            JOIN saved_link_themes theme ON theme.id = membership.theme_id
+            WHERE membership.saved_link_id = link.id AND theme.user_id = link.user_id';
+
+        if ($themes_available && $theme === 'none') {
+            $where[] = "NOT EXISTS ($theme_query)";
+        } elseif ($themes_available && $theme !== '') {
+            $where[] = "EXISTS ($theme_query AND theme.id = ?)";
+            $params[] = (int)$theme;
+        }
+
+        foreach ($terms as $term) {
+            $like = '%' . strtr($term, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+            $condition = "link.title LIKE ? ESCAPE '!' OR link.url LIKE ? ESCAPE '!' OR link.note LIKE ? ESCAPE '!'";
+            array_push($params, $like, $like, $like);
+            if ($themes_available) {
+                $condition .= " OR EXISTS ($theme_query AND theme.name LIKE ? ESCAPE '!')";
+                $params[] = $like;
+            }
+            $where[] = "($condition)";
+        }
+
+        $order = match ($sort) {
+            'oldest' => 'link.saved_at ASC, link.id ASC',
+            'title' => 'link.title ASC, link.id ASC',
+            default => 'link.saved_at DESC, link.id DESC',
+        };
+        $sql = 'SELECT link.* FROM ' . self::TABLE_NAME . ' link WHERE ' . implode(' AND ', $where) . ' ORDER BY ' . $order;
+        $result = $database->query_prepared($sql, $params);
+        $links = [];
+        while ($row = $database->fetch_array($result)) {
+            $links[] = $row;
+        }
+        $database->free_result($result);
+
+        return $links;
+    }
+
     public static function updateForUser(int $user_id, int $id, array $data): bool
     {
         global $database;

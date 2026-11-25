@@ -294,7 +294,7 @@
         <section class="about-blue-hero">
             <div class="about-blue-hero__content">
                 <p class="about-blue-kicker">Ikamy, Blue Remini</p>
-                <h1>A personal digital workspace shaped by memory, care, and AI.</h1>
+                <h1><?php echo ikamy_te('A personal digital workspace shaped by memory, care, and AI.'); ?></h1>
                 <p class="about-blue-hero__copy">
                     This site is more than a homepage. It is a living workspace for family, notes, links,
                     planning, expenses, memories, and small tools that make daily life easier. AI now helps
@@ -302,7 +302,7 @@
                 </p>
                 <div class="about-blue-actions">
                     <a class="about-blue-btn about-blue-btn--primary" href="/public/about_us_2.php">
-                        <i class="fa fa-bolt" aria-hidden="true"></i> See the AI workspace
+                        <i class="fa fa-bolt" aria-hidden="true"></i> <?php echo ikamy_te('See the AI workspace'); ?>
                     </a>
                     <a class="about-blue-btn about-blue-btn--ghost" href="/public/contact.php">
                         <i class="fa fa-envelope" aria-hidden="true"></i> Contact
@@ -314,38 +314,38 @@
             </figure>
         </section>
 
-        <section class="about-blue-grid" aria-label="What this site is about">
+        <section class="about-blue-grid" aria-label="<?php echo ikamy_te('What this site is about'); ?>">
             <article class="about-blue-card">
                 <span class="about-blue-card__icon"><i class="fa fa-heart" aria-hidden="true"></i></span>
-                <h2>Memory</h2>
-                <p>Family pages, photographs, tributes, and personal history stay close instead of disappearing into scattered folders.</p>
+                <h2><?php echo ikamy_te('Memory'); ?></h2>
+                <p><?php echo ikamy_te('Family pages, photographs, tributes, and personal history stay close instead of disappearing into scattered folders.'); ?></p>
             </article>
             <article class="about-blue-card">
                 <span class="about-blue-card__icon"><i class="fa fa-cogs" aria-hidden="true"></i></span>
-                <h2>Useful Tools</h2>
-                <p>Calendar, notes, expenses, links, and admin shortcuts are built as practical tools for repeated everyday use.</p>
+                <h2><?php echo ikamy_te('Useful Tools'); ?></h2>
+                <p><?php echo ikamy_te('Calendar, notes, expenses, links, and admin shortcuts are built as practical tools for repeated everyday use.'); ?></p>
             </article>
             <article class="about-blue-card">
                 <span class="about-blue-card__icon"><i class="fa fa-magic" aria-hidden="true"></i></span>
-                <h2>AI Assistance</h2>
-                <p>AI supports the craft: clearer interfaces, better text, faster iteration, and small improvements that compound over time.</p>
+                <h2><?php echo ikamy_te('AI Assistance'); ?></h2>
+                <p><?php echo ikamy_te('AI supports the craft: clearer interfaces, better text, faster iteration, and small improvements that compound over time.'); ?></p>
             </article>
         </section>
 
         <section class="about-blue-band">
             <img src="/public/img/kamy_blue_office_1.png" alt="Kamran Nafisspour in a Blue Remini office">
             <div>
-                <p class="about-blue-kicker">About Kamran</p>
-                <h2>Builder, learner, and organizer of a personal web system.</h2>
+                <p class="about-blue-kicker"><?php echo ikamy_te('About Kamran'); ?></p>
+                <h2><?php echo ikamy_te('Builder, learner, and organizer of a personal web system.'); ?></h2>
                 <p>
                     Kamran Nafisspour, known as Kamy, brings together accounting discipline, technology curiosity,
                     and a strong habit of organizing life into systems. The site reflects that mix: human stories,
                     practical records, and software that keeps improving.
                 </p>
                 <ul class="about-blue-list">
-                    <li><i class="fa fa-check" aria-hidden="true"></i><span>Designed for real daily workflows, not for decoration only.</span></li>
-                    <li><i class="fa fa-check" aria-hidden="true"></i><span>Built around a visual identity: Blue Remini, calm but precise.</span></li>
-                    <li><i class="fa fa-check" aria-hidden="true"></i><span>Updated with AI as a collaborator for writing, layout, and usability.</span></li>
+                    <li><i class="fa fa-check" aria-hidden="true"></i><span><?php echo ikamy_te('Designed for real daily workflows, not for decoration only.'); ?></span></li>
+                    <li><i class="fa fa-check" aria-hidden="true"></i><span><?php echo ikamy_te('Built around a visual identity: Blue Remini, calm but precise.'); ?></span></li>
+                    <li><i class="fa fa-check" aria-hidden="true"></i><span><?php echo ikamy_te('Updated with AI as a collaborator for writing, layout, and usability.'); ?></span></li>
                 </ul>
             </div>
         </section>

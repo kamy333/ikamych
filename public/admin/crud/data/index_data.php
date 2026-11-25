@@ -22,8 +22,8 @@ if (User::is_caroline_only() || User::is_employee() || User::is_secretary() || U
 
 <table style="width:70%">
     <tr>
-        <th>Manage</th>
-        <th>New</th>
+        <th><?php echo ikamy_te('Manage'); ?></th>
+        <th><?php echo ikamy_te('New'); ?></th>
     </tr>
 
     <?php

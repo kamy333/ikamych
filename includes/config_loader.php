@@ -67,7 +67,7 @@ foreach ($ikamy_env_keys as $ikamy_env_key) {
 
 if ($ikamy_use_env_config) {
     $server_name = $_SERVER['SERVER_NAME'] ?? 'localhost';
-    $server_local_names = ['localhost', '127.0.0.1', '::1', 'ikamy.local'];
+    $server_local_names = ['localhost', '127.0.0.1', '::1', 'ikamy.local', 'ikamy.localhost'];
     $server_phpstorm = 'PhpStorm';
     $is_local = in_array($server_name, $server_local_names, true) || $server_name === $server_phpstorm;
 

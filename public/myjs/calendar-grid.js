@@ -1,4 +1,5 @@
 (() => {
+    const text = (english, french) => document.documentElement.lang === 'en' ? english : french;
     const element = document.getElementById('ikamy-calendar-grid');
     const status = document.getElementById('ikamy-calendar-grid-status');
 
@@ -13,7 +14,7 @@
     }
 
     if (!window.FullCalendar?.Luxon3 || !window.ikamyCalendarForm) {
-        announce('La vue calendrier est indisponible. Actualise la page ou reviens à l’agenda.', true);
+        announce(text("The calendar view is unavailable. Refresh the page or return to the agenda.", 'La vue calendrier est indisponible. Actualise la page ou reviens à l’agenda.'), true);
         return;
     }
 
@@ -33,7 +34,7 @@
     const calendar = new FullCalendar.Calendar(element, {
         plugins: [FullCalendar.Luxon3.default],
         timeZone: 'Europe/Zurich',
-        locale: french,
+        locale: document.documentElement.lang === 'en' ? 'en' : french,
         initialView: element.dataset.initialView,
         initialDate: element.dataset.initialDate || undefined,
         headerToolbar: { start: 'prev,next today', center: 'title', end: 'dayGridMonth,timeGridWeek' },
@@ -58,7 +59,7 @@
             if (status.classList.contains('ikamy-calendar-board__status--error')) announce();
         },
         eventSourceFailure(error) {
-            announce(error.message || 'Impossible de charger les rendez-vous.', true);
+            announce(error.message || text('Unable to load the appointments.', 'Impossible de charger les rendez-vous.'), true);
         },
         dateClick(info) {
             window.ikamyCalendarForm.open(null, { date: info.dateStr.slice(0, 10), time: info.allDay ? '' : info.dateStr.slice(11, 16) });
@@ -69,7 +70,7 @@
         eventDidMount(info) {
             info.el.setAttribute('tabindex', '0');
             info.el.setAttribute('role', 'button');
-            info.el.setAttribute('aria-label', `${info.event.extendedProps.person === 'Mum' ? 'Maman' : 'Kamy'} · ${info.event.title}`);
+            info.el.setAttribute('aria-label', `${info.event.extendedProps.person === 'Mum' ? text("Mum", 'Maman') : 'Kamy'} · ${info.event.title}`);
             info.el.addEventListener('keydown', event => {
                 if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();

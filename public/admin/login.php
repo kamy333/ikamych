@@ -34,8 +34,11 @@ if (request_is_post() && request_is_same_domain()) {
 
             $throttle_delay = $failed_login->throttle_failed_logins($username);
             if ($throttle_delay > 0) {
-                $message = "Too many attempted login. ";
-                $message .= "You must wait {$throttle_delay} minutes before you can attempt another login or ask to reset your password.";
+                $message = ikamy_t('Too many attempted login.') . ' ';
+                $message .= sprintf(ikamy_tr(
+                    'Wait %s minutes before signing in again or requesting a password reset.',
+                    'Attends %s minutes avant de te reconnecter ou de demander une réinitialisation du mot de passe.'
+                ), $throttle_delay);
 
 
             } else {
@@ -52,7 +55,10 @@ if (request_is_post() && request_is_same_domain()) {
                         redirect_to(login_redirect_url("index.php"));
                     } else {
                         log_action('Login failed', "{$username} logged in failed because is blocked. (Public)");
-                        $message = "Dear {$found_user->nom}, You are blocked until your registration is reviewed. Thank you for your understanding. ";
+                        $message = sprintf(ikamy_tr(
+                            'Hello %s, your access is pending until your registration has been reviewed.',
+                            'Bonjour %s, ton accès sera activé après examen de ton inscription.'
+                        ), $found_user->nom);
                         $found_user->blocked_email('Blocked User tried to login. (Public)');
 
                     }
@@ -281,13 +287,13 @@ if (request_is_post() && request_is_same_domain()) {
 
 <main class="login-world">
     <div class="login-world__shell">
-        <section class="login-panel" aria-label="Admin login">
-            <div class="login-panel__kicker">Admin access</div>
+        <section class="login-panel" aria-label="<?php echo ikamy_te('Admin login'); ?>">
+            <div class="login-panel__kicker"><?php echo ikamy_te('Admin access'); ?></div>
             <h2 class="login-panel__title">
                 <img src="<?php echo h(IKAMY_LOGO_LOGIN_URL); ?>" alt="ikamy.ch">
                 <span>Admin</span>
             </h2>
-            <p class="login-panel__subtitle">A quiet place to continue from where you left off.</p>
+            <p class="login-panel__subtitle"><?php echo ikamy_te('A quiet place to continue from where you left off.'); ?></p>
 
             <?php echo output_message($message); ?>
 
@@ -297,29 +303,29 @@ if (request_is_post() && request_is_same_domain()) {
                     <input type="hidden" name="return_to" value="<?php echo h($return_to); ?>">
                 <?php } ?>
 
-                <label for="username" class="sr-only">Username</label>
+                <label for="username" class="sr-only"><?php echo ikamy_te('Username'); ?></label>
                 <div class="input-group">
                     <span class="input-group-addon"><span class="glyphicon glyphicon-user" aria-hidden="true"></span></span>
-                    <input type="text" name="username" id="username" class="form-control" placeholder="Username" required autofocus value="<?php echo htmlentities($username, ENT_COMPAT, 'utf-8'); ?>">
+                    <input type="text" name="username" id="username" class="form-control" placeholder="<?php echo ikamy_te('Username'); ?>" required autofocus value="<?php echo htmlentities($username, ENT_COMPAT, 'utf-8'); ?>">
                 </div>
 
-                <label for="password" class="sr-only">Password</label>
+                <label for="password" class="sr-only"><?php echo ikamy_te('Password'); ?></label>
                 <div class="input-group">
                     <span class="input-group-addon"><span class="glyphicon glyphicon-lock" aria-hidden="true"></span></span>
-                    <input type="password" name="password" id="password" class="form-control" placeholder="Password" required>
+                    <input type="password" name="password" id="password" class="form-control" placeholder="<?php echo ikamy_te('Password'); ?>" required>
                 </div>
 
                 <div class="login-panel__meta">
-                    <span>Private session</span>
-                    <a href="login_forgot_password_user.php">Forgot login?</a>
+                    <span><?php echo ikamy_te('Private session'); ?></span>
+                    <a href="login_forgot_password_user.php"><?php echo ikamy_te('Forgot login?'); ?></a>
                 </div>
 
                 <button class="btn btn-lg btn-block login-panel__button" id="submit" type="submit" name="submit" value="submit">
-                    Sign in
+                    <?php echo ikamy_te('Sign in'); ?>
                 </button>
             </form>
 
-            <a class="login-panel__public" href="<?php echo h(SITE_URL); ?>/public/index.php">Back to public site</a>
+            <a class="login-panel__public" href="<?php echo h(SITE_URL); ?>/public/index.php"><?php echo ikamy_te('Back to public site'); ?></a>
         </section>
     </div>
 </main>

@@ -56,7 +56,7 @@
 
 
                                         <?php if(!empty($user->phone)){ ?>
-                                        <abbr title="Phone">P:</abbr> <?php echo $user->phone; ?>
+                                        <abbr title="<?php echo ikamy_te('Phone'); ?>">P:</abbr> <?php echo $user->phone; ?>
                                         <?php } ?>
 
                                         <?php if(!empty($user->mobile)){ ?>
@@ -83,7 +83,7 @@
                 <div class="text-center m-t-lg">
 
 
-                    <h1>Welcome to <?php  echo LOGO;?> </h1>
+                    <h1><?php echo ikamy_te('Welcome to'); ?> <?php  echo LOGO;?> </h1>
 
 
 

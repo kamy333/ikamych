@@ -385,18 +385,18 @@ if (!(User::is_caroline() || User::is_weslley())) {
     <div class="loan-shell">
         <header class="loan-header">
             <div>
-                <h1>Loans Mum Summary</h1>
-                <p>Loan, reimbursement, and cash reporting in CHF.</p>
+                <h1><?php echo ikamy_te('Loans Mum Summary'); ?></h1>
+                <p><?php echo ikamy_te('Loan, reimbursement, and cash reporting in CHF.'); ?></p>
             </div>
             <div class="loan-header-actions">
-                <a class="btn loan-header-excel" href="/Inspinia/loan_exp_2.php?report=Report4&id=0&filename=Pret-Rbt+Mum+All"><i class="fa fa-file-excel-o" aria-hidden="true"></i> Export all Excel</a>
-                <a class="btn btn-default" href="/public/loan_expense.php"><i class="fa fa-table" aria-hidden="true"></i> Loan list</a>
+                <a class="btn loan-header-excel" href="/Inspinia/loan_exp_2.php?report=Report4&id=0&filename=Pret-Rbt+Mum+All"><i class="fa fa-file-excel-o" aria-hidden="true"></i> <?php echo ikamy_te('Export all Excel'); ?></a>
+                <a class="btn btn-default" href="/public/loan_expense.php"><i class="fa fa-table" aria-hidden="true"></i> <?php echo ikamy_te('Loan list'); ?></a>
                 <div class="loan-header-more">
-                    <button class="btn btn-default loan-header-more__button" type="button" aria-controls="loan-header-more-menu" aria-expanded="false" aria-label="More loan actions">
+                    <button class="btn btn-default loan-header-more__button" type="button" aria-controls="loan-header-more-menu" aria-expanded="false" aria-label="<?php echo ikamy_te('More loan actions'); ?>">
                         <i class="fa fa-ellipsis-h" aria-hidden="true"></i>
                     </button>
                     <div class="loan-header-more__menu" id="loan-header-more-menu">
-                        <a href="/Inspinia/loan_exp.php"><i class="fa fa-list" aria-hidden="true"></i> Go to expense</a>
+                        <a href="/Inspinia/loan_exp.php"><i class="fa fa-list" aria-hidden="true"></i> <?php echo ikamy_te('Go to expense'); ?></a>
                     </div>
                 </div>
             </div>

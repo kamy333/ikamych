@@ -376,98 +376,96 @@
     <div class="about-ai-shell">
         <section class="about-ai-hero">
             <div class="about-ai-panel">
-                <p class="about-ai-kicker">AI workspace</p>
-                <h1>AI is the practical co-pilot for ikamy.</h1>
+                <p class="about-ai-kicker"><?php echo ikamy_te('AI workspace'); ?></p>
+                <h1><?php echo ikamy_te('AI is the practical co-pilot for ikamy.'); ?></h1>
                 <p>
-                    The goal is simple: make the site clearer, faster, and more useful. AI helps rewrite text,
-                    shape pages, improve forms, and turn small ideas into tools that can be used immediately.
+                    <?php echo ikamy_te('The goal is simple: make the site clearer, faster, and more useful. AI helps rewrite text, shape pages, improve forms, and turn small ideas into tools that can be used immediately.'); ?>
                 </p>
                 <div class="about-ai-actions">
                     <a class="about-ai-btn about-ai-btn--primary" href="/public/about_us.php">
-                        <i class="fa fa-arrow-left" aria-hidden="true"></i> About ikamy
+                        <i class="fa fa-arrow-left" aria-hidden="true"></i> <?php echo ikamy_te('About ikamy'); ?>
                     </a>
                     <a class="about-ai-btn about-ai-btn--secondary" href="/public/admin/index.php">
-                        <i class="fa fa-th-large" aria-hidden="true"></i> Admin home
+                        <i class="fa fa-th-large" aria-hidden="true"></i> <?php echo ikamy_te('Admin home'); ?>
                     </a>
                 </div>
             </div>
             <div class="about-ai-image" role="img" aria-label="Kamran portrait in a clean Blue Remini office">
                 <div class="about-ai-image__caption">
-                    <strong>Blue Remini direction</strong>
-                    <span>A calmer visual identity for personal tools, memories, and daily work.</span>
+                    <strong><?php echo ikamy_te('Blue Remini direction'); ?></strong>
+                    <span><?php echo ikamy_te('A calmer visual identity for personal tools, memories, and daily work.'); ?></span>
                 </div>
             </div>
         </section>
 
-        <section class="about-ai-flow" aria-label="How AI helps this site">
+        <section class="about-ai-flow" aria-label="<?php echo ikamy_te('How AI helps this site'); ?>">
             <article class="about-ai-step">
                 <span class="about-ai-step__number">01</span>
-                <h2>Design</h2>
-                <p>Pages are redesigned around clean hierarchy, readable spacing, and the Blue Remini identity.</p>
+                <h2><?php echo ikamy_te('Design'); ?></h2>
+                <p><?php echo ikamy_te('Pages are redesigned around clean hierarchy, readable spacing, and the Blue Remini identity.'); ?></p>
             </article>
             <article class="about-ai-step">
                 <span class="about-ai-step__number">02</span>
-                <h2>Writing</h2>
-                <p>Old text can be rewritten so it sounds warm, direct, and easier to understand.</p>
+                <h2><?php echo ikamy_te('Writing'); ?></h2>
+                <p><?php echo ikamy_te('Old text can be rewritten so it sounds warm, direct, and easier to understand.'); ?></p>
             </article>
             <article class="about-ai-step">
                 <span class="about-ai-step__number">03</span>
-                <h2>Tools</h2>
-                <p>Calendar, notes, expenses, links, and admin pages become quicker to reach and easier to use.</p>
+                <h2><?php echo ikamy_te('Tools'); ?></h2>
+                <p><?php echo ikamy_te('Calendar, notes, expenses, links, and admin pages become quicker to reach and easier to use.'); ?></p>
             </article>
             <article class="about-ai-step">
                 <span class="about-ai-step__number">04</span>
-                <h2>Care</h2>
-                <p>Personal memories and family material can be presented with respect, clarity, and structure.</p>
+                <h2><?php echo ikamy_te('Care'); ?></h2>
+                <p><?php echo ikamy_te('Personal memories and family material can be presented with respect, clarity, and structure.'); ?></p>
             </article>
         </section>
 
         <section class="about-ai-workbench">
             <article class="about-ai-note">
-                <p class="about-ai-kicker">What changes here</p>
-                <h2>Less old template, more useful personal system.</h2>
+                <p class="about-ai-kicker"><?php echo ikamy_te('What changes here'); ?></p>
+                <h2><?php echo ikamy_te('Less old template, more useful personal system.'); ?></h2>
                 <p>
                     These About pages now describe what the website has become: a personal platform that mixes
                     memory, administration, learning, and AI-assisted design. The older text about a transport
                     template has been replaced with a clearer story about the current ikamy project.
                 </p>
                 <p>
-                    The pages still keep the same PHP includes, navigation, footer, and public routing. Only the
-                    presentation and wording have been modernized.
+                    <?php echo ikamy_te('The pages still keep the same PHP includes, navigation, footer, and public routing. Only the presentation and wording have been modernized.'); ?>
                 </p>
             </article>
 
-            <aside class="about-ai-links" aria-label="Useful areas">
+            <aside class="about-ai-links" aria-label="<?php echo ikamy_te('Useful areas'); ?>">
                 <div class="about-ai-links__head">
-                    <p class="about-ai-kicker">Quick paths</p>
-                    <h2>Explore the workspace</h2>
+                    <p class="about-ai-kicker"><?php echo ikamy_te('Quick paths'); ?></p>
+                    <h2><?php echo ikamy_te('Explore the workspace'); ?></h2>
                 </div>
                 <ul class="about-ai-link-list">
                     <li>
                         <a href="/public/index.php">
                             <i class="fa fa-home" aria-hidden="true"></i>
-                            <span><strong>Home</strong><span>Main public entry point.</span></span>
+                            <span><strong><?php echo ikamy_te('Home'); ?></strong><span><?php echo ikamy_te('Main public entry point.'); ?></span></span>
                             <i class="fa fa-angle-right" aria-hidden="true"></i>
                         </a>
                     </li>
                     <li>
                         <a href="/public/myLinks.php?category=Others">
                             <i class="fa fa-link" aria-hidden="true"></i>
-                            <span><strong>Links</strong><span>Saved references and learning material.</span></span>
+                            <span><strong><?php echo ikamy_te('Links'); ?></strong><span><?php echo ikamy_te('Saved references and learning material.'); ?></span></span>
                             <i class="fa fa-angle-right" aria-hidden="true"></i>
                         </a>
                     </li>
                     <li>
                         <a href="/public/loan_expense.php">
                             <i class="fa fa-usd" aria-hidden="true"></i>
-                            <span><strong>Expenses</strong><span>Personal finance and loan tracking.</span></span>
+                            <span><strong><?php echo ikamy_te('Expenses'); ?></strong><span><?php echo ikamy_te('Personal finance and loan tracking.'); ?></span></span>
                             <i class="fa fa-angle-right" aria-hidden="true"></i>
                         </a>
                     </li>
                     <li>
                         <a href="/public/contact.php">
                             <i class="fa fa-envelope" aria-hidden="true"></i>
-                            <span><strong>Contact</strong><span>Reach the site owner.</span></span>
+                            <span><strong>Contact</strong><span><?php echo ikamy_te('Reach the site owner.'); ?></span></span>
                             <i class="fa fa-angle-right" aria-hidden="true"></i>
                         </a>
                     </li>

@@ -33,7 +33,7 @@
 <a href="index.php">&laquo; Back</a><br />
 <br />
 
-<h2>Log File</h2>
+<h2><?php echo ikamy_te('Log File'); ?></h2>
 
 <form action="logfile.php" method="POST">
     <?php echo csrf_token_tag(); ?>

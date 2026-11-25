@@ -234,14 +234,14 @@ class Session
                 $output = "<div class=\"alert alert-success  fade in\"  role='alert' >";
                 $output .= "<a href='#' class='close' data-dismiss='alert'>&times;</a>";
                 $output .= "<span class=\"glyphicon glyphicon-ok\" aria-hidden='true'></span>";
-                $output .= "<span class=\"sr-only\">Success:</span>";
+                $output .= "<span class=\"sr-only\">" . ikamy_tr('Success', 'Succès') . "</span>";
             } else {
                 $output = "<div class=\"alert alert-danger fade in\" role='alert' >";
                 $output .= "<a href='#' class='close' data-dismiss='alert'>&times;</a>";
                 $output .= "<span class=\"glyphicon glyphicon-exclamation-sign\" aria-hidden='true'></span>";
-                $output .= "<span class=\"sr-only\">Error:</span>";
+                $output .= "<span class=\"sr-only\">" . ikamy_tr('Error', 'Erreur') . "</span>";
             }
-            $output .= " &nbsp;" . htmlentities($_SESSION["message"], ENT_COMPAT, 'utf-8');
+            $output .= " &nbsp;" . ikamy_te((string)$_SESSION["message"]);
             $output .= "</div>";
             // clear message after use
             $this->message = $output;

@@ -35,11 +35,11 @@
 <?php if (isset($message)) {echo $message;} ?>
 
 
-<h3 class="text-center">Profile</h3>
+<h3 class="text-center"><?php echo ikamy_te('Profile'); ?></h3>
 
 <div class="row" style="margin-bottom: 2em  ">
     <div class="col-md-4">
-<a class="btn btn-primary" role="button" href="<?php echo SITE_URL; ?>/Inspinia/profile.php">Go to profile page</a>
+<a class="btn btn-primary" role="button" href="<?php echo SITE_URL; ?>/Inspinia/profile.php"><?php echo ikamy_te('Go to profile page'); ?></a>
 </div>
 </div>
 

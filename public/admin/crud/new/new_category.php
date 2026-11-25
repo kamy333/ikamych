@@ -131,10 +131,10 @@ if (request_is_post() && request_is_same_domain()) {
 
 
 <div class="col-md-7 col-md-offset-2 col-lg-7 col-lg-offset-2">
-    <a href="index.php">Index</a><span>&nbsp;&nbsp; |&nbsp;&nbsp; </span>
-    <a href="<?php echo $class_name::$page_manage ?>">Manage <?php echo $class_name::$page_name ?></a><span>&nbsp;&nbsp; |&nbsp;&nbsp; </span>
-    <a href="<?php echo $class_name_1::$page_manage ?>">Manage <?php echo $class_name_1::$page_name ?></a><span>&nbsp;&nbsp; |&nbsp;&nbsp; </span>
-    <a href="<?php echo $class_name_2::$page_manage ?>">Manage <?php echo $class_name_2::$page_name ?></a><span>&nbsp;&nbsp; |&nbsp;&nbsp; </span>
+    <a href="index.php"><?php echo ikamy_te('Index'); ?></a><span>&nbsp;&nbsp; |&nbsp;&nbsp; </span>
+    <a href="<?php echo $class_name::$page_manage ?>"><?php echo ikamy_te('Manage'); ?> <?php echo $class_name::$page_name ?></a><span>&nbsp;&nbsp; |&nbsp;&nbsp; </span>
+    <a href="<?php echo $class_name_1::$page_manage ?>"><?php echo ikamy_te('Manage'); ?> <?php echo $class_name_1::$page_name ?></a><span>&nbsp;&nbsp; |&nbsp;&nbsp; </span>
+    <a href="<?php echo $class_name_2::$page_manage ?>"><?php echo ikamy_te('Manage'); ?> <?php echo $class_name_2::$page_name ?></a><span>&nbsp;&nbsp; |&nbsp;&nbsp; </span>
 
     <div class="background_light_blue">
 
@@ -184,7 +184,7 @@ if (request_is_post() && request_is_same_domain()) {
             </div>
 
             <div class="text-right ">
-                <a href="<?php echo $class_name::$page_manage; ?>" class="btn btn-info " role="button">Cancel</a>
+                <a href="<?php echo $class_name::$page_manage; ?>" class="btn btn-info " role="button"><?php echo ikamy_te('Cancel'); ?></a>
             </div>
 
 

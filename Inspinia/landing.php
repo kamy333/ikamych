@@ -30,7 +30,7 @@
             <div class="container">
                 <div class="navbar-header page-scroll">
                     <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar" aria-expanded="false" aria-controls="navbar">
-                        <span class="sr-only">Toggle navigation</span>
+                        <span class="sr-only"><?php echo ikamy_te('Toggle navigation'); ?></span>
                         <span class="icon-bar"></span>
                         <span class="icon-bar"></span>
                         <span class="icon-bar"></span>
@@ -39,7 +39,7 @@
                 </div>
                 <div id="navbar" class="navbar-collapse collapse">
                     <ul class="nav navbar-nav navbar-right">
-                        <li><a class="page-scroll" href="#page-top">Home</a></li>
+                        <li><a class="page-scroll" href="#page-top"><?php echo ikamy_te('Home'); ?></a></li>
                         <li><a class="page-scroll" href="#features">Features</a></li>
                         <li><a class="page-scroll" href="#team">Team</a></li>
                         <li><a class="page-scroll" href="#testimonials">Testimonials</a></li>
@@ -91,11 +91,11 @@
     </div>
     <a class="left carousel-control" href="#inSlider" role="button" data-slide="prev">
         <span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span>
-        <span class="sr-only">Previous</span>
+        <span class="sr-only"><?php echo ikamy_te('Previous'); ?></span>
     </a>
     <a class="right carousel-control" href="#inSlider" role="button" data-slide="next">
         <span class="glyphicon glyphicon-chevron-right" aria-hidden="true"></span>
-        <span class="sr-only">Next</span>
+        <span class="sr-only"><?php echo ikamy_te('Next'); ?></span>
     </a>
 </div>
 
@@ -305,7 +305,7 @@
                             <p>Conference on the sales results for the previous year. Monica please examine sales trends in marketing and products. Below please find the current status of the sale.
                             </p>
                             <a href="#" class="btn btn-xs btn-primary"> More info</a>
-                            <span class="vertical-date"> Today <br/> <small>Dec 24</small> </span>
+                            <span class="vertical-date"> <?php echo ikamy_te('Today'); ?> <br/> <small>Dec 24</small> </span>
                         </div>
                     </div>
 
@@ -318,7 +318,7 @@
                             <h2>Decision</h2>
                             <p>Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since.</p>
                             <a href="#" class="btn btn-xs btn-primary"> More info</a>
-                            <span class="vertical-date"> Tomorrow <br/> <small>Dec 26</small> </span>
+                            <span class="vertical-date"> <?php echo ikamy_te('Tomorrow'); ?> <br/> <small>Dec 26</small> </span>
                         </div>
                     </div>
 
@@ -331,7 +331,7 @@
                             <h2>Implementation</h2>
                             <p>Go to shop and find some products. Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's. </p>
                             <a href="#" class="btn btn-xs btn-primary"> More info</a>
-                            <span class="vertical-date"> Monday <br/> <small>Jan 02</small> </span>
+                            <span class="vertical-date"> <?php echo ikamy_te('Monday'); ?> <br/> <small>Jan 02</small> </span>
                         </div>
                     </div>
 
@@ -494,7 +494,7 @@
                         <span>$16</span> / month
                     </li>
                     <li>
-                        Dashboards
+                        <?php echo ikamy_te('Dashboards'); ?>
                     </li>
                     <li>
                         Projects view
@@ -503,7 +503,7 @@
                         Contacts
                     </li>
                     <li>
-                        Calendar
+                        <?php echo ikamy_te('Calendar'); ?>
                     </li>
                     <li>
                         AngularJs
@@ -526,7 +526,7 @@
                         <span>$22</span> / month
                     </li>
                     <li>
-                        Dashboards
+                        <?php echo ikamy_te('Dashboards'); ?>
                     </li>
                     <li>
                         Projects view
@@ -535,7 +535,7 @@
                         Contacts
                     </li>
                     <li>
-                        Calendar
+                        <?php echo ikamy_te('Calendar'); ?>
                     </li>
                     <li>
                         AngularJs
@@ -561,7 +561,7 @@
                         <span>$160</span> / month
                     </li>
                     <li>
-                        Dashboards
+                        <?php echo ikamy_te('Dashboards'); ?>
                     </li>
                     <li>
                         Projects view
@@ -570,7 +570,7 @@
                         Contacts
                     </li>
                     <li>
-                        Calendar
+                        <?php echo ikamy_te('Calendar'); ?>
                     </li>
                     <li>
                         AngularJs
@@ -605,7 +605,7 @@
                     <strong><span class="navy"><?php echo $logo; ?></span></strong><br/>
                     68 rue des Vollandes<br/>
                     1207 Genève<br/>
-                    <abbr title="Phone">P:</abbr> +41(079) 350-2132
+                    <abbr title="<?php echo ikamy_te('Phone'); ?>">P:</abbr> +41(079) 350-2132
                 </address>
             </div>
 <!--            <div class="col-lg-4">-->

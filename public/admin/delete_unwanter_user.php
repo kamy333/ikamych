@@ -65,7 +65,7 @@ if (request_is_post() && request_is_same_domain()) {
 
     <div class="col-md-4 col-md-offset-4  col-lg-4 col-lg-offset-4 "">
     <button>
-        <a href="manage_user.php">Manage User</a>
+        <a href="manage_user.php"><?php echo ikamy_te('Manage User'); ?></a>
     </button>
 </div>
 
