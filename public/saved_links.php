@@ -229,6 +229,11 @@ $api_endpoint = SITE_URL . '/public/api/v1/saved-links.php';
 <?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . 'nav.php'); ?>
 
 <style>
+    .saved-links-body {
+        --saved-links-row-button-size: 44px;
+        --saved-links-row-nav-gap: 10px;
+    }
+
     .saved-links-page {
         color: var(--ikamy-ink);
         min-height: calc(100vh - 56px);
@@ -613,7 +618,7 @@ $api_endpoint = SITE_URL . '/public/api/v1/saved-links.php';
     .saved-links-list--gallery {
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
         align-items: stretch;
-        padding-inline: 36px;
+        padding-inline: 44px;
     }
 
     .saved-links-row-nav {
@@ -630,11 +635,13 @@ $api_endpoint = SITE_URL . '/public/api/v1/saved-links.php';
     }
 
     .saved-links-row-nav--left {
-        left: max(6px, env(safe-area-inset-left));
+        left: max(6px, env(safe-area-inset-left),
+            calc(var(--saved-links-row-nav-anchor, 0px) - var(--saved-links-row-button-size) - var(--saved-links-row-nav-gap)));
     }
 
     .saved-links-row-nav--right {
-        right: max(6px, env(safe-area-inset-right));
+        left: min(calc(100% - var(--saved-links-row-button-size) - max(6px, env(safe-area-inset-right))),
+            calc(var(--saved-links-row-nav-anchor, 100%) + var(--saved-links-row-nav-gap)));
     }
 
     .saved-links-row-nav button {
@@ -648,8 +655,8 @@ $api_endpoint = SITE_URL . '/public/api/v1/saved-links.php';
         display: inline-flex;
         font-size: 14px;
         justify-content: center;
-        min-height: 44px;
-        min-width: 44px;
+        min-height: var(--saved-links-row-button-size);
+        min-width: var(--saved-links-row-button-size);
         padding: 0;
     }
 
@@ -1325,7 +1332,7 @@ $api_endpoint = SITE_URL . '/public/api/v1/saved-links.php';
         }
 
         .saved-links-list--gallery {
-            padding-inline-start: 0;
+            padding-inline: 0 36px;
         }
     }
 
@@ -1687,9 +1694,20 @@ $api_endpoint = SITE_URL . '/public/api/v1/saved-links.php';
         }
 
         var gallery = null;
+        var leftRowNav = document.querySelector('.saved-links-row-nav--left');
+        var rightRowNav = document.querySelector('.saved-links-row-nav--right');
         var rowButtons = document.querySelectorAll('[data-gallery-row-direction]');
         var rowStatus = document.getElementById('saved-links-row-nav-status');
-        var galleryObserver = rowButtons.length ? new ResizeObserver(updateGalleryRowButtons) : null;
+        var galleryObserver = rowButtons.length ? new ResizeObserver(updateGalleryRowNavigation) : null;
+
+        function updateGalleryRowNavigation() {
+            if (!gallery) return;
+            var bounds = gallery.getBoundingClientRect();
+            var style = window.getComputedStyle(gallery);
+            leftRowNav.style.setProperty('--saved-links-row-nav-anchor', (bounds.left + parseFloat(style.paddingLeft)) + 'px');
+            rightRowNav.style.setProperty('--saved-links-row-nav-anchor', (bounds.right - parseFloat(style.paddingRight)) + 'px');
+            updateGalleryRowButtons();
+        }
 
         function galleryRowPositions() {
             var positions = [];
@@ -1741,7 +1759,7 @@ $api_endpoint = SITE_URL . '/public/api/v1/saved-links.php';
         });
         if (rowButtons.length) {
             window.addEventListener('scroll', updateGalleryRowButtons, { passive: true });
-            window.addEventListener('resize', updateGalleryRowButtons);
+            window.addEventListener('resize', updateGalleryRowNavigation);
         }
 
         var textPreview = document.getElementById('saved-link-text-preview');
@@ -1951,7 +1969,7 @@ $api_endpoint = SITE_URL . '/public/api/v1/saved-links.php';
                 if (gallery) galleryObserver.unobserve(gallery);
                 gallery = results.querySelector('.saved-links-list--gallery');
                 galleryObserver.observe(gallery);
-                updateGalleryRowButtons();
+                updateGalleryRowNavigation();
             }
         }
 
