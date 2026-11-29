@@ -65,6 +65,7 @@ namespace Ikamy.Reminders
         [DataMember(Name = "when")] public string When { get; set; }
         [DataMember(Name = "detail")] public string Detail { get; set; }
         [DataMember(Name = "url")] public string Url { get; set; }
+        [DataMember(Name = "replaces")] public string Replaces { get; set; }
 
         internal static Reminder Preview(bool mum)
         {
@@ -97,6 +98,7 @@ namespace Ikamy.Reminders
         private readonly DismissedReminders dismissed;
         private Reminder[] pending = new Reminder[0];
         private ReminderWindow popup;
+        private Reminder visibleReminder;
         private DateTime pollAfter = DateTime.MinValue;
         private bool polling;
         private bool exiting;
@@ -210,7 +212,19 @@ namespace Ikamy.Reminders
 
         private void ShowNext()
         {
-            if (popup != null || exiting) return;
+            if (exiting) return;
+            if (popup != null)
+            {
+                var replacement = pending.FirstOrDefault(alert => alert.Replaces != null
+                    && visibleReminder.Keys.Contains(alert.Replaces)
+                    && alert.Keys.Any(key => !dismissed.Contains(key)));
+                if (replacement != null)
+                {
+                    popup.Close();
+                    OpenReminder(replacement);
+                }
+                return;
+            }
             var next = pending.FirstOrDefault(alert => alert.Keys.Any(key => !dismissed.Contains(key)));
             if (next != null) OpenReminder(next);
         }
@@ -224,10 +238,12 @@ namespace Ikamy.Reminders
         {
             var window = new ReminderWindow(reminder);
             popup = window;
+            visibleReminder = reminder;
             controls.SetTestingAvailable(false);
             window.FormClosed += delegate(object sender, FormClosedEventArgs e)
             {
                 popup = null;
+                visibleReminder = null;
                 if (exiting) return;
                 if (e.CloseReason == CloseReason.UserClosing && reminder.Keys.Length > 0)
                     dismissed.Record(reminder.Keys);

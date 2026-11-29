@@ -57,7 +57,7 @@ function runReminders(string $time, bool $accept = true): array
 }
 
 $appointment = saveAppointment([]);
-saveAppointment(['frequency' => 'yearly', 'start_time' => '']);
+$birthday = saveAppointment(['title' => 'Anniversaire de Camille', 'start_date' => '2020-03-28', 'frequency' => 'yearly', 'start_time' => '']);
 saveAppointment(['reminder_mode' => 'off']);
 $dry = CalendarReminderEmail::run(new DateTimeImmutable('2032-03-27 20:00', new DateTimeZone(CalendarSeries::ZONE)));
 verify($dry === ['due' => 1, 'sent' => 0, 'failed' => 0], 'Dry run should count the eligible reminder without claiming it.');
@@ -66,16 +66,49 @@ verify(runReminders('2032-03-27 19:59') === [], 'The day-before reminder was ear
 verify(runReminders('2032-03-27 20:00') === [[$appointment, null, ['day_before'], 'Kamy']], 'The default day-before reminder should run at 20:00 Geneva time.');
 verify(runReminders('2032-03-27 20:10') === [], 'An overlapping run must not send again.');
 $desktop = CalendarReminderSchedule::desktopAlerts(new DateTimeImmutable('2032-03-27 20:10', new DateTimeZone(CalendarSeries::ZONE)));
-verify(count($desktop) === 1 && $desktop[0]['keys'] === [$appointment . ':single:day_before']
-    && $desktop[0]['headline'] === 'Demain' && !$desktop[0]['mum']
-    && $desktop[0]['url'] === 'https://ikamy.ch/public/calendar.php?view=calendar&date=2032-03-28&open_appointment=' . $appointment,
+verify(count($desktop) === 2 && $desktop[1]['keys'] === [$appointment . ':single:day_before']
+    && $desktop[1]['headline'] === 'Demain' && !$desktop[1]['mum']
+    && $desktop[1]['url'] === 'https://ikamy.ch/public/calendar.php?view=calendar&date=2032-03-28&open_appointment=' . $appointment,
     'The desktop should show the same due reminder independently of e-mail delivery.');
+verify($desktop[0]['keys'] === ["$birthday:2032-03-28:day_before"] && $desktop[0]['headline'] === 'Demain',
+    'An existing birthday should have a desktop reminder at 20:00 by default.');
 saveAppointment(['start_time' => '05:15'], $appointment);
 verify(runReminders('2032-03-28 01:30') === [], 'Rescheduling must cancel the old lead time.');
 verify(runReminders('2032-03-28 03:15') === [[$appointment, null, ['lead'], 'Kamy']], 'The new lead must be two elapsed hours before the appointment across DST.');
 verify(runReminders('2032-03-28 04:14') === [], 'The one-hour reminder was early.');
 verify(runReminders('2032-03-28 04:15') === [[$appointment, null, ['second_lead'], 'Kamy']], 'The one-hour default should send in addition to the two-hour reminder.');
 verify(runReminders('2032-03-28 04:30') === [], 'The one-hour reminder must not send again.');
+
+$desktopAt = static fn (string $time): array => CalendarReminderSchedule::desktopAlerts(
+    new DateTimeImmutable($time, new DateTimeZone(CalendarSeries::ZONE))
+);
+verify($desktopAt('2032-03-28 11:59') === [], 'The birthday banner should wait until noon.');
+$noon = $desktopAt('2032-03-28 10:00:00 UTC');
+verify(count($noon) === 1 && $noon[0]['keys'] === ["$birthday:2032-03-28:birthday_noon"]
+    && $noon[0]['scheduledAt'] === (new DateTimeImmutable('2032-03-28 10:00:00 UTC'))->getTimestamp()
+    && $noon[0]['headline'] === 'C’est l’anniversaire' && $noon[0]['title'] === 'Anniversaire de Camille'
+    && $noon[0]['replaces'] === "$birthday:2032-03-28:day_before",
+    'The noon banner should use Geneva time on the DST transition and replace its own day-before banner.');
+verify($desktopAt('2032-03-28 12:10') === $noon && $desktopAt('2032-03-28 12:31') === [],
+    'The same noon banner should be available for the existing catch-up window.');
+verify(runReminders('2032-03-28 12:00') === [], 'Birthday noon banners should stay on Windows.');
+
+$customBirthday = saveAppointment([
+    'start_date' => '2032-03-30', 'frequency' => 'yearly', 'start_time' => '',
+    'reminder_mode' => 'custom', 'reminder_previous_time' => '18:30',
+]);
+verify($desktopAt('2032-03-29 18:30')[0]['keys'] === ["$customBirthday:2032-03-30:day_before"]
+    && $desktopAt('2032-03-29 20:00') === []
+    && runReminders('2032-03-29 18:30') === [[$customBirthday, '2032-03-30', ['day_before'], 'Kamy']],
+    'A birthday should keep its chosen day-before time on both channels.');
+saveAppointment(['start_date' => '2032-03-31', 'start_time' => ''], $customBirthday, 'occurrence', '2032-03-30');
+verify($desktopAt('2032-03-30 12:00') === []
+    && $desktopAt('2032-03-31 12:00')[0]['keys'] === ["$customBirthday:2032-03-30:birthday_noon"],
+    'A moved birthday should show at noon on its actual date and keep its occurrence key.');
+saveAppointment(['start_date' => '2032-03-31', 'start_time' => '', 'reminder_mode' => 'off'],
+    $customBirthday, 'occurrence', '2032-03-30');
+verify($desktopAt('2032-03-30 18:30') === [] && $desktopAt('2032-03-31 12:00') === [],
+    'Turning reminders off for one birthday occurrence should suppress both banners.');
 
 $series = saveAppointment([
     'person' => '1', 'start_date' => '2032-04-01', 'start_time' => '11:00', 'frequency' => 'daily',

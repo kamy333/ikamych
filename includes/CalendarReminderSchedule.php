@@ -24,24 +24,26 @@ class CalendarReminderSchedule
         return $event->occurrence_date ?? 'single';
     }
 
-    public static function dueGroups(Calendar $event, DateTimeImmutable $lookback, DateTimeImmutable $now): array
+    public static function dueGroups(Calendar $event, DateTimeImmutable $lookback, DateTimeImmutable $now, bool $desktop = false): array
     {
-        $settings = CalendarReminderRules::effective($event);
+        $settings = CalendarReminderRules::effective($event, $desktop);
         if (!$settings) {
             return [];
         }
         $start = self::eventStart($event);
-        if ($start <= $now) {
-            return [];
-        }
         $times = [];
-        if (isset($settings['day_before'])) {
-            [$hour, $minute] = explode(':', $settings['day_before']);
-            $times['day_before'] = $start->modify('-1 day')->setTime((int) $hour, (int) $minute);
+        if ($desktop && CalendarSeries::frequency($event) === 'yearly') {
+            $times['birthday_noon'] = $start->setTime(12, 0);
         }
-        foreach (CalendarReminderRules::LEAD_SETTINGS as $kind => $field) {
-            if (isset($settings[$field])) {
-                $times[$kind] = $start->setTimestamp($start->getTimestamp() - 60 * $settings[$field]);
+        if ($start > $now) {
+            if (isset($settings['day_before'])) {
+                [$hour, $minute] = explode(':', $settings['day_before']);
+                $times['day_before'] = $start->modify('-1 day')->setTime((int) $hour, (int) $minute);
+            }
+            foreach (CalendarReminderRules::LEAD_SETTINGS as $kind => $field) {
+                if (isset($settings[$field])) {
+                    $times[$kind] = $start->setTimestamp($start->getTimestamp() - 60 * $settings[$field]);
+                }
             }
         }
         $groups = [];
@@ -91,7 +93,10 @@ class CalendarReminderSchedule
         $countdown = $remaining ? 'Dans ' . self::duration($remaining) : 'Maintenant';
         $headline = $countdown;
         $detail = '';
-        if (in_array('day_before', $kinds, true) && $day !== '') {
+        if (in_array('birthday_noon', $kinds, true)) {
+            $headline = 'C’est l’anniversaire';
+            $when = "Aujourd’hui · $when";
+        } elseif (in_array('day_before', $kinds, true) && $day !== '') {
             $headline = $day;
             $detail = $birthday ? '' : $countdown;
         } else {
@@ -114,7 +119,7 @@ class CalendarReminderSchedule
         [$now, $lookback, $appointments] = self::window($now);
         $alerts = [];
         foreach ($appointments as $event) {
-            foreach (self::dueGroups($event, $lookback, $now) as $time => $kinds) {
+            foreach (self::dueGroups($event, $lookback, $now, desktop: true) as $time => $kinds) {
                 $prefix = (int) $event->id . ':' . self::occurrenceKey($event) . ':';
                 $details = self::describe($event, $now, $kinds);
                 $alerts[] = [
@@ -123,6 +128,7 @@ class CalendarReminderSchedule
                     ...$details,
                     'detail' => str_replace('Temps restant à l’envoi', 'Temps restant', $details['detail']),
                     'url' => CalendarSeries::appointmentUrl($event, 'https://ikamy.ch'),
+                    'replaces' => in_array('birthday_noon', $kinds, true) ? $prefix . 'day_before' : null,
                 ];
             }
         }

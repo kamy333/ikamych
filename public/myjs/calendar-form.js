@@ -23,6 +23,7 @@
     const reminderLeadGroups = form.querySelectorAll('[data-calendar-reminder-lead]');
     const reminderLeadFields = [fields.reminder_lead_minutes, fields.reminder_additional_lead_minutes];
     const reminderSummary = form.querySelector('[data-calendar-reminder-summary]');
+    const birthdayDesktopSummary = form.querySelector('[data-calendar-birthday-desktop-summary]');
     let editor;
     let busy = false;
     let weekdaysExplicit = false;
@@ -67,13 +68,14 @@
 
     function updateReminderFields() {
         const allDay = fields.frequency.value === 'yearly';
-        const custom = fields.reminder_mode.value === 'custom';
+        const mode = fields.reminder_mode.value;
+        const custom = mode === 'custom';
         fields.reminder_mode.options[0].textContent = fields.scope.value === 'occurrence' ? text("Same as the series", 'Comme la série') : text("Default", 'Par défaut');
         reminderGroup.hidden = !custom;
         reminderLeadGroups.forEach(group => { group.hidden = allDay; });
         fields.reminder_previous_time.disabled = !custom;
         reminderLeadFields.forEach(field => { field.disabled = !custom || allDay; });
-        reminderSummary.hidden = fields.reminder_mode.value !== 'inherit';
+        reminderSummary.hidden = mode !== 'inherit';
         const settings = inheritedReminders();
         const parts = [];
         if (settings.day_before) parts.push(text('The day before at ', 'La veille à ') + text(settings.day_before, settings.day_before.replace(':', ' h ')));
@@ -83,6 +85,16 @@
             }
         }
         reminderSummary.textContent = parts.join(' · ') || text('No reminders', 'Aucun rappel');
+
+        birthdayDesktopSummary.hidden = !allDay || mode === 'off'
+            || (mode === 'inherit' && Array.isArray(settings) && settings.length === 0);
+        if (!birthdayDesktopSummary.hidden) {
+            const previous = settings.day_before || fields.reminder_mode.dataset.defaultPrevious;
+            birthdayDesktopSummary.textContent = custom
+                ? text('On Windows, also at noon on the birthday.', 'Sur Windows, aussi à midi le jour de l’anniversaire.')
+                : text(`On Windows, the day before at ${previous} and at noon on the birthday.`,
+                    `Sur Windows, la veille à ${previous.replace(':', ' h ')} et le jour de l’anniversaire à midi.`);
+        }
     }
 
     function isoWeekday(date) {

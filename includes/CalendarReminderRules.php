@@ -6,11 +6,12 @@ class CalendarReminderRules
     public const LEAD_SETTINGS = ['lead' => 'minutes_before', 'second_lead' => 'additional_minutes_before'];
     public const MAX_LEAD_MINUTES = 10080;
 
-    public static function effective(Calendar $event): array
+    public static function effective(Calendar $event, bool $desktop = false): array
     {
         $settings = $event->reminder_settings ?? $event->series_editor['reminders'] ?? null;
         if (CalendarSeries::frequency($event) === 'yearly') {
-            return isset($settings['day_before']) ? ['day_before' => $settings['day_before']] : [];
+            $previous = $settings['day_before'] ?? ($desktop && $settings !== [] ? self::DEFAULTS['day_before'] : null);
+            return $previous === null ? [] : ['day_before' => $previous];
         }
         return $settings ?? self::DEFAULTS;
     }

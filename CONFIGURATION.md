@@ -130,8 +130,12 @@ The URL returns no appointment data.
 Build the application with
 `windows/Ikamy.Reminders/Build.ps1 -Output '<path>/Rappels iKamy.exe'`.
 It uses the Windows .NET Framework compiler and the read-only endpoint
-`/public/calendar_desktop_reminders.php`, with the same timing and exceptions
-as the e-mail reminders. The endpoint uses a separate user API token for
+`/public/calendar_desktop_reminders.php`. Timed appointments follow the e-mail
+reminder schedule. Birthday banners appear the day before at 20:00 by default
+or at the chosen time, and again at noon on the birthday (Geneva time).
+The noon banner replaces the previous day's banner for that birthday if it is
+still open. Calendar exceptions and the “No reminders” setting apply to Windows.
+The endpoint uses a separate user API token for
 the Kamy account with ability `calendar:reminders:read`.
 
 The application reads the token encrypted for the Windows user under

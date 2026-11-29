@@ -642,6 +642,7 @@ if ($layout_context == "public") {
                                         <option value="off"><?php echo ikamy_te('Aucun rappel'); ?></option>
                                     </select>
                                     <p class="help-block" data-calendar-reminder-summary></p>
+                                    <p class="help-block" data-calendar-birthday-desktop-summary hidden></p>
                                 </div>
                             </div>
                         </div>
