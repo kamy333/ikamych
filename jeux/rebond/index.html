@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d0e">
+  <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAACeElEQVR4AeyZu0scURTG7wwkRZBgHmiKNCEggRDyKJIqMLZpQroUKQx2/gMWFq6Fhf+AnWhhYSc2trtgpYUPRBBBbCxUfCFiocV4f9ed5brrHe8613nALPvN3Dnfmbnfd87ZadYXhk/nm9fBi+5X1TpCec4C1c6ul8PAIFO0GIiEe2FYlTcFdchTJt/A87wKoIB3GbllgARNeCaK4zbFCBr1nIYBCBJ0Mo9rNKI10qYMEICIgnk/o5VRR6cyQICLIkGO+jB6farPooAI6ILqQAHFK8l0wZfjw6tSBYp4oANFNhBgoIiFb2guDTRK4WCxvbMldNg8suxAXJWedTwR336+Veh4/jQu9cHco3Xg78AXMbfxX4xN/1KYXe8TxB6s1HDjoxhAaP/g95YticG1EAkCzg0wKgg1aYJjtEx8u3HnBno+d92r4cPX7ntzbBOcG7Dd2FWelQH93cw6bvPNlf04WnFbawfq7OJgZeBmI7vjxfmVmBhbMibDnZ9dGvl2CecGEDAzvnqnCcTDkeMKTgz0Df0QOhCH0D+fpsTgv3mF3x8nBTE4l3BiwCSIUVle2BWA0TLlJYk7MTA1uih0JBHU7r1ODLS7qcv8XBl4/65H6LAxmisDNoKbc0oDzRVJ+7rsQNoVb96v7EBzRdK+tuqA/m5mnbbIuP2sDMQ9IGuuNJCHDtSyFpFg/1qhRygMw5ofet5Iggpkfqt/unfICAF3YlJ60unB8YgaoSJ2QY5PhTopA3QhChDMO9BK9dGpDLAgAME6z0AjWiONDQMEIEhgnUPU5Kj3olHXdssABAkn+0fyL9iwUjeT5Q+cvZVwqamXUUejjmsAAAD//6Y/v3sAAAAGSURBVAMA6971BSmqVBoAAAAASUVORK5CYII=">
+  <title>Rebond | iKamy.ch</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f2f6f2;
+      --muted: #a6b1ad;
+      --line: #303a36;
+      --panel: #131916;
+      --lime: #ccf879;
+      --mono: "Cascadia Mono", Consolas, monospace;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% 4%, #202e204d, transparent 62%),
+        #0b0d0e;
+    }
+    .shell {
+      width: min(1080px, calc(100% - 40px), max(580px, calc((100dvh - 235px) * 16 / 9)));
+      margin-inline: auto;
+    }
+    .topbar { border-bottom: 1px solid #252e29; background: #101411; }
+    .topbar-inner {
+      min-height: 61px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 9px;
+    }
+    h1 {
+      margin: 0;
+      color: var(--lime);
+      font: 800 clamp(19px, 4vw, 28px)/1.1 var(--mono);
+      letter-spacing: .12em;
+    }
+    button, .back, select {
+      min-height: 43px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 13px;
+      border: 1px solid #405142;
+      border-radius: 7px;
+      background: #1a251c;
+      color: var(--ink);
+      font: 650 14px/1.2 "Segoe UI", system-ui, sans-serif;
+      text-decoration: none;
+      white-space: nowrap;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .back { justify-self: start; gap: 6px; }
+    #pause { justify-self: end; }
+    button:not(:disabled):hover, .back:hover, select:not(:disabled):hover { background: #283a2c; border-color: #728c6f; }
+    button:focus-visible, .back:focus-visible, select:focus-visible, canvas:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+    button:disabled, select:disabled { color: var(--muted); cursor: default; opacity: .7; }
+    main { padding-block: 19px 22px; }
+    .setup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
+    .setup label { font-weight: 650; font-size: 13px; }
+    #start-level { min-width: 155px; }
+    .game { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); box-shadow: 0 15px 40px #0005; }
+    .scoreboard {
+      display: grid;
+      grid-template-columns: 1fr minmax(104px, .72fr) 1fr;
+      align-items: center;
+      padding: 9px 16px 10px;
+      text-align: center;
+      background: #171f19;
+    }
+    .score-label, #level {
+      color: var(--muted);
+      font: 700 11px/1.3 var(--mono);
+      letter-spacing: .09em;
+      text-transform: uppercase;
+    }
+    .score-value {
+      display: block;
+      margin-top: 3px;
+      font: 700 clamp(22px, 3vw, 32px)/1 var(--mono);
+      font-variant-numeric: tabular-nums;
+    }
+    #player-score { color: var(--lime); }
+    #level { display: block; color: var(--ink); }
+    #total { display: block; margin-top: 5px; color: var(--muted); font-size: 12px; }
+    .arena { position: relative; border-block: 1px solid var(--line); background: #070909; }
+    #court {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      outline-offset: -3px;
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+    }
+    .overlay { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+    .overlay-card {
+      width: min(320px, calc(100% - 36px));
+      padding: 20px 18px;
+      border: 1px solid #566954;
+      border-radius: 12px;
+      background: #151d17f5;
+      box-shadow: 0 5px 28px #0009;
+      text-align: center;
+      pointer-events: auto;
+    }
+    .overlay-card h2 { margin: 0 0 7px; font-size: clamp(20px, 4vw, 28px); letter-spacing: -.04em; }
+    .overlay-card p { margin: 0; color: #c0c9c1; font-size: 13px; line-height: 1.4; }
+    #action {
+      min-height: 45px;
+      margin-top: 15px;
+      padding-inline: 19px;
+      border-color: #defaa3;
+      background: var(--lime);
+      color: #152112;
+      font-weight: 800;
+    }
+    #action:hover { background: #e2ffaf; border-color: #edffce; }
+    .game-status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 15px;
+      color: var(--muted);
+      font: 600 12px/1.35 var(--mono);
+    }
+    #status { color: var(--ink); }
+    #record { white-space: nowrap; }
+    .help { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .help strong { color: var(--ink); }
+    @media (max-width: 440px) {
+      .shell { width: calc(100% - 20px); }
+      .topbar-inner { min-height: 53px; gap: 5px; }
+      .back, #pause { min-height: 40px; padding-inline: 8px; font-size: 12px; }
+      main { padding-top: 11px; }
+      .scoreboard { padding-inline: 4px; }
+      .score-label, #level { font-size: 9px; letter-spacing: .03em; }
+      #total, .game-status { font-size: 10px; }
+      .overlay-card { padding: 11px; }
+      .overlay-card p { font-size: 11px; }
+      #action { min-height: 40px; margin-top: 9px; font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="back" href="/jeux/" aria-label="Retour aux jeux"><span aria-hidden="true">←</span> Jeux</a>
+      <h1>REBOND</h1>
+      <button id="pause" type="button" disabled>Pause</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="setup">
+      <label for="start-level">Niveau de départ</label>
+      <select id="start-level"></select>
+    </div>
+    <section class="game" aria-label="Partie de Rebond">
+      <div class="scoreboard" aria-label="Score de la manche">
+        <div><span class="score-label">Joueur</span><strong class="score-value" id="player-score">0</strong></div>
+        <div><span id="level">Niveau 1 / 5</span><span id="total">Total 0</span></div>
+        <div><span class="score-label">Ordinateur</span><strong class="score-value" id="computer-score">0</strong></div>
+      </div>
+      <div class="arena">
+        <canvas id="court" width="960" height="540" tabindex="-1" aria-label="Terrain de Rebond" aria-describedby="mouse-help">
+          Ce jeu a besoin d’un navigateur compatible avec Canvas.
+        </canvas>
+        <div class="overlay" id="overlay">
+          <div class="overlay-card">
+            <h2 id="overlay-title">À toi de jouer</h2>
+            <p id="overlay-detail">Marque cinq points avant l’ordinateur pour passer au niveau suivant.</p>
+            <button id="action" type="button">Jouer</button>
+          </div>
+        </div>
+      </div>
+      <div class="game-status">
+        <span id="status" role="status">Prêt</span>
+        <span id="record">Record 0</span>
+      </div>
+    </section>
+    <p class="help" id="mouse-help"><strong>Ta raquette est à gauche.</strong> Déplace la souris de haut en bas dans la page pour la diriger. Frappe avec le bord de la raquette pour changer l’angle, ou bouge-la au contact pour donner de l’effet.</p>
+  </main>
+
+  <script>
+    "use strict";
+
+    const WIDTH = 960;
+    const HEIGHT = 540;
+    const RADIUS = 8;
+    const PADDLE_WIDTH = 14;
+    const PLAYER_X = 42;
+    const COMPUTER_X = WIDTH - PLAYER_X - PADDLE_WIDTH;
+    const PLAYER_FACE = PLAYER_X + PADDLE_WIDTH + RADIUS;
+    const COMPUTER_FACE = COMPUTER_X - RADIUS;
+    const POINTS_TO_WIN = 5;
+    const RECORD_KEY = "ikamy-rebond-record-v1";
+    const LEVELS = [
+      { name: "Trajectoires", serve: 390, limit: 590, cpuSpeed: 135, reaction: .16, readLine: .56, error: 60, paddle: 112, serveSpread: 1 },
+      { name: "Placement", serve: 470, limit: 690, cpuSpeed: 168, reaction: .135, readLine: .53, error: 48, paddle: 106, serveSpread: 1.1 },
+      { name: "Échanges", serve: 545, limit: 820, cpuSpeed: 200, reaction: .119, readLine: .51, error: 39, paddle: 100, serveSpread: 1.2 },
+      { name: "Réflexes", serve: 610, limit: 910, cpuSpeed: 225, reaction: .1, readLine: .49, error: 33, paddle: 96, serveSpread: 1.28 },
+      { name: "Finale", serve: 675, limit: 1000, cpuSpeed: 248, reaction: .089, readLine: .48, error: 27, paddle: 92, serveSpread: 1.38 }
+    ];
+    const SERVES = [
+      [.48, -.14], [.62, .22], [.38, -.18], [.54, .16],
+      [.44, .21], [.57, -.23], [.32, .11], [.67, -.08]
+    ];
+
+    const $ = id => document.getElementById(id);
+    const court = $("court");
+    const context = court.getContext("2d");
+    const startLevel = $("start-level");
+    const player = { y: HEIGHT / 2, target: HEIGHT / 2, velocity: 0 };
+    const computer = { y: HEIGHT / 2, target: HEIGHT / 2, reaction: 0 };
+    const ball = { x: COMPUTER_FACE - 5, y: HEIGHT / 2, vx: 0, vy: 0, spin: 0 };
+    const score = { player: 0, computer: 0 };
+    let phase = "ready";
+    let resumePhase = "ready";
+    let level = 0;
+    let total = 0;
+    let record = readRecord();
+    let returns = 0;
+    let serveCount = 0;
+    let serveDelay = 0;
+    let serveAngle = 0;
+    let lastFrame = 0;
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function approach(current, target, distance) {
+      return current + clamp(target - current, -distance, distance);
+    }
+
+    function readRecord() {
+      try {
+        const value = Number(localStorage.getItem(RECORD_KEY));
+        return Number.isInteger(value) ? clamp(value, 0, POINTS_TO_WIN * LEVELS.length) : 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function updateScores() {
+      $("player-score").textContent = score.player;
+      $("computer-score").textContent = score.computer;
+      $("level").textContent = "Niveau " + (level + 1) + " / " + LEVELS.length;
+      $("total").textContent = "Total " + total;
+      $("record").textContent = "Record " + record;
+    }
+
+    function updateControls() {
+      $("pause").disabled = !["serve", "playing", "paused"].includes(phase);
+      $("pause").textContent = phase === "paused" ? "Reprendre" : "Pause";
+      startLevel.disabled = !["ready", "defeat", "victory"].includes(phase);
+    }
+
+    function present(next, title, detail, action) {
+      phase = next;
+      $("overlay-title").textContent = title;
+      $("overlay-detail").textContent = detail;
+      $("action").textContent = action;
+      $("overlay").hidden = false;
+      updateControls();
+      render();
+    }
+
+    function prepareServe(message) {
+      const [position, angle] = SERVES[(serveCount + level * 2) % SERVES.length];
+      const spread = LEVELS[level].serveSpread;
+      serveCount += 1;
+      returns = 0;
+      serveAngle = angle * spread;
+      serveDelay = .95;
+      ball.x = COMPUTER_FACE - 5;
+      ball.y = HEIGHT * (.5 + (position - .5) * spread);
+      ball.vx = ball.vy = ball.spin = 0;
+      computer.target = ball.y;
+      computer.reaction = 0;
+      phase = "serve";
+      $("overlay").hidden = true;
+      $("status").textContent = message || "Service de l’ordinateur";
+      updateControls();
+      render();
+    }
+
+    function startRound() {
+      score.player = score.computer = 0;
+      player.y = player.target = computer.y = HEIGHT / 2;
+      player.velocity = 0;
+      updateScores();
+      prepareServe();
+      court.focus({ preventScroll: true });
+    }
+
+    function startMatch() {
+      level = Number(startLevel.value);
+      total = serveCount = 0;
+      startRound();
+    }
+
+    function launchBall() {
+      const speed = LEVELS[level].serve;
+      ball.vx = -Math.cos(serveAngle) * speed;
+      ball.vy = Math.sin(serveAngle) * speed;
+      phase = "playing";
+      $("status").textContent = "Échange en cours";
+    }
+
+    function togglePause() {
+      if (phase === "paused") {
+        phase = resumePhase;
+        $("overlay").hidden = true;
+        $("status").textContent = phase === "serve" ? "Service de l’ordinateur" : "Échange repris";
+        updateControls();
+        court.focus({ preventScroll: true });
+      } else if (phase === "serve" || phase === "playing") {
+        resumePhase = phase;
+        $("status").textContent = "Partie en pause";
+        present("paused", "En pause", "Reprends la partie quand tu es prêt.", "Reprendre");
+      }
+    }
+
+    function awardPoint(side) {
+      score[side] += 1;
+      if (side === "player") {
+        total += 1;
+        if (total > record) {
+          record = total;
+          try { localStorage.setItem(RECORD_KEY, String(record)); } catch { /* The score is still shown for this session. */ }
+        }
+      }
+      updateScores();
+      if (score.computer === POINTS_TO_WIN) {
+        $("status").textContent = "Partie terminée";
+        present("defeat", "Partie terminée", "L’ordinateur remporte la manche. Tu as marqué " + total + " points au total.", "Rejouer");
+      } else if (score.player === POINTS_TO_WIN && level === LEVELS.length - 1) {
+        $("status").textContent = "Victoire";
+        present("victory", "Victoire !", "Tu as remporté la finale.", "Rejouer");
+      } else if (score.player === POINTS_TO_WIN) {
+        $("status").textContent = "Manche gagnée";
+        const next = "Niveau " + (level + 2) + " · " + LEVELS[level + 1].name;
+        present("round-won", "Manche gagnée", next + ". La balle et l’ordinateur accélèrent.", "Niveau suivant");
+      } else {
+        prepareServe(side === "player" ? "Point pour toi · service de l’ordinateur" : "Point pour l’ordinateur · nouveau service");
+      }
+    }
+
+    function reflectedY(y) {
+      const span = HEIGHT - 2 * RADIUS;
+      const wrapped = ((y - RADIUS) % (span * 2) + span * 2) % (span * 2);
+      return RADIUS + Math.min(wrapped, span * 2 - wrapped);
+    }
+
+    function movePaddles(dt, rules) {
+      const half = rules.paddle / 2;
+      const previous = player.y;
+      player.y = approach(player.y, clamp(player.target, half, HEIGHT - half), 2100 * dt);
+      const movement = player.y - previous;
+      // A recent flick still counts when it lands just before the collision.
+      player.velocity = Math.abs(movement) > .05 ? movement / dt : player.velocity * Math.exp(-16 * dt);
+
+      computer.reaction -= dt;
+      if (phase === "playing" && computer.reaction <= 0) {
+        computer.reaction = rules.reaction;
+        if (ball.vx > 0 && ball.x >= WIDTH * rules.readLine && ball.x < COMPUTER_FACE) {
+          const time = (COMPUTER_FACE - ball.x) / ball.vx;
+          const error = rules.error * Math.sin(serveCount * 2.3 + returns * 1.7);
+          computer.target = reflectedY(ball.y + ball.vy * time) + error;
+        } else {
+          computer.target = HEIGHT / 2;
+        }
+      }
+      computer.y = approach(computer.y, clamp(computer.target, half, HEIGHT - half), rules.cpuSpeed * dt);
+    }
+
+    function bounce(paddle, direction, rules) {
+      const isPlayer = direction > 0;
+      const offset = clamp((ball.y - paddle.y) / (rules.paddle / 2), -1, 1);
+      const flick = isPlayer ? clamp(player.velocity / 850, -1, 1) : 0;
+      const angle = clamp(offset * .91 + flick * .2, -1.02, 1.02);
+      const speed = Math.min(rules.limit, Math.hypot(ball.vx, ball.vy) * 1.055 + 7);
+      ball.x = isPlayer ? PLAYER_FACE : COMPUTER_FACE;
+      ball.vx = direction * Math.cos(angle) * speed;
+      ball.vy = Math.sin(angle) * speed;
+      ball.spin = flick * 165;
+      returns += 1;
+      const label = isPlayer && Math.abs(flick) > .21 ? "Balle avec effet" : "Échange en cours";
+      if ($("status").textContent !== label) $("status").textContent = label;
+    }
+
+    function update(dt) {
+      const rules = LEVELS[level];
+      movePaddles(dt, rules);
+      if (phase === "serve") {
+        serveDelay -= dt;
+        if (serveDelay <= 0) launchBall();
+        return;
+      }
+
+      const previousX = ball.x;
+      ball.vy += ball.spin * dt;
+      ball.spin *= Math.exp(-2.1 * dt);
+      ball.x += ball.vx * dt;
+      ball.y += ball.vy * dt;
+      if (ball.y < RADIUS || ball.y > HEIGHT - RADIUS) {
+        ball.y = clamp(ball.y, RADIUS, HEIGHT - RADIUS);
+        ball.vy *= -1;
+      }
+
+      const reach = rules.paddle / 2 + RADIUS;
+      if (ball.vx < 0 && previousX >= PLAYER_FACE && ball.x <= PLAYER_FACE && Math.abs(ball.y - player.y) <= reach) {
+        bounce(player, 1, rules);
+      } else if (ball.vx > 0 && previousX <= COMPUTER_FACE && ball.x >= COMPUTER_FACE && Math.abs(ball.y - computer.y) <= reach) {
+        bounce(computer, -1, rules);
+      }
+
+      if (ball.x < -RADIUS) awardPoint("computer");
+      else if (ball.x > WIDTH + RADIUS) awardPoint("player");
+    }
+
+    function render() {
+      context.setTransform(court.width / WIDTH, 0, 0, court.height / HEIGHT, 0, 0);
+      context.fillStyle = "#070909";
+      context.fillRect(0, 0, WIDTH, HEIGHT);
+      context.strokeStyle = "#27322c";
+      context.lineWidth = 2;
+      context.strokeRect(16, 16, WIDTH - 32, HEIGHT - 32);
+      context.strokeStyle = "#202923";
+      context.beginPath();
+      context.moveTo(WIDTH / 2, 16);
+      context.lineTo(WIDTH / 2, HEIGHT - 16);
+      context.stroke();
+      context.beginPath();
+      context.arc(WIDTH / 2, HEIGHT / 2, 63, 0, Math.PI * 2);
+      context.stroke();
+      const height = LEVELS[level].paddle;
+      context.fillStyle = "#f2f6f2";
+      context.fillRect(PLAYER_X, player.y - height / 2, PADDLE_WIDTH, height);
+      context.fillRect(COMPUTER_X, computer.y - height / 2, PADDLE_WIDTH, height);
+      if (Math.abs(ball.spin) > 15 && phase === "playing") {
+        for (const [distance, radius, opacity] of [[.03, 6, .44], [.057, 4, .25], [.082, 3, .13]]) {
+          context.fillStyle = "rgba(204, 248, 121, " + opacity + ")";
+          context.beginPath();
+          context.arc(ball.x - ball.vx * distance, ball.y - ball.vy * distance, radius, 0, Math.PI * 2);
+          context.fill();
+        }
+      }
+      context.fillStyle = "#f4ffe4";
+      context.beginPath();
+      context.arc(clamp(ball.x, RADIUS, WIDTH - RADIUS), ball.y, RADIUS, 0, Math.PI * 2);
+      context.fill();
+    }
+
+    function resizeCourt() {
+      const width = Math.max(1, Math.round(court.getBoundingClientRect().width * Math.min(window.devicePixelRatio || 1, 2)));
+      if (court.width !== width) {
+        court.width = width;
+        court.height = Math.max(1, Math.round(width * HEIGHT / WIDTH));
+      }
+      render();
+    }
+
+    function frame(now) {
+      const elapsed = lastFrame ? Math.min((now - lastFrame) / 1000, .05) : 0;
+      lastFrame = now;
+      if (phase === "serve" || phase === "playing") {
+        let remaining = elapsed;
+        // Short steps keep the ball from skipping a paddle at the fastest level.
+        while (remaining > .00001 && (phase === "serve" || phase === "playing")) {
+          const step = Math.min(remaining, 1 / 120);
+          update(step);
+          remaining -= step;
+        }
+        render();
+      }
+      requestAnimationFrame(frame);
+    }
+
+    function steer(event) {
+      if (phase !== "serve" && phase !== "playing") return;
+      if (event.pointerType === "touch" && event.target !== court) return;
+      if (event.target instanceof Element && event.target.closest("button, a, select, label")) return;
+      const bounds = court.getBoundingClientRect();
+      if (bounds.height > 0) player.target = clamp((event.clientY - bounds.top) * HEIGHT / bounds.height, 0, HEIGHT);
+    }
+
+    document.addEventListener("pointermove", steer);
+    court.addEventListener("pointerdown", steer);
+    $("pause").addEventListener("click", togglePause);
+    $("action").addEventListener("click", () => {
+      if (phase === "paused") togglePause();
+      else if (phase === "round-won") {
+        level += 1;
+        startRound();
+      } else startMatch();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && (phase === "serve" || phase === "playing")) togglePause();
+    });
+    LEVELS.forEach((rules, index) => startLevel.add(new Option((index + 1) + " · " + rules.name, index)));
+    updateScores();
+    resizeCourt();
+    new ResizeObserver(resizeCourt).observe(court);
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

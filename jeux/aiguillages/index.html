@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101923">
+  <meta name="description" content="Oriente les aiguillages pour amener chaque train à sa gare, à ton rythme.">
+  <title>Aiguillages | iKamy.ch</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="jeu.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="control back" href="/jeux/" aria-label="Retour aux jeux">Jeux</a>
+      <h1>Aiguillages</h1>
+      <button class="control" id="pause" type="button" disabled>Pause</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="dispatch" aria-label="Partie">
+      <div class="readouts">
+        <div class="readout">
+          <span class="label">Niveau</span>
+          <strong id="current-level">1 / 5</strong>
+        </div>
+        <div class="readout">
+          <span class="label">Arrivés à bon port</span>
+          <strong id="score">0 / 8</strong>
+        </div>
+        <div class="readout error-readout">
+          <span class="label">Erreurs</span>
+          <strong id="mistakes">0</strong>
+        </div>
+        <div class="departures">
+          <span class="label">Prochains départs</span>
+          <ol id="queue" aria-label="Prochains trains"></ol>
+        </div>
+        <div class="actions">
+          <button class="control primary" id="play" type="button">Jouer</button>
+          <button class="control primary" id="launch" type="button" hidden>Faire partir le train</button>
+          <button class="control" id="restart" type="button" hidden>Recommencer</button>
+          <button class="control primary" id="next" type="button" hidden>Niveau suivant</button>
+        </div>
+      </div>
+
+      <div class="board">
+        <canvas id="tracks" width="960" height="510" aria-label="Plan des voies et des gares" aria-describedby="instructions">
+          Le jeu nécessite un navigateur compatible avec Canvas.
+        </canvas>
+        <div id="switches" class="switches" role="group" aria-label="Aiguillages"></div>
+        <canvas id="traffic" width="960" height="510" aria-hidden="true"></canvas>
+      </div>
+
+      <div class="route-guide" aria-label="Lecture des voies">
+        <span class="route-key active-route" id="entry-route"></span>
+        <span class="route-key alternate-route" id="alternate-route">Survole un aiguillage pour voir la voie après le clic.</span>
+        <strong id="train-route" hidden></strong>
+      </div>
+      <div class="feedback">
+        <p id="status" role="status">Oriente les voies avant le passage des trains.</p>
+        <p id="goal"></p>
+      </div>
+    </section>
+
+    <section class="settings" aria-label="Réglages de la partie">
+      <div class="field">
+        <label for="level">Niveau de départ</label>
+        <select class="control" id="level"></select>
+      </div>
+      <div class="field">
+        <label for="pace">Départs</label>
+        <select class="control" id="pace">
+          <option value="single">Un par un</option>
+          <option value="manual">À mon rythme</option>
+          <option value="convoy">En convoi</option>
+        </select>
+      </div>
+      <div class="field speed">
+        <label for="speed">Vitesse <output id="speed-value" for="speed">55 %</output></label>
+        <input id="speed" type="range" min="15" max="120" step="5" value="55">
+      </div>
+    </section>
+    <p class="instructions" id="instructions">
+      Clique sur les aiguillages pour envoyer chaque train vers la gare de même lettre et couleur.
+    </p>
+  </main>
+</body>
+</html>

@@ -22,6 +22,20 @@ $games = [
             'Ramasse les points dans un labyrinthe avec des commandes à la souris réglables et un mode entraînement.'
         ),
     ],
+    'rebond' => [
+        'title' => 'Rebond',
+        'description' => ikamy_tr(
+            'Play a mouse-controlled paddle match against the computer. Choose your starting level and take on five increasingly fast rounds.',
+            'Affronte l’ordinateur à la souris. Choisis ton niveau de départ et relève le défi de cinq manches de plus en plus rapides.'
+        ),
+    ],
+    'aiguillages' => [
+        'title' => 'Aiguillages',
+        'description' => ikamy_tr(
+            'Switch the tracks to guide each train to its station. Choose your level and set your own speed.',
+            'Change la voie pour guider chaque train vers sa gare. Choisis ton niveau et règle la vitesse à ton rythme.'
+        ),
+    ],
 ];
 
 include HEADERPUBLIC;

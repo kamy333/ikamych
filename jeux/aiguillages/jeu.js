@@ -1,0 +1,541 @@
+"use strict";
+
+const WIDTH = 960;
+const HEIGHT = 510;
+const TRAIN_SPEED = 162;
+const SETTINGS_KEY = "ikamy-aiguillages-settings-v1";
+const STATION_COLORS = ["#87e2c2", "#f8a5b1", "#91c7ff", "#ffca74", "#d9b8ff", "#b5d880"];
+const LEVELS = [
+  { name: "Premières voies", stations: 3, trains: 8, goal: 6, interval: 5.8, capacity: 2 },
+  { name: "Bifurcations", stations: 4, trains: 10, goal: 8, interval: 4.8, capacity: 2 },
+  { name: "Réseau régional", stations: 5, trains: 12, goal: 9, interval: 4, capacity: 3 },
+  { name: "Grand réseau", stations: 6, trains: 14, goal: 11, interval: 3.5, capacity: 3 },
+  { name: "Heure de pointe", stations: 6, trains: 18, goal: 15, interval: 2.8, capacity: 4 }
+];
+
+const $ = id => document.getElementById(id);
+const canvas = $("tracks");
+const ctx = canvas.getContext("2d");
+const trafficCanvas = $("traffic");
+const traffic = trafficCanvas.getContext("2d");
+const levelPicker = $("level");
+const speedPicker = $("speed");
+const pacePicker = $("pace");
+const playButton = $("play");
+const pauseButton = $("pause");
+const launchButton = $("launch");
+const restartButton = $("restart");
+const nextButton = $("next");
+const switchPanel = $("switches");
+const queueList = $("queue");
+const entryRouteLabel = $("entry-route");
+const alternateRouteLabel = $("alternate-route");
+const trainRouteLabel = $("train-route");
+const entrance = { x: 68, y: HEIGHT / 2 };
+
+let level = 0;
+let board;
+let queue;
+let trains;
+let arrivals;
+let correct;
+let mistakes;
+let phase = "ready";
+let clock;
+let nextDeparture;
+let lastFrame = 0;
+let previewJunction = null;
+
+function readSettings() {
+  try {
+    return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+function saveSettings() {
+  $("speed-value").textContent = speedPicker.value + " %";
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ speed: Number(speedPicker.value), pace: pacePicker.value }));
+  } catch {
+    // Current settings work even when browser storage is unavailable.
+  }
+}
+
+function setStatus(message) {
+  $("status").textContent = message;
+}
+
+function track(from, to) {
+  const points = [];
+  const bend = (to.x - from.x) * .44;
+  let length = 0;
+  for (let i = 0; i <= 36; i++) {
+    const t = i / 36;
+    const u = 1 - t;
+    const x = u ** 3 * from.x + 3 * u * u * t * (from.x + bend) + 3 * u * t * t * (to.x - bend) + t ** 3 * to.x;
+    const y = from.y + (to.y - from.y) * t * t * (3 - 2 * t);
+    if (i > 0) length += Math.hypot(x - points[i - 1].x, y - points[i - 1].y);
+    points.push({ x, y, distance: length });
+  }
+  return { points, to, length };
+}
+
+function pointOnTrack(edge, distance) {
+  const index = edge.points.findIndex(point => point.distance >= distance);
+  const end = Math.max(1, index < 0 ? edge.points.length - 1 : index);
+  const a = edge.points[end - 1];
+  const b = edge.points[end];
+  const progress = Math.max(0, Math.min(1, (distance - a.distance) / (b.distance - a.distance)));
+  return { x: a.x + (b.x - a.x) * progress, y: a.y + (b.y - a.y) * progress, angle: Math.atan2(b.y - a.y, b.x - a.x) };
+}
+
+function buildBoard(count) {
+  const stations = Array.from({ length: count }, (_, i) => ({
+    letter: String.fromCharCode(65 + i),
+    color: STATION_COLORS[i],
+    x: 842,
+    y: 88 + 334 * i / (count - 1)
+  }));
+  const switches = [];
+  const tracks = [];
+
+  function buildSwitch(stops, depth) {
+    if (stops.length === 1) return stops[0];
+    const junction = {
+      number: switches.length + 1,
+      x: [273, 446, 619][depth],
+      y: (stops[0].y + stops.at(-1).y) / 2,
+      selected: 0,
+      links: []
+    };
+    switches.push(junction);
+    const split = Math.ceil(stops.length / 2);
+    for (const group of [stops.slice(0, split), stops.slice(split)]) {
+      const edge = track(junction, buildSwitch(group, depth + 1));
+      junction.links.push(edge);
+      tracks.push(edge);
+    }
+    return junction;
+  }
+
+  const entry = track(entrance, buildSwitch(stations, 0));
+  tracks.unshift(entry);
+  return { stations, switches, tracks, entry };
+}
+
+function routeFrom(edge) {
+  const route = [edge];
+  while (edge.to.links) {
+    edge = edge.to.links[edge.to.selected];
+    route.push(edge);
+  }
+  return { edges: route, station: edge.to };
+}
+
+function makeQueue(stations, count) {
+  const order = [];
+  while (order.length < count) {
+    const batch = [...stations];
+    for (let i = batch.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [batch[i], batch[j]] = [batch[j], batch[i]];
+    }
+    if (order.at(-1) === batch[0]) [batch[0], batch[1]] = [batch[1], batch[0]];
+    order.push(...batch);
+  }
+  return order.slice(0, count);
+}
+
+function mountSwitches() {
+  switchPanel.replaceChildren();
+  for (const junction of board.switches) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "switch";
+    button.style.left = junction.x / WIDTH * 100 + "%";
+    button.style.top = junction.y / HEIGHT * 100 + "%";
+    button.innerHTML = '<span class="switch-current" aria-hidden="true"><span class="switch-symbol"></span><span></span></span>' +
+      '<span class="switch-alt" aria-hidden="true"></span>';
+    junction.currentLabel = button.querySelector(".switch-current span:last-child");
+    junction.alternateLabel = button.querySelector(".switch-alt");
+    button.addEventListener("pointerenter", event => {
+      if (event.pointerType !== "touch") showPreview(junction);
+    });
+    button.addEventListener("pointerleave", () => {
+      if (previewJunction === junction) showPreview(null);
+    });
+    button.addEventListener("focus", () => {
+      if (button.matches(":focus-visible")) showPreview(junction);
+    });
+    button.addEventListener("blur", () => {
+      if (previewJunction === junction && !button.matches(":hover")) showPreview(null);
+    });
+    button.addEventListener("click", () => {
+      junction.selected = 1 - junction.selected;
+      previewJunction = null;
+      renderMap();
+      updateTrainRoute();
+    });
+    junction.button = button;
+    switchPanel.append(button);
+  }
+}
+
+function showPreview(junction) {
+  if (previewJunction === junction) return;
+  previewJunction = junction;
+  renderMap();
+}
+
+function prepareLevel(index) {
+  level = index;
+  levelPicker.value = index;
+  const rules = LEVELS[level];
+  board = buildBoard(rules.stations);
+  queue = makeQueue(board.stations, rules.trains);
+  trains = [];
+  arrivals = [];
+  correct = mistakes = 0;
+  clock = 0;
+  nextDeparture = 1.2;
+  phase = "ready";
+  previewJunction = null;
+  mountSwitches();
+  $("current-level").textContent = (level + 1) + " / " + LEVELS.length;
+  $("goal").textContent = "Objectif de la manche · " + rules.goal + " arrivées à bon port";
+  setStatus("Oriente les voies avant le passage des trains.");
+  updateReadouts();
+  renderMap();
+  renderTraffic();
+}
+
+function updateReadouts() {
+  $("score").textContent = correct + " / " + LEVELS[level].trains;
+  $("mistakes").textContent = mistakes;
+  queueList.replaceChildren();
+  for (const station of queue.slice(0, 3)) {
+    const item = document.createElement("li");
+    item.className = "departure";
+    item.textContent = station.letter;
+    item.style.backgroundColor = station.color;
+    queueList.append(item);
+  }
+  if (!queue.length) {
+    const item = document.createElement("li");
+    item.className = "empty-queue";
+    item.textContent = "Aucun";
+    queueList.append(item);
+  }
+  updateTrainRoute();
+  updateControls();
+}
+
+function updateTrainRoute() {
+  const train = trains[0];
+  trainRouteLabel.hidden = !train;
+  if (!train) return;
+  const station = routeFrom(train.edge).station;
+  trainRouteLabel.textContent = "Train " + train.destination.letter + " · voie vers " + station.letter;
+  trainRouteLabel.dataset.match = String(station === train.destination);
+}
+
+function updateControls() {
+  const active = phase === "playing" || phase === "paused";
+  pauseButton.disabled = !active;
+  pauseButton.textContent = phase === "paused" ? "Reprendre" : "Pause";
+  levelPicker.disabled = active;
+  playButton.hidden = active;
+  playButton.textContent = phase === "results" ? "Rejouer" : "Jouer";
+  nextButton.hidden = phase !== "results" || correct < LEVELS[level].goal || level === LEVELS.length - 1;
+  launchButton.hidden = !active || pacePicker.value !== "manual";
+  launchButton.disabled = phase !== "playing" || !queue.length || trains.length > 0;
+  restartButton.hidden = !active;
+}
+
+function start() {
+  if (phase === "results") prepareLevel(level);
+  phase = "playing";
+  updateControls();
+  describeTraffic();
+}
+
+function describeTraffic() {
+  if (!queue.length) setStatus("Les derniers trains sont en route.");
+  else if (pacePicker.value === "manual") setStatus("Prépare la voie, puis fais partir le train.");
+  else setStatus("Observe la lettre du prochain train et prépare sa voie.");
+}
+
+function togglePause() {
+  if (phase === "playing") {
+    phase = "paused";
+    setStatus("En pause. Tu peux encore changer la voie.");
+  } else if (phase === "paused") {
+    phase = "playing";
+    describeTraffic();
+  }
+  updateControls();
+}
+
+function dispatchTrain() {
+  trains.push({ destination: queue.shift(), edge: board.entry, distance: 0 });
+  nextDeparture = clock + LEVELS[level].interval;
+  setStatus("Train " + trains.at(-1).destination.letter + " en route.");
+  updateReadouts();
+}
+
+function tick(dt) {
+  clock += dt;
+  const rules = LEVELS[level];
+  const pace = pacePicker.value;
+  const room = pace === "convoy" ? trains.length < rules.capacity : trains.length === 0;
+  if (queue.length && pace !== "manual" && room && clock >= nextDeparture) dispatchTrain();
+
+  let changed = false;
+  trains = trains.filter(train => {
+    train.distance += TRAIN_SPEED * dt;
+    if (train.distance < train.edge.length) return true;
+
+    const stop = train.edge.to;
+    if (stop.links) {
+      train.distance -= train.edge.length;
+      train.edge = stop.links[stop.selected];
+      return true;
+    }
+
+    const isCorrect = stop === train.destination;
+    if (isCorrect) correct++;
+    else mistakes++;
+    arrivals.push({ stop, isCorrect, time: clock });
+    setStatus(isCorrect ? "Train " + stop.letter + " arrivé à bon port." :
+      "Le train " + train.destination.letter + " est arrivé en gare " + stop.letter + ".");
+    changed = true;
+    if (pace === "single") nextDeparture = clock + .85;
+    return false;
+  });
+
+  arrivals = arrivals.filter(arrival => clock - arrival.time < 1.5);
+  if (!queue.length && !trains.length) {
+    phase = "results";
+    const passed = correct >= rules.goal;
+    setStatus(passed ? (level === LEVELS.length - 1 ? "Dernier niveau réussi !" : "Manche réussie !") :
+      "Manche terminée. Tu peux rejouer à la vitesse qui te convient.");
+    changed = true;
+  }
+  if (changed) updateReadouts();
+}
+
+function traceTrack(edge) {
+  ctx.beginPath();
+  ctx.moveTo(edge.points[0].x, edge.points[0].y);
+  for (const point of edge.points.slice(1)) ctx.lineTo(point.x, point.y);
+}
+
+function drawTrack(edge, active) {
+  traceTrack(edge);
+  ctx.lineCap = "round";
+  ctx.strokeStyle = active ? "#ffc778" : "#547181";
+  ctx.lineWidth = active ? 14 : 12;
+  ctx.stroke();
+  ctx.strokeStyle = "#10232e";
+  ctx.lineWidth = 8;
+  ctx.stroke();
+  ctx.strokeStyle = active ? "#ffc778" : "#688a98";
+  ctx.lineWidth = 3;
+  ctx.setLineDash([3, 9]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawPreview(edge) {
+  traceTrack(edge);
+  ctx.strokeStyle = "#112630";
+  ctx.lineWidth = 12;
+  ctx.stroke();
+  ctx.strokeStyle = "#91e8ff";
+  ctx.lineWidth = 6;
+  ctx.setLineDash([11, 9]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function drawStation(station, active, preview) {
+  ctx.beginPath();
+  ctx.roundRect(station.x - 25, station.y - 26, 87, 52, 11);
+  ctx.fillStyle = "#16303e";
+  ctx.fill();
+  ctx.strokeStyle = preview ? "#91e8ff" : active ? "#ffcb79" : station.color;
+  ctx.lineWidth = active || preview ? 4 : 2;
+  if (preview) ctx.setLineDash([8, 5]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.roundRect(station.x - 16, station.y - 18, 68, 36, 6);
+  ctx.fillStyle = station.color;
+  ctx.fill();
+  ctx.fillStyle = "#142430";
+  ctx.font = "800 28px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(station.letter, station.x + 18, station.y + 1);
+}
+
+function drawTrain(train) {
+  const p = pointOnTrack(train.edge, train.distance);
+  traffic.save();
+  traffic.translate(p.x, p.y);
+  traffic.rotate(p.angle);
+
+  traffic.fillStyle = "#91aab5";
+  traffic.fillRect(-18, 4, 14, 4);
+  traffic.beginPath();
+  traffic.roundRect(-43, -13, 28, 25, 4);
+  traffic.roundRect(-10, -20, 20, 32, 4);
+  traffic.roundRect(5, -11, 33, 23, [3, 10, 6, 3]);
+  traffic.rect(23, -19, 7, 10);
+  traffic.rect(21, -21, 11, 4);
+  traffic.fillStyle = train.destination.color;
+  traffic.strokeStyle = "#0a1820";
+  traffic.lineWidth = 4;
+  traffic.stroke();
+  traffic.fill();
+  traffic.fillStyle = "#254855";
+  traffic.beginPath();
+  traffic.roundRect(-6, -16, 12, 10, 2);
+  traffic.fill();
+  traffic.fillStyle = "#fff1b5";
+  traffic.fillRect(32, -4, 5, 5);
+  for (const x of [-37, -22, 0, 15, 30]) {
+    traffic.beginPath();
+    traffic.arc(x, 12, 5, 0, Math.PI * 2);
+    traffic.fillStyle = "#182631";
+    traffic.fill();
+    traffic.strokeStyle = "#abc2ca";
+    traffic.lineWidth = 1.5;
+    traffic.stroke();
+  }
+  traffic.restore();
+  traffic.fillStyle = "#142430";
+  traffic.font = "900 20px 'Segoe UI', sans-serif";
+  traffic.textAlign = "center";
+  traffic.textBaseline = "middle";
+  traffic.fillText(train.destination.letter, p.x - 29 * Math.cos(p.angle), p.y - 29 * Math.sin(p.angle));
+}
+
+function renderMap() {
+  ctx.setTransform(canvas.width / WIDTH, 0, 0, canvas.height / HEIGHT, 0, 0);
+  ctx.fillStyle = "#112630";
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  ctx.fillStyle = "#324a54";
+  for (let x = 26; x < WIDTH - 20; x += 21) {
+    for (let y = 24; y < HEIGHT - 19; y += 21) ctx.fillRect(x, y, 1.5, 1.5);
+  }
+  ctx.strokeStyle = "#385564";
+  ctx.lineWidth = 1;
+  ctx.strokeRect(17, 17, WIDTH - 34, HEIGHT - 34);
+
+  const route = routeFrom(board.entry);
+  const preview = previewJunction && routeFrom(previewJunction.links[1 - previewJunction.selected]);
+  for (const edge of board.tracks) if (!route.edges.includes(edge)) drawTrack(edge, false);
+  for (const edge of route.edges) drawTrack(edge, true);
+  if (preview) for (const edge of preview.edges) drawPreview(edge);
+  for (const station of board.stations) {
+    drawStation(station, station === route.station, station === preview?.station);
+  }
+
+  ctx.fillStyle = "#98b9c8";
+  ctx.font = "700 17px 'Segoe UI', sans-serif";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "alphabetic";
+  ctx.fillText("ENTRÉE", entrance.x - 22, entrance.y - 35);
+  ctx.fillText("GARES", 827, 40);
+  ctx.fillStyle = "#ffc778";
+  ctx.fillRect(entrance.x - 10, entrance.y - 10, 10, 20);
+
+  for (const junction of board.switches) {
+    const current = junction.links[junction.selected];
+    const currentStation = routeFrom(current).station.letter;
+    const alternateStation = routeFrom(junction.links[1 - junction.selected]).station.letter;
+    junction.currentLabel.textContent = currentStation;
+    junction.alternateLabel.textContent = "Clic " + alternateStation;
+    junction.button.classList.toggle("lower", junction.selected === 1);
+    junction.button.classList.toggle("on-route", route.edges.includes(current));
+    junction.button.classList.toggle("preview-source", junction === previewJunction);
+    junction.button.setAttribute("aria-label", "Aiguillage " + junction.number + ". Voie actuelle vers la gare " +
+      currentStation + ". Au clic, voie vers la gare " + alternateStation + ".");
+  }
+  entryRouteLabel.textContent = "Depuis l’entrée · gare " + route.station.letter;
+  alternateRouteLabel.toggleAttribute("data-preview", Boolean(preview));
+  alternateRouteLabel.textContent = preview ? "Après un clic sur cet aiguillage · gare " + preview.station.letter :
+    "Survole un aiguillage pour voir la voie après le clic.";
+}
+
+function renderTraffic() {
+  traffic.setTransform(trafficCanvas.width / WIDTH, 0, 0, trafficCanvas.height / HEIGHT, 0, 0);
+  traffic.clearRect(0, 0, WIDTH, HEIGHT);
+  for (const { stop, isCorrect, time } of arrivals) {
+    traffic.beginPath();
+    traffic.roundRect(stop.x - 30, stop.y - 30, 97, 60, 13);
+    traffic.strokeStyle = isCorrect ? "#a2f2d2" : "#ff9ca9";
+    traffic.globalAlpha = Math.max(0, 1 - (clock - time) / 1.5);
+    traffic.lineWidth = 4;
+    traffic.stroke();
+  }
+  traffic.globalAlpha = 1;
+  for (const train of trains) drawTrain(train);
+  if (!trains.length && queue.length) drawTrain({ edge: board.entry, distance: 0, destination: queue[0] });
+}
+
+function resize() {
+  const width = Math.max(1, Math.round(canvas.clientWidth * Math.min(devicePixelRatio, 2)));
+  const height = Math.max(1, Math.round(width * HEIGHT / WIDTH));
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = trafficCanvas.width = width;
+    canvas.height = trafficCanvas.height = height;
+  }
+  renderMap();
+  renderTraffic();
+}
+
+function frame(now) {
+  const dt = lastFrame ? Math.min((now - lastFrame) / 1000, .05) : 0;
+  lastFrame = now;
+  if (phase === "playing") {
+    tick(dt * Number(speedPicker.value) / 100);
+    renderTraffic();
+  }
+  requestAnimationFrame(frame);
+}
+
+LEVELS.forEach((rules, index) => levelPicker.add(new Option((index + 1) + " · " + rules.name, index)));
+const settings = readSettings();
+if (Number.isFinite(settings.speed)) speedPicker.value = settings.speed;
+if (["single", "manual", "convoy"].includes(settings.pace)) pacePicker.value = settings.pace;
+saveSettings();
+prepareLevel(0);
+new ResizeObserver(resize).observe(canvas);
+requestAnimationFrame(frame);
+
+levelPicker.addEventListener("change", () => prepareLevel(Number(levelPicker.value)));
+speedPicker.addEventListener("input", saveSettings);
+pacePicker.addEventListener("change", () => {
+  saveSettings();
+  updateControls();
+  if (phase === "playing") describeTraffic();
+});
+playButton.addEventListener("click", start);
+pauseButton.addEventListener("click", togglePause);
+launchButton.addEventListener("click", dispatchTrain);
+restartButton.addEventListener("click", () => {
+  prepareLevel(level);
+  start();
+  restartButton.focus({ preventScroll: true });
+});
+nextButton.addEventListener("click", () => {
+  prepareLevel(level + 1);
+  start();
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && phase === "playing") togglePause();
+});
