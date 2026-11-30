@@ -96,7 +96,7 @@ namespace Ikamy.Reminders
         private readonly System.Windows.Forms.Timer timer;
         private readonly HttpClient http;
         private readonly DismissedReminders dismissed;
-        private Reminder[] pending = new Reminder[0];
+        private Reminder[] pending;
         private ReminderWindow popup;
         private Reminder visibleReminder;
         private DateTime pollAfter = DateTime.MinValue;
@@ -114,11 +114,11 @@ namespace Ikamy.Reminders
             };
 
             controls = new ControlWindow(demo);
-            controls.TestRequested += OpenTest;
             controls.FormClosing += delegate(object sender, FormClosingEventArgs e)
             {
                 if (e.CloseReason != CloseReason.UserClosing) return;
                 e.Cancel = true;
+                controls.ClosePreview();
                 controls.Hide();
             };
 
@@ -159,8 +159,7 @@ namespace Ikamy.Reminders
                 string tokenPath = Path.Combine(DataDirectory, "token.dat");
                 if (!File.Exists(tokenPath))
                 {
-                    pending = new Reminder[0];
-                    controls.SetStatus("Accès à iKamy.ch à configurer.", false);
+                    SetUnavailable("Accès à iKamy.ch à configurer.");
                     return;
                 }
                 var token = Encoding.UTF8.GetString(ProtectedData.Unprotect(
@@ -173,14 +172,12 @@ namespace Ikamy.Reminders
                     {
                         if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
                         {
-                            pending = new Reminder[0];
-                            controls.SetStatus("Accès à iKamy.ch refusé.", false);
+                            SetUnavailable("Accès à iKamy.ch refusé.");
                             return;
                         }
                         if (!response.IsSuccessStatusCode)
                         {
-                            pending = new Reminder[0];
-                            controls.SetStatus("iKamy.ch indisponible (HTTP " + (int)response.StatusCode + ").", false);
+                            SetUnavailable("iKamy.ch indisponible (HTTP " + (int)response.StatusCode + ").");
                             return;
                         }
                         phase = "la lecture des rappels";
@@ -195,29 +192,29 @@ namespace Ikamy.Reminders
                 if (exiting) return;
                 controls.SetStatus("Connecté à iKamy.ch", true);
                 ShowNext();
+                UpdateCounts();
             }
             catch (Exception error)
             {
-                pending = new Reminder[0];
                 string reason = error.GetType().Name;
                 for (var cause = error; cause != null; cause = cause.InnerException)
                 {
                     var webError = cause as WebException;
                     if (webError != null) reason = webError.Status.ToString();
                 }
-                if (!exiting) controls.SetStatus("Échec de " + phase + " (" + reason + ").", false);
+                SetUnavailable("Échec de " + phase + " (" + reason + ").");
             }
             finally { polling = false; }
         }
 
         private void ShowNext()
         {
-            if (exiting) return;
+            if (exiting || pending == null) return;
             if (popup != null)
             {
                 var replacement = pending.FirstOrDefault(alert => alert.Replaces != null
                     && visibleReminder.Keys.Contains(alert.Replaces)
-                    && alert.Keys.Any(key => !dismissed.Contains(key)));
+                    && IsUndismissed(alert));
                 if (replacement != null)
                 {
                     popup.Close();
@@ -225,21 +222,48 @@ namespace Ikamy.Reminders
                 }
                 return;
             }
-            var next = pending.FirstOrDefault(alert => alert.Keys.Any(key => !dismissed.Contains(key)));
+            var next = pending.FirstOrDefault(IsUndismissed);
             if (next != null) OpenReminder(next);
         }
 
-        private void OpenTest(bool mum)
+        private bool IsUndismissed(Reminder reminder)
         {
-            if (popup == null) OpenReminder(Reminder.Preview(mum));
+            return reminder.Keys.Any(key => !dismissed.Contains(key));
+        }
+
+        private void SetUnavailable(string message)
+        {
+            if (exiting) return;
+            pending = null;
+            controls.SetStatus(message, false);
+            UpdateCounts();
+        }
+
+        private void UpdateCounts()
+        {
+            if (pending == null)
+            {
+                controls.SetReminderCounts(null, null);
+                return;
+            }
+
+            int yours = visibleReminder != null && !visibleReminder.Mum ? 1 : 0;
+            int mum = visibleReminder != null && visibleReminder.Mum ? 1 : 0;
+            foreach (var reminder in pending.Where(IsUndismissed))
+            {
+                if (visibleReminder != null && reminder.Keys.Intersect(visibleReminder.Keys).Any()) continue;
+                if (reminder.Mum) mum++;
+                else yours++;
+            }
+            controls.SetReminderCounts(yours, mum);
         }
 
         private void OpenReminder(Reminder reminder)
         {
+            controls.ClosePreview();
             var window = new ReminderWindow(reminder);
             popup = window;
             visibleReminder = reminder;
-            controls.SetTestingAvailable(false);
             window.FormClosed += delegate(object sender, FormClosedEventArgs e)
             {
                 popup = null;
@@ -247,7 +271,7 @@ namespace Ikamy.Reminders
                 if (exiting) return;
                 if (e.CloseReason == CloseReason.UserClosing && reminder.Keys.Length > 0)
                     dismissed.Record(reminder.Keys);
-                controls.SetTestingAvailable(true);
+                UpdateCounts();
                 pollAfter = DateTime.MinValue;
             };
             window.Show();
@@ -334,8 +358,9 @@ namespace Ikamy.Reminders
     internal sealed class ControlWindow : Form
     {
         private readonly Label status;
-        private readonly Button test;
-        internal event Action<bool> TestRequested;
+        private readonly Label yourCount;
+        private readonly Label mumCount;
+        private ReminderWindow preview;
 
         internal ControlWindow(bool demo)
         {
@@ -346,10 +371,12 @@ namespace Ikamy.Reminders
             ForeColor = Color.FromArgb(15, 23, 42);
             BackColor = Color.White;
             AutoScaleMode = AutoScaleMode.None;
-            ClientSize = layout.Size(420, 192);
+            ClientSize = layout.Size(420, 270);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             StartPosition = FormStartPosition.CenterScreen;
             MaximizeBox = false;
+            Activated += delegate { TopMost = true; };
+            Deactivate += delegate { TopMost = false; };
 
             var title = new Label { Text = "Rappels iKamy", Font = new Font("Segoe UI", 17F, FontStyle.Bold), AutoSize = true, Location = layout.Point(20, 18) };
             status = new Label
@@ -357,23 +384,44 @@ namespace Ikamy.Reminders
                 Name = "ConnectionStatus", Text = demo ? "Mode test" : "Connexion à iKamy.ch…", Location = layout.Point(22, 56),
                 Size = layout.Size(375, 26), ForeColor = Color.FromArgb(71, 85, 105), AutoEllipsis = true
             };
-            var personLabel = new Label { Text = "Aperçu", Location = layout.Point(22, 102), AutoSize = true };
-            var person = new ComboBox
+            var section = new Label
             {
-                Name = "PreviewPerson", AccessibleName = "Personne du rappel de test", DropDownStyle = ComboBoxStyle.DropDownList,
-                Location = layout.Point(22, 126), Width = layout.Pixels(154)
+                Text = "Rappels en cours", Location = layout.Point(22, 92), AutoSize = true,
+                ForeColor = Color.FromArgb(71, 85, 105)
             };
-            person.Items.AddRange(new object[] { "Pour toi", "Pour Maman" });
-            person.SelectedIndex = 0;
-            test = new Button
+            Controls.AddRange(new Control[] { title, status, section });
+            yourCount = AddReminderRow(layout, "Pour toi", 123, false);
+            mumCount = AddReminderRow(layout, "Pour Maman", 190, true);
+            SetReminderCounts(null, null);
+        }
+
+        private Label AddReminderRow(WindowScale layout, string person, int top, bool mum)
+        {
+            var row = new Panel
             {
-                Name = "TestDisplay", Text = "Tester l’affichage", Location = layout.Point(195, 123), Size = layout.Size(191, 37),
-                BackColor = Color.FromArgb(15, 23, 42), ForeColor = Color.White, FlatStyle = FlatStyle.Flat
+                Location = layout.Point(20, top), Size = layout.Size(380, 57), BackColor = Color.FromArgb(241, 245, 249)
             };
-            test.FlatAppearance.BorderSize = 0;
-            test.Click += delegate { if (TestRequested != null) TestRequested(person.SelectedIndex == 1); };
-            Controls.AddRange(new Control[] { title, status, personLabel, person, test });
-            AcceptButton = test;
+            var label = new Label
+            {
+                Text = person, Location = layout.Point(14, 7), AutoSize = true,
+                Font = new Font("Segoe UI", 10F, FontStyle.Bold)
+            };
+            var count = new Label
+            {
+                Name = mum ? "MumReminderCount" : "YourReminderCount", Location = layout.Point(14, 30),
+                AutoSize = true, ForeColor = Color.FromArgb(51, 65, 85)
+            };
+            var button = new Button
+            {
+                Name = mum ? "PreviewMum" : "PreviewYours", Text = "Aperçu", AccessibleName = "Aperçu · " + person,
+                Location = layout.Point(250, 10), Size = layout.Size(116, 37),
+                BackColor = ReminderWindow.RecipientColor(mum), ForeColor = this.ForeColor, FlatStyle = FlatStyle.Flat
+            };
+            button.FlatAppearance.BorderColor = ReminderWindow.RecipientAccent(mum);
+            button.Click += delegate { OpenPreview(mum); };
+            row.Controls.AddRange(new Control[] { label, count, button });
+            Controls.Add(row);
+            return count;
         }
 
         internal void SetStatus(string message, bool connected)
@@ -382,22 +430,55 @@ namespace Ikamy.Reminders
             status.ForeColor = connected ? Color.FromArgb(15, 118, 110) : Color.FromArgb(71, 85, 105);
         }
 
-        internal void SetTestingAvailable(bool enabled)
+        internal void SetReminderCounts(int? yours, int? mum)
         {
-            test.Enabled = enabled;
+            yourCount.Text = FormatCount(yours);
+            mumCount.Text = FormatCount(mum);
+        }
+
+        private static string FormatCount(int? count)
+        {
+            if (!count.HasValue) return "—";
+            if (count.Value == 0) return "Aucun rappel";
+            return count.Value == 1 ? "1 rappel" : count.Value + " rappels";
+        }
+
+        private void OpenPreview(bool mum)
+        {
+            ClosePreview();
+            preview = new ReminderWindow(Reminder.Preview(mum), isPreview: true);
+            preview.FormClosed += delegate { preview = null; };
+            preview.Show(this);
+        }
+
+        internal void ClosePreview()
+        {
+            if (preview != null) preview.Close();
         }
     }
 
     internal sealed class ReminderWindow : Form
     {
-        protected override bool ShowWithoutActivation { get { return true; } }
+        private readonly bool isPreview;
+        protected override bool ShowWithoutActivation { get { return !isPreview; } }
 
-        internal ReminderWindow(Reminder reminder)
+        internal static Color RecipientColor(bool mum)
         {
+            return mum ? Color.FromArgb(252, 165, 165) : Color.FromArgb(0, 220, 227);
+        }
+
+        internal static Color RecipientAccent(bool mum)
+        {
+            return mum ? Color.FromArgb(185, 28, 28) : Color.FromArgb(8, 145, 178);
+        }
+
+        internal ReminderWindow(Reminder reminder, bool isPreview = false)
+        {
+            this.isPreview = isPreview;
             var layout = new WindowScale();
             Color ink = Color.FromArgb(15, 23, 42);
-            Color tint = reminder.Mum ? Color.FromArgb(252, 165, 165) : Color.FromArgb(0, 220, 227);
-            Color accent = reminder.Mum ? Color.FromArgb(185, 28, 28) : Color.FromArgb(8, 145, 178);
+            Color tint = RecipientColor(reminder.Mum);
+            Color accent = RecipientAccent(reminder.Mum);
             Uri appointmentUrl;
             bool canOpen = Uri.TryCreate(reminder.Url, UriKind.Absolute, out appointmentUrl)
                 && appointmentUrl.Scheme == Uri.UriSchemeHttps && appointmentUrl.IsDefaultPort
@@ -405,7 +486,7 @@ namespace Ikamy.Reminders
                 && appointmentUrl.AbsolutePath == "/public/calendar.php";
             bool hasDetail = !string.IsNullOrEmpty(reminder.Detail);
             int contentHeight = hasDetail ? 220 : 193;
-            Text = "Rappel iKamy";
+            Text = isPreview ? "Aperçu de rappel iKamy" : "Rappel iKamy";
             AccessibleName = Text;
             Font = new Font("Segoe UI", 10F);
             ForeColor = ink;
