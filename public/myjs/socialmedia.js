@@ -1,11 +1,4 @@
-var pathArray = window.location.pathname.split('/');
-// console.log(pathArray.length);
-
-var str = "../";
-$path = window.location.protocol + "/" + "/" +
-    window.location.host + "/" +
-    pathArray[1] + "/";  // public
-// console.log($path);
+var socialIconPath = new URL('../img/social_media/', document.currentScript.src).href;
 
 var socialMedia = {
     facebook: 'http://facebook.com/kamran.nafisspour',
@@ -20,7 +13,7 @@ var socialList = function () {
         myList = document.querySelectorAll('.socialmediaicons');
     for (var key in arguments[0]) {
         output += '<li><a href="' + socialMedia[key] + '">' +
-            '<img src="' + $path + 'img/social_media/' + key + '.png" alt="icon for ' + key + '">' +
+            '<img src="' + socialIconPath + key + '.png" alt="icon for ' + key + '">' +
             '</a></li>';
     }
     output += '</ul>';

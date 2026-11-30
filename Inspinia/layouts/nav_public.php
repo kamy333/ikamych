@@ -33,6 +33,7 @@
                        href="<?php echo $Nav->path_public; ?>myLinks.php?category=Others"><?php echo ikamy_te('Links'); ?></a>
                 </li>
 
+                <li><a href="/jeux/"><?php echo h(ikamy_tr('Games', 'Jeu')); ?></a></li>
 
                 <?php if (User::is_admin()) { ?>
 

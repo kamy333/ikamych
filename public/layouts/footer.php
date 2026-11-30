@@ -19,7 +19,7 @@
 
 <script src="<?php echo $Nav->path_public; ?>js/bootstrap.min.js"></script>
 <script src="<?php echo $Nav->path_public; ?>js/flatpickr/flatpickr.min.js"></script>
-<script src="<?php echo $Nav->path_public; ?>myjs/socialmedia.js"></script>
+<script src="<?php echo $Nav->path_public; ?>myjs/socialmedia.js?v=<?php echo filemtime(__DIR__ . '/../myjs/socialmedia.js'); ?>"></script>
 <?php if (isset($_SESSION['user_id']) && (User::is_kamy() || User::is_admin())) { ?>
     <script src="<?php echo $Nav->path_public; ?>myjs/calendar-form.js?v=<?php echo filemtime(__DIR__ . '/../myjs/calendar-form.js'); ?>"></script>
 <?php } ?>

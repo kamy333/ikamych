@@ -114,6 +114,11 @@ if ($layout_context == "public") {
                     } ?>
                 ><a href="<?php echo $path_public; ?>myLinks.php?category=Others"><?php echo $nav_in_french ? 'Liens' : 'Links'; ?></a></li>
 
+                <?php $on_games_page = ($active_menu ?? '') === 'games'; ?>
+                <li<?php echo $on_games_page ? ' class="active"' : ''; ?>>
+                    <a href="/jeux/"<?php echo $on_games_page ? ' aria-current="page"' : ''; ?>><?php echo h(ikamy_tr('Games', 'Jeu')); ?></a>
+                </li>
+
                 <?php if (isset($_SESSION["user_id"]) && User::is_kamy()) { ?>
                     <li
                         <?php if (isset($active_menu) && $active_menu == "saved_links") {

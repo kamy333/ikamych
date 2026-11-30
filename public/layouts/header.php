@@ -24,7 +24,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <title>ikamy.ch
+    <title><?php if (!empty($public_page_title)) { echo h($public_page_title) . ' | '; } ?>ikamy.ch
         <?php if ($layout_context == "admin") {
             echo "Admin";
         } ?>

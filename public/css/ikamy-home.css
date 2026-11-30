@@ -81,6 +81,81 @@
     letter-spacing: -.035em;
 }
 
+.ikamy-games__header {
+    margin-bottom: clamp(20px, 3vw, 34px);
+}
+
+.ikamy-games__header h1 {
+    font-size: clamp(36px, 6vw, 60px);
+    line-height: 1.05;
+}
+
+.ikamy-games__header p {
+    margin: 12px 0 0;
+    color: var(--ikamy-muted);
+    font-size: 16px;
+}
+
+.ikamy-games__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+    gap: 20px;
+}
+
+.ikamy-games__card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid var(--ikamy-line);
+    border-radius: 14px;
+    background-color: var(--ikamy-card);
+    color: var(--ikamy-ink);
+    box-shadow: 0 12px 30px rgba(11, 40, 104, .08);
+}
+
+.ikamy-games__card:hover,
+.ikamy-games__card:focus {
+    border-color: var(--ikamy-accent);
+    color: var(--ikamy-ink);
+    text-decoration: none;
+}
+
+.ikamy-games__card:focus-visible {
+    outline: 3px solid var(--ikamy-accent);
+    outline-offset: 3px;
+}
+
+.ikamy-games__card img {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 27 / 17;
+    background-color: #11182a;
+    object-fit: cover;
+}
+
+.ikamy-games__card-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 18px 20px 20px;
+}
+
+.ikamy-games__card h2 {
+    font-size: 30px;
+}
+
+.ikamy-games__card p {
+    margin: 9px 0 18px;
+    color: var(--ikamy-muted);
+}
+
+.ikamy-games__card .ikamy-button {
+    margin-top: auto;
+}
+
 .ikamy-button,
 .ikamy-text-link {
     display: inline-flex;
