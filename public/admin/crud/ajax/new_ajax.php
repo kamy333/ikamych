@@ -48,12 +48,13 @@ if (request_is_post() && request_is_same_domain()) {
         $valid = $new_item->form_validation();
 
         if (empty($valid->errors)) {
+            $record_label = rtrim($class_name . ' ' . ($new_item->pseudo ?? ''));
             if ($new_item->save()) {
-                $session->message($class_name . $new_item->pseudo . " " . "has been $text_post with ID (" . $new_item->id . ")");
+                $session->message($record_label . " has been $text_post with ID (" . $new_item->id . ")");
                 $session->ok(true);
                 redirect_to(modal_form_return_url($class_name::$page_manage, $class_name, 'created', $new_item->id));
             } else {
-                $message = ($class_name . $new_item->pseudo . " " . "$text_post1 failed");
+                $message = "$record_label $text_post1 failed";
                 $session->message($message);
                 redirect_to(modal_form_return_url($class_name::$page_manage, $class_name, 'error'));
 

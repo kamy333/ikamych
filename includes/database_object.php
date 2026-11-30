@@ -342,7 +342,9 @@ class DatabaseObject
 
 //       $array_classes=['MyExpensePerson', 'MyHouseExpense'];
 
-        $is_new_page = isset($_SERVER['PHP_SELF']) && basename($_SERVER['PHP_SELF']) === 'new_ajax.php';
+        $script_name = basename($_SERVER['PHP_SELF'] ?? '');
+        $is_new_page = $script_name === 'new_ajax.php';
+        $crud_mode = str_ends_with($script_name, '_ajax.php') ? 'ajax' : 'data';
         $link_class = " class='admin-crud-form-nav__link'";
         $output .= "<nav class='admin-crud-form-nav' aria-label='Form navigation'>";
 //      $output .= get_called_class().BR;
@@ -358,7 +360,7 @@ class DatabaseObject
         }
 
         foreach ($array_classes as $class) {
-            call_user_func_array([$class, 'change_to_unique_data'], ['data']);
+            $class::change_to_unique_data($crud_mode);
 
             $href = clean_query_string($class::$page_manage);
             $output .= "<a{$link_class} href=\"" . h($href) . "\"><i class='fa fa-list' aria-hidden='true'></i><span>Manage " . h($class::$page_name) . "</span></a>";

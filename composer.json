@@ -9,7 +9,7 @@
         "jenssegers/date": "^4.0",
         "jimmiw/php-time-ago": "^2.0.5",
         "mistic100/randomcolor": "^1.0",
-        "twig/twig": "^3.27",
+        "twig/twig": "^3.31.1",
         "guzzlehttp/guzzle": "^7.15.2",
         "guzzlehttp/psr7": "^2.13.0",
         "ext-curl": "*",
