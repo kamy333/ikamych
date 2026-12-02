@@ -1,0 +1,742 @@
+(() => {
+  'use strict';
+
+  const page = document.querySelector('.page');
+  const viewToggle = document.querySelector('#expand-game');
+  const setFullscreenExit = window.createGameFullscreenExit?.(page, reduceGame);
+  const restart = document.querySelector('#restart');
+  const layer = document.querySelector('#drops');
+  const effects = document.querySelector('#drop-effects');
+  const board = layer.closest('.board');
+  const calculationHistory = window.pluieHistory;
+  const historyDialog = document.querySelector('#history-dialog');
+  const round = document.querySelector('#round');
+  const startPractice = document.querySelector('#start-practice');
+  const stopRound = document.querySelector('#stop-round');
+  const roundPreset = document.querySelector('#round-preset');
+  const scoreLabel = document.querySelector('#score-label');
+  const scoreText = document.querySelector('#score');
+  const bestText = document.querySelector('#best');
+  const bestStat = document.querySelector('#best-stat');
+  const successStat = document.querySelector('#success-stat');
+  const successText = document.querySelector('#success');
+  const livesLabel = document.querySelector('#lives-label');
+  const livesText = document.querySelector('#lives');
+  const continuousSummary = document.querySelector('#continuous-summary');
+  const checkpointOutputs = new Map([
+    [50, document.querySelector('#record-50')],
+    [100, document.querySelector('#record-100')],
+  ]);
+  const overlay = document.querySelector('#overlay');
+  const overlayMessage = document.querySelector('#overlay-message');
+  const form = document.querySelector('#answer-form');
+  const voiceToggle = form.querySelector('#voice-toggle');
+  const answerControls = document.querySelector('#answer-controls');
+  const answer = document.querySelector('#answer');
+  const erase = document.querySelector('#erase');
+  const optionsToggle = document.querySelector('#options-toggle');
+  const gameOptions = document.querySelector('#game-options');
+  const dropSizeSetting = document.querySelector('#drop-size-setting');
+  const expandedDropSettings = document.querySelector('#expanded-drop-settings');
+  const settingsTransfer = gameOptions.querySelector('.settings-transfer');
+  const feedback = document.querySelector('#feedback');
+  const copySettings = document.querySelector('#copy-settings');
+  const settingsFile = document.querySelector('#settings-file');
+  const settingsLink = document.querySelector('#settings-link');
+  const settingsStatus = document.querySelector('#settings-status');
+
+  const preferences = {
+    keypadSize: { control: document.querySelector('#keypad-size'), target: form },
+    keypadSpacing: { control: document.querySelector('#keypad-spacing'), target: form },
+    dropSize: { control: document.querySelector('#drop-size'), target: board },
+    scoreMode: { control: document.querySelector('#score-mode') },
+  };
+  const settingsFormat = 'ikamy.pluie-de-calculs';
+  const settingsVersion = 1;
+  const settingsLimit = 4096;
+
+  const laneCenters = [13, 38, 62, 87];
+  const startHeight = 12;
+  const startingLives = 3;
+  const pointsPerDrop = 10;
+  const voiceGraceSeconds = 1;
+  const practicePreset = 'practice:practice';
+  const presets = new Map(Array.from(roundPreset.options, option => {
+    const [mode, level] = option.value.split(':');
+    return [option.value, { mode, level }];
+  }));
+  const profiles = {
+    practice: {
+      speed: 3.2, maxSpeed: 6.2, interval: 7, minInterval: 3.5, rampSeconds: 175,
+      limit: 9, maxLimit: 14, table: 3, operations: ['+', '−'],
+    },
+    easy: {
+      speed: 4.2, maxSpeed: 9, interval: 5.4, minInterval: 2.4, rampSeconds: 135,
+      limit: 10, table: 3, extraAt: 65, operations: ['+', '−'], extra: '×',
+    },
+    normal: {
+      speed: 5.4, maxSpeed: 12.3, interval: 4.2, minInterval: 1.7, rampSeconds: 120,
+      limit: 19, table: 5, extraAt: 42, operations: ['+', '−', '×'], extra: '÷',
+    },
+    hard: {
+      speed: 6.8, maxSpeed: 14.9, interval: 3.2, minInterval: 1.3, rampSeconds: 105,
+      limit: 34, table: 8, extraAt: 0, operations: ['+', '−', '×'], extra: '÷',
+    },
+  };
+  const roundLabels = { ready: 'Jouer', playing: 'Pause', paused: 'Reprendre', ended: 'Rejouer' };
+
+  let phase = 'ready';
+  let roundConfig = presets.get(roundPreset.value);
+  let drops = [];
+  let successful = 0;
+  let resolved = 0;
+  let lives = startingLives;
+  let elapsed = 0;
+  let nextDropAt = 0;
+  let frame;
+  let lastTime = null;
+  let splashHeight = 81;
+  let dropSpacing = 18;
+  let speedScale = 1;
+  let nativeFullscreen = false;
+  const records = new Map();
+
+  function isContinuous() {
+    return roundConfig.mode !== 'classic';
+  }
+
+  function roundInProgress() {
+    return phase === 'playing' || phase === 'paused';
+  }
+
+  function showsUnits() {
+    return preferences.scoreMode.control.value === 'units';
+  }
+
+  function recordKey() {
+    return `${settingsFormat}.record.${roundConfig.level}`;
+  }
+
+  function checkpointKey(target) {
+    return `${settingsFormat}.record.continuous.${roundConfig.level}.${target}`;
+  }
+
+  function refreshRecord(key, maximum = Number.MAX_SAFE_INTEGER) {
+    try {
+      const stored = localStorage.getItem(key);
+      if (stored === null) return;
+      const value = Number(stored);
+      if (Number.isSafeInteger(value) && value >= 0 && value <= maximum) {
+        records.set(key, Math.max(value, records.get(key) ?? 0));
+      }
+    } catch {
+      // Keep the records achieved in this tab when storage is unavailable.
+    }
+  }
+
+  function saveBest(key, value, maximum) {
+    refreshRecord(key, maximum);
+    if (value <= (records.get(key) ?? -1)) return;
+    records.set(key, value);
+    try {
+      localStorage.setItem(key, String(value));
+    } catch {
+      // Keep displaying the record achieved in this tab.
+    }
+  }
+
+  function settleDrop(correct) {
+    resolved++;
+    if (correct) successful++;
+    if (isContinuous() && checkpointOutputs.has(resolved)) {
+      saveBest(checkpointKey(resolved), successful, resolved);
+    }
+  }
+
+  function displayScores() {
+    const units = showsUnits();
+    const continuous = isContinuous();
+    const ratio = `${successful} / ${resolved}`;
+    const best = records.get(recordKey()) ?? 0;
+    scoreLabel.textContent = units ? 'Réussies' : 'Score';
+    scoreText.textContent = units ? ratio : successful * pointsPerDrop;
+    bestStat.hidden = continuous;
+    bestText.textContent = units ? Math.floor(best / pointsPerDrop) : best;
+    successStat.hidden = !continuous || units;
+    successText.textContent = ratio;
+    livesLabel.textContent = continuous ? 'Manquées' : 'Vies';
+    livesText.textContent = continuous ? resolved - successful : lives;
+    continuousSummary.hidden = !continuous;
+    if (continuous) {
+      for (const [target, output] of checkpointOutputs) {
+        const record = records.get(checkpointKey(target));
+        output.textContent = record === undefined ? '—' : `${record} / ${target}`;
+      }
+    }
+  }
+
+  function report(message = '', kind = 'info') {
+    feedback.textContent = message;
+    feedback.dataset.kind = kind;
+  }
+
+  function showPhase(next) {
+    phase = next;
+    board.dataset.phase = next;
+    round.textContent = roundLabels[phase];
+    if (restart) restart.disabled = phase === 'ready';
+    const canAnswer = phase === 'playing';
+    answerControls.disabled = !canAnswer;
+    answer.disabled = !canAnswer;
+    const active = roundInProgress();
+    roundPreset.disabled = active;
+    startPractice.hidden = active || roundConfig.mode === 'practice';
+    stopRound.hidden = !isContinuous() || !active;
+    overlay.hidden = phase !== 'paused' && phase !== 'ended';
+    overlayMessage.textContent = phase === 'paused' ? 'Pause' : 'Partie terminée';
+  }
+
+  function showOptions(open) {
+    gameOptions.hidden = !open;
+    optionsToggle.setAttribute('aria-expanded', String(open));
+  }
+
+  function setExpanded(expanded) {
+    if (page.hasAttribute('data-expanded') === expanded) return;
+    page.toggleAttribute('data-expanded', expanded);
+    viewToggle.textContent = expanded ? 'Réduire' : 'Agrandir';
+    setFullscreenExit?.(expanded);
+    if (expanded) {
+      showOptions(false);
+      expandedDropSettings?.append(dropSizeSetting);
+    } else if (expandedDropSettings) {
+      settingsTransfer.before(dropSizeSetting);
+    }
+    measureBoard();
+    (phase === 'playing' ? answer : viewToggle).focus({ preventScroll: true });
+  }
+
+  async function expandGame() {
+    setExpanded(true);
+    if (!page.requestFullscreen || document.fullscreenElement) return;
+    try {
+      await page.requestFullscreen();
+    } catch {
+      // The expanded layout is also available inside the browser viewport.
+    }
+  }
+
+  function exitNativeFullscreen() {
+    if (document.fullscreenElement === page) document.exitFullscreen().catch(() => {});
+  }
+
+  function reduceGame() {
+    setExpanded(false);
+    exitNativeFullscreen();
+  }
+
+  function syncFullscreen() {
+    if (document.fullscreenElement === page) {
+      if (page.hasAttribute('data-expanded')) nativeFullscreen = true;
+      else exitNativeFullscreen();
+    } else if (nativeFullscreen) {
+      nativeFullscreen = false;
+      setExpanded(false);
+    }
+  }
+
+  function acceptsSetting(control, value) {
+    return Array.from(control.options).some(option => option.value === value);
+  }
+
+  function presetValue(mode, level) {
+    return mode === 'practice' ? practicePreset : `${mode}:${level === 'practice' ? 'normal' : level}`;
+  }
+
+  function setRoundPreset(value) {
+    roundPreset.value = value;
+    const { mode, level } = presets.get(value);
+    try {
+      localStorage.setItem(`${settingsFormat}.gameMode`, mode);
+      localStorage.setItem(`${settingsFormat}.difficulty`, level);
+    } catch {
+      // Keep the selection active even when browser storage is unavailable.
+    }
+  }
+
+  try {
+    const mode = localStorage.getItem(`${settingsFormat}.gameMode`) ?? 'classic';
+    const level = localStorage.getItem(`${settingsFormat}.difficulty`) ?? 'normal';
+    const savedPreset = presetValue(mode, level);
+    if (presets.has(savedPreset)) roundPreset.value = savedPreset;
+  } catch {
+    // Use the default choice when browser storage is unavailable.
+  }
+
+  function setPreference(name, value) {
+    const { control, target } = preferences[name];
+    control.value = value;
+    if (target) target.dataset[name] = value;
+    if (target === board) measureBoard();
+    try {
+      localStorage.setItem(`${settingsFormat}.${name}`, value);
+    } catch {
+      // Keep the setting active even when browser storage is unavailable.
+    }
+  }
+
+  for (const [name, { control }] of Object.entries(preferences)) {
+    let saved;
+    try {
+      saved = localStorage.getItem(`${settingsFormat}.${name}`);
+    } catch {
+      // The control supplies the default when browser storage is unavailable.
+    }
+    setPreference(name, acceptsSetting(control, saved) ? saved : control.value);
+    control.addEventListener('change', () => {
+      if (name === 'dropSize' && page.hasAttribute('data-expanded')) pause();
+      setPreference(name, control.value);
+      if (name === 'scoreMode') displayScores();
+      settingsLink.hidden = true;
+      showSettingsMessage('');
+    });
+  }
+
+  preferences.dropSize.control.addEventListener('pointerdown', () => {
+    if (page.hasAttribute('data-expanded')) pause();
+  });
+
+  function settingsData() {
+    const settings = Object.fromEntries(Object.entries(preferences).map(([name, { control }]) => [name, control.value]));
+    const { mode, level } = presets.get(roundPreset.value);
+    settings.gameMode = mode;
+    settings.difficulty = level;
+    return { format: settingsFormat, version: settingsVersion, settings };
+  }
+
+  function applySettings(data) {
+    const settings = data?.settings;
+    if (data?.format !== settingsFormat || data.version !== settingsVersion || !settings) {
+      throw new Error('Réglages invalides');
+    }
+    const values = Object.entries(preferences).map(([name, { control }]) => {
+      const value = name === 'scoreMode' && !Object.hasOwn(settings, name) ? control.value : settings[name];
+      if (!acceptsSetting(control, value)) throw new Error('Réglages invalides');
+      return [name, value];
+    });
+    const selected = presets.get(roundPreset.value);
+    const mode = Object.hasOwn(settings, 'gameMode') ? settings.gameMode : selected.mode;
+    const level = Object.hasOwn(settings, 'difficulty') ? settings.difficulty : selected.level;
+    const nextPreset = presetValue(mode, level);
+    if (!presets.has(nextPreset)) throw new Error('Réglages invalides');
+    pause();
+    for (const [name, value] of values) setPreference(name, value);
+    setRoundPreset(nextPreset);
+    const presetChanged = roundConfig !== presets.get(nextPreset);
+    if (presetChanged && !roundInProgress()) prepare();
+    else displayScores();
+    settingsLink.hidden = true;
+    return presetChanged && roundInProgress()
+      ? 'Réglages chargés. Le mode sera appliqué à la prochaine partie.'
+      : 'Réglages personnels chargés.';
+  }
+
+  function showSettingsMessage(message, kind = 'info') {
+    settingsStatus.textContent = message;
+    settingsStatus.dataset.kind = kind;
+  }
+
+  function publishSettingsMessage(message, kind) {
+    if (gameOptions.hidden) report(message, kind);
+    showSettingsMessage(message, kind);
+  }
+
+  function loadSettingsLink() {
+    if (!location.hash.startsWith('#reglages=')) return;
+    try {
+      if (location.hash.length > settingsLimit) throw new Error('Lien trop long');
+      const raw = new URLSearchParams(location.hash.slice(1)).get('reglages');
+      publishSettingsMessage(applySettings(JSON.parse(raw)));
+    } catch {
+      publishSettingsMessage('Ce lien de réglages est invalide.', 'error');
+    }
+    try {
+      history.replaceState(history.state, '', location.pathname + location.search);
+    } catch {
+      // The settings are applied even if the address bar cannot be updated.
+    }
+  }
+
+  function pickInteger(min, max) {
+    return min + Math.floor(Math.random() * (max - min + 1));
+  }
+
+  function problem() {
+    const profile = profiles[roundConfig.level];
+    const stage = Math.floor(elapsed / 23);
+    const limit = Math.min(profile.maxLimit ?? 65, profile.limit + stage * 5);
+    const table = Math.min(12, profile.table + stage);
+    const operators = profile.extra && elapsed >= profile.extraAt ? [...profile.operations, profile.extra] : profile.operations;
+    const operator = operators[pickInteger(0, operators.length - 1)];
+    let left;
+    let right;
+    let result;
+
+    switch (operator) {
+      case '+':
+        left = pickInteger(1, limit);
+        right = pickInteger(1, limit);
+        result = left + right;
+        break;
+      case '−':
+        left = pickInteger(2, limit);
+        right = pickInteger(1, left);
+        result = left - right;
+        break;
+      case '×':
+        left = pickInteger(2, table);
+        right = pickInteger(2, Math.min(12, table + 2));
+        result = left * right;
+        break;
+      case '÷':
+        right = pickInteger(2, table);
+        result = pickInteger(2, Math.min(12, table + 2));
+        left = right * result;
+        break;
+    }
+    return { label: `${left} ${operator} ${right}`, result };
+  }
+
+  function position(element, lane, height) {
+    element.style.setProperty('--x', `${laneCenters[lane]}%`);
+    element.style.setProperty('--y', `${height}%`);
+  }
+
+  function measureBoard() {
+    if (!layer.clientHeight) return;
+    const style = getComputedStyle(board);
+    const previousLine = splashHeight;
+    speedScale = layer.clientWidth / layer.clientHeight;
+    const height = Number(style.getPropertyValue('--drop-height')) * speedScale;
+    splashHeight = parseFloat(style.getPropertyValue('--waterline')) - height / 2;
+    dropSpacing = height + 2;
+    if (splashHeight === previousLine) return;
+    for (const drop of drops) {
+      const progress = (drop.height - startHeight) / (previousLine - startHeight);
+      drop.height = startHeight + progress * (splashHeight - startHeight);
+      position(drop.element, drop.lane, drop.height);
+    }
+  }
+
+  function addDrop(label, lane, height) {
+    const element = document.createElement('span');
+    element.className = 'drop';
+    element.textContent = label;
+    position(element, lane, height);
+    layer.append(element);
+    return element;
+  }
+
+  function spawnDrop() {
+    const openLanes = laneCenters.map((_, index) => index)
+      .filter(lane => !drops.some(drop => drop.lane === lane && drop.height < startHeight + dropSpacing));
+    if (!openLanes.length) return;
+    const lane = openLanes[pickInteger(0, openLanes.length - 1)];
+    let equation = problem();
+    for (let attempt = 0; attempt < 8 && drops.some(drop => drop.result === equation.result); attempt++) {
+      equation = problem();
+    }
+    drops.push({
+      label: equation.label,
+      result: equation.result,
+      historyEntry: calculationHistory.recordDrop(equation.label, equation.result),
+      lane,
+      height: startHeight,
+      element: addDrop(equation.label, lane, startHeight),
+    });
+  }
+
+  function showImpact(drop, correct) {
+    calculationHistory.resolveDrop(drop.historyEntry, correct ? 'correct' : 'missed');
+    drop.element.remove();
+    const impact = document.createElement('span');
+    impact.className = `drop-impact ${correct ? 'splash' : 'missed-splash'}`;
+    const mark = document.createElement('span');
+    mark.className = 'impact-mark';
+    mark.textContent = correct ? `+${showsUnits() ? 1 : pointsPerDrop}` : `× ${drop.result}`;
+    impact.append(mark);
+    position(impact, drop.lane, drop.height);
+    effects.append(impact);
+    setTimeout(() => impact.remove(), 1150);
+  }
+
+  function tick(now) {
+    const step = lastTime === null ? 0 : Math.min((now - lastTime) / 1000, .1);
+    lastTime = now;
+    elapsed += step;
+    const profile = profiles[roundConfig.level];
+    const progress = Math.min(1, elapsed / profile.rampSeconds);
+    const speed = (profile.speed + (profile.maxSpeed - profile.speed) * progress) * speedScale;
+    const voiceListening = voiceToggle.getAttribute('aria-pressed') === 'true';
+    const stillFalling = [];
+    let missed = 0;
+    for (const drop of drops) {
+      drop.height = Math.min(splashHeight, drop.height + speed * step);
+      if (drop.height >= splashHeight && voiceListening && drop.graceUntil === undefined) {
+        drop.graceUntil = elapsed + voiceGraceSeconds;
+        drop.element.classList.add('drop-at-water');
+      }
+      if (drop.height >= splashHeight && (!voiceListening || elapsed >= drop.graceUntil)) {
+        showImpact(drop, false);
+        missed++;
+        settleDrop(false);
+      } else {
+        position(drop.element, drop.lane, drop.height);
+        stillFalling.push(drop);
+      }
+    }
+    drops = stillFalling;
+
+    if (missed) {
+      if (!isContinuous()) lives = Math.max(0, lives - missed);
+      displayScores();
+      if (!isContinuous() && !lives) {
+        finishRound('Partie terminée', 'error');
+        return;
+      }
+      const message = missed === 1 ? 'Goutte manquée.' : `${missed} gouttes manquées.`;
+      report(isContinuous() ? message : `${message} ${lives} ${lives > 1 ? 'vies restantes' : 'vie restante'}.`, 'error');
+    }
+
+    if (elapsed >= nextDropAt) {
+      spawnDrop();
+      nextDropAt = elapsed + profile.interval - (profile.interval - profile.minInterval) * progress;
+    }
+    frame = requestAnimationFrame(tick);
+  }
+
+  function resetRound() {
+    roundConfig = presets.get(roundPreset.value);
+    successful = 0;
+    resolved = 0;
+    lives = startingLives;
+    elapsed = 0;
+    nextDropAt = profiles[roundConfig.level].interval;
+    drops = [];
+    answer.value = '';
+    layer.replaceChildren();
+    effects.replaceChildren();
+    refreshRecord(recordKey());
+    if (isContinuous()) {
+      for (const target of checkpointOutputs.keys()) refreshRecord(checkpointKey(target), target);
+    }
+    displayScores();
+  }
+
+  function prepare() {
+    resetRound();
+    addDrop('7 + 5', 0, 23);
+    addDrop('3 × 6', 2, 39);
+    addDrop('18 − 9', 1, 63);
+    report();
+    showPhase('ready');
+  }
+
+  function resume() {
+    showOptions(false);
+    showPhase('playing');
+    report();
+    answer.focus({ preventScroll: true });
+    lastTime = null;
+    frame = requestAnimationFrame(tick);
+  }
+
+  function pause() {
+    if (phase !== 'playing') return;
+    cancelAnimationFrame(frame);
+    showPhase('paused');
+    report('Partie en pause.');
+  }
+
+  function start() {
+    cancelAnimationFrame(frame);
+    resetRound();
+    spawnDrop();
+    resume();
+  }
+
+  function finishRound(title, kind) {
+    cancelAnimationFrame(frame);
+    showOptions(false);
+    showPhase('ended');
+    overlayMessage.textContent = title;
+    const result = isContinuous() || showsUnits() ? `Résultat : ${successful} / ${resolved}.` : `Score : ${successful * pointsPerDrop}.`;
+    report(`${title}. ${result}`, kind);
+    round.focus({ preventScroll: true });
+  }
+
+  round.addEventListener('click', () => {
+    if (phase === 'playing') pause();
+    else if (phase === 'paused') resume();
+    else start();
+  });
+  restart?.addEventListener('click', start);
+  startPractice.addEventListener('click', () => {
+    if (roundInProgress()) return;
+    setRoundPreset(practicePreset);
+    start();
+  });
+  stopRound.addEventListener('click', () => {
+    if (isContinuous() && roundInProgress()) finishRound('Partie arrêtée', 'info');
+  });
+  viewToggle.addEventListener('click', () => {
+    if (page.hasAttribute('data-expanded')) reduceGame();
+    else expandGame();
+  });
+  document.addEventListener('fullscreenchange', syncFullscreen);
+  roundPreset.addEventListener('change', () => {
+    if (roundInProgress()) return;
+    setRoundPreset(roundPreset.value);
+    prepare();
+  });
+  document.querySelector('#open-history').addEventListener('click', () => {
+    pause();
+    calculationHistory.open();
+  });
+  optionsToggle.addEventListener('click', () => {
+    const open = gameOptions.hidden;
+    if (open) pause();
+    showOptions(open);
+  });
+
+  copySettings.addEventListener('click', async () => {
+    const link = new URL(location.pathname, location.origin);
+    link.hash = new URLSearchParams({ reglages: JSON.stringify(settingsData()) }).toString();
+    try {
+      await navigator.clipboard.writeText(link.href);
+      settingsLink.hidden = true;
+      showSettingsMessage('Lien copié.');
+      return;
+    } catch {
+      settingsLink.value = link.href;
+      settingsLink.hidden = false;
+      settingsLink.focus({ preventScroll: true });
+      settingsLink.select();
+      try {
+        if (document.execCommand('copy')) {
+          settingsLink.hidden = true;
+          copySettings.focus({ preventScroll: true });
+          showSettingsMessage('Lien copié.');
+          return;
+        }
+      } catch {
+        // Leave the link selected so it can be copied manually.
+      }
+      showSettingsMessage('Copie le lien sélectionné.');
+    }
+  });
+
+  document.querySelector('#export-settings').addEventListener('click', () => {
+    const file = new Blob([JSON.stringify(settingsData(), null, 2) + '\n'], { type: 'application/json' });
+    const url = URL.createObjectURL(file);
+    const download = document.createElement('a');
+    download.href = url;
+    download.download = 'pluie-de-calculs-reglages.json';
+    document.body.append(download);
+    download.click();
+    download.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showSettingsMessage('Fichier de réglages exporté.');
+  });
+
+  document.querySelector('#import-settings').addEventListener('click', () => settingsFile.click());
+  settingsFile.addEventListener('change', async () => {
+    const file = settingsFile.files[0];
+    if (!file) return;
+    try {
+      if (file.size > settingsLimit) throw new Error('Fichier trop volumineux');
+      showSettingsMessage(applySettings(JSON.parse(await file.text())));
+    } catch {
+      showSettingsMessage('Ce fichier ne contient pas des réglages de Pluie de calculs.', 'error');
+    } finally {
+      settingsFile.value = '';
+    }
+  });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (phase !== 'playing') return;
+    answer.focus({ preventScroll: true });
+    if (!answer.value) return;
+
+    const result = Number(answer.value);
+    answer.value = '';
+    const match = drops.findIndex(drop => drop.result === result);
+    if (match < 0) {
+      calculationHistory.recordAttempt(result, drops.map(({ label, result }) => ({ label, result })));
+      report('Aucune goutte ne correspond.', 'error');
+      return;
+    }
+
+    const [drop] = drops.splice(match, 1);
+    showImpact(drop, true);
+    settleDrop(true);
+    if (!isContinuous()) saveBest(recordKey(), successful * pointsPerDrop);
+    displayScores();
+    report(showsUnits() ? 'Bonne réponse. +1 unité !' : `Bonne réponse. +${pointsPerDrop} points !`);
+  });
+
+  answer.addEventListener('input', () => { answer.value = answer.value.replace(/[^0-9]/g, '').slice(0, 3); });
+  function eraseLastDigit() {
+    answer.value = answer.value.slice(0, -1);
+  }
+
+  erase.addEventListener('click', () => {
+    if (phase !== 'playing') return;
+    eraseLastDigit();
+    answer.focus({ preventScroll: true });
+  });
+
+  document.querySelector('#keypad').addEventListener('click', event => {
+    if (phase !== 'playing') return;
+    const key = event.target.closest('button');
+    if (key?.dataset.digit && answer.value.length < 3) answer.value += key.dataset.digit;
+  });
+
+  document.addEventListener('keydown', event => {
+    if (historyDialog.open) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Escape' && page.hasAttribute('data-expanded')) {
+      event.preventDefault();
+      reduceGame();
+      return;
+    }
+    if (phase !== 'playing') return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      pause();
+      round.focus({ preventScroll: true });
+      return;
+    }
+    if (event.target === answer || event.target.closest('select, a')) return;
+    if (/^[0-9]$/.test(event.key) && answer.value.length < 3) {
+      event.preventDefault();
+      answer.value += event.key;
+    } else if (event.key === 'Backspace') {
+      event.preventDefault();
+      eraseLastDigit();
+    } else if (event.key === 'Enter' && !event.target.closest('button')) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) pause();
+  });
+
+  new ResizeObserver(measureBoard).observe(layer);
+  window.addEventListener('hashchange', loadSettingsLink);
+  prepare();
+  loadSettingsLink();
+})();

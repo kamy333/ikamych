@@ -45,7 +45,7 @@
       font: 800 clamp(19px, 4vw, 28px)/1.1 var(--mono);
       letter-spacing: .12em;
     }
-    button, .back, select {
+    button, select {
       min-height: 43px;
       display: inline-flex;
       align-items: center;
@@ -61,15 +61,21 @@
       cursor: pointer;
       touch-action: manipulation;
     }
-    .back { justify-self: start; gap: 6px; }
+    .back { justify-self: start; }
     #pause { justify-self: end; }
-    button:not(:disabled):hover, .back:hover, select:not(:disabled):hover { background: #283a2c; border-color: #728c6f; }
-    button:focus-visible, .back:focus-visible, select:focus-visible, canvas:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
+    button:not(:disabled):hover, select:not(:disabled):hover { background: #283a2c; border-color: #728c6f; }
+    button:focus-visible, select:focus-visible, canvas:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
     button:disabled, select:disabled { color: var(--muted); cursor: default; opacity: .7; }
     main { padding-block: 19px 22px; }
     .setup { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; }
     .setup label { font-weight: 650; font-size: 13px; }
     #start-level { min-width: 155px; }
+    #restart { min-height: 44px; margin-inline-start: auto; }
+    body[data-standalone-expanded] .shell {
+      width: min(1160px, calc(100% - 24px), max(580px, calc((100dvh - 174px) * 16 / 9)));
+    }
+    body[data-standalone-expanded] main { padding-block: 8px; }
+    body[data-standalone-expanded] .help { display: none; }
     .game { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); box-shadow: 0 15px 40px #0005; }
     .scoreboard {
       display: grid;
@@ -144,7 +150,7 @@
     @media (max-width: 440px) {
       .shell { width: calc(100% - 20px); }
       .topbar-inner { min-height: 53px; gap: 5px; }
-      .back, #pause { min-height: 40px; padding-inline: 8px; font-size: 12px; }
+      #pause { min-height: 40px; padding-inline: 8px; font-size: 12px; }
       main { padding-top: 11px; }
       .scoreboard { padding-inline: 4px; }
       .score-label, #level { font-size: 9px; letter-spacing: .03em; }
@@ -154,11 +160,17 @@
       #action { min-height: 40px; margin-top: 9px; font-size: 12px; }
     }
   </style>
+  <link rel="stylesheet" href="/jeux/back-to-games.css">
+  <link rel="stylesheet" href="/jeux/fullscreen-exit.css">
+  <link rel="stylesheet" href="/jeux/game-language.css">
+  <script src="/jeux/game-translations.js" defer></script>
+  <script src="/jeux/game-language.js" defer></script>
+  <script src="/jeux/fullscreen-exit.js" defer></script>
 </head>
 <body>
   <header class="topbar">
     <div class="shell topbar-inner">
-      <a class="back" href="/jeux/" aria-label="Retour aux jeux"><span aria-hidden="true">←</span> Jeux</a>
+      <a class="back back-to-games" href="/jeux/">Back to Games</a>
       <h1>REBOND</h1>
       <button id="pause" type="button" disabled>Pause</button>
     </div>
@@ -166,8 +178,11 @@
 
   <main class="shell">
     <div class="setup">
+      <div class="game-language-slot" data-game-language></div>
       <label for="start-level">Niveau de départ</label>
       <select id="start-level"></select>
+      <button id="restart" type="button" disabled>Recommencer</button>
+      <button type="button" data-fullscreen-toggle hidden>Agrandir</button>
     </div>
     <section class="game" aria-label="Partie de Rebond">
       <div class="scoreboard" aria-label="Score de la manche">
@@ -267,6 +282,7 @@
     function updateControls() {
       $("pause").disabled = !["serve", "playing", "paused"].includes(phase);
       $("pause").textContent = phase === "paused" ? "Reprendre" : "Pause";
+      $("restart").disabled = phase === "ready";
       startLevel.disabled = !["ready", "defeat", "victory"].includes(phase);
     }
 
@@ -401,7 +417,8 @@
       ball.spin = flick * 165;
       returns += 1;
       const label = isPlayer && Math.abs(flick) > .21 ? "Balle avec effet" : "Échange en cours";
-      if ($("status").textContent !== label) $("status").textContent = label;
+      if (window.gameLanguage) window.gameLanguage.write($("status"), label);
+      else if ($("status").textContent !== label) $("status").textContent = label;
     }
 
     function update(dt) {
@@ -503,6 +520,7 @@
     document.addEventListener("pointermove", steer);
     court.addEventListener("pointerdown", steer);
     $("pause").addEventListener("click", togglePause);
+    $("restart").addEventListener("click", startMatch);
     $("action").addEventListener("click", () => {
       if (phase === "paused") togglePause();
       else if (phase === "round-won") {

@@ -1,0 +1,45 @@
+body[data-standalone-expanded] { min-height: 100dvh; }
+
+.expanded-close-zone[hidden] { display: none; }
+.expanded-close-zone {
+  position: fixed;
+  z-index: 20;
+  inset-block-start: 0;
+  inset-inline: 0;
+  width: min(86vw, 1200px);
+  height: calc(104px + env(safe-area-inset-top, 0px));
+  margin-inline: auto;
+  pointer-events: none;
+}
+
+.expanded-close-zone .expanded-close {
+  position: absolute;
+  top: calc(28px + env(safe-area-inset-top, 0px));
+  left: var(--expanded-close-x, 50%);
+  transform: translateX(-50%);
+  width: 72px;
+  height: 52px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid #8ba6b5;
+  border-radius: 999px;
+  background: #142632;
+  box-shadow: 0 4px 18px #061019bf;
+  color: #f5fbff;
+  font: 700 28px/1 system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.expanded-close-zone[data-revealed] .expanded-close,
+.expanded-close-zone .expanded-close:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.expanded-close-zone .expanded-close:hover { background: #2c4959; }
+.expanded-close-zone .expanded-close:focus-visible { outline: 2px solid #a6f7e7; outline-offset: 3px; }
+.expanded-close-zone:not([data-revealed]) .expanded-close:focus-visible { left: 50%; }

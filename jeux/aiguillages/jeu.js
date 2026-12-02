@@ -448,8 +448,8 @@ function renderMap() {
   ctx.font = "700 17px 'Segoe UI', sans-serif";
   ctx.textAlign = "left";
   ctx.textBaseline = "alphabetic";
-  ctx.fillText("ENTRÉE", entrance.x - 22, entrance.y - 35);
-  ctx.fillText("GARES", 827, 40);
+  ctx.fillText(window.gameLanguage?.translate("ENTRÉE") ?? "ENTRÉE", entrance.x - 22, entrance.y - 35);
+  ctx.fillText(window.gameLanguage?.translate("GARES") ?? "GARES", 827, 40);
   ctx.fillStyle = "#ffc778";
   ctx.fillRect(entrance.x - 10, entrance.y - 10, 10, 20);
 
@@ -516,6 +516,8 @@ saveSettings();
 prepareLevel(0);
 new ResizeObserver(resize).observe(canvas);
 requestAnimationFrame(frame);
+
+document.addEventListener('game-language-change', renderMap);
 
 levelPicker.addEventListener("change", () => prepareLevel(Number(levelPicker.value)));
 speedPicker.addEventListener("input", saveSettings);

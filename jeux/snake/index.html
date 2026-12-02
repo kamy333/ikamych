@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf1e2">
+  <meta name="description" content="Play Snake on a retro green LCD. Steer with your keyboard, the directional pad, or a swipe.">
+  <title>Snake | iKamy.ch</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="snake.css?v=5">
+  <link rel="stylesheet" href="/jeux/fullscreen-exit.css">
+  <link rel="stylesheet" href="/jeux/game-language.css">
+  <script src="/jeux/game-translations.js" defer></script>
+  <script src="/jeux/game-language.js" defer></script>
+  <script src="/jeux/fullscreen-exit.js" defer></script>
+  <script src="snake.js?v=2" defer></script>
+</head>
+<body>
+  <main class="game" aria-labelledby="game-title">
+    <nav class="game-nav" aria-label="Game navigation">
+      <a class="back-to-games" href="/jeux/">Back to Games</a>
+      <div class="game-language-slot" data-game-language></div>
+      <button class="back-to-games" type="button" data-fullscreen-toggle hidden>Agrandir</button>
+    </nav>
+
+    <div class="console">
+      <h1 id="game-title">Snake</h1>
+
+      <div class="display-frame">
+        <div class="display" role="group" aria-label="Snake board and scores">
+          <div class="scoreboard">
+            <span>Score <span id="score">00</span></span>
+            <span>Best <span id="best">00</span></span>
+          </div>
+          <div class="board">
+            <canvas id="board" width="352" height="144" aria-label="Snake playfield" aria-describedby="controls-help"></canvas>
+            <div class="board-message" id="board-message" aria-hidden="true" hidden></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="d-pad" role="group" aria-label="Steer the snake">
+          <button class="direction up" type="button" data-direction="up" aria-label="Move up"></button>
+          <button class="direction left" type="button" data-direction="left" aria-label="Move left"></button>
+          <button class="direction right" type="button" data-direction="right" aria-label="Move right"></button>
+          <button class="direction down" type="button" data-direction="down" aria-label="Move down"></button>
+        </div>
+        <div class="actions">
+          <button class="action" type="button" id="action">Start</button>
+          <button class="restart" type="button" id="restart" disabled>Recommencer</button>
+        </div>
+      </div>
+      <noscript><p class="script-message">Enable JavaScript to play Snake.</p></noscript>
+      <p class="sr-only" id="game-status" role="status"></p>
+    </div>
+
+    <footer class="game-footer">
+      <p id="controls-help">Arrow keys start and steer. Swipe to turn. Space pauses.</p>
+    </footer>
+  </main>
+</body>
+</html>

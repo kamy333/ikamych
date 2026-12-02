@@ -18,6 +18,12 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
 RewriteCond %{HTTP_HOST} ^(ikamy\.local(?:host)?|localhost|127\.0\.0\.1)$ [NC]
 RewriteRule ^ikamych/(.*)$ /$1 [R=302,L]
 
+# Laragon's loopback alias lets the browser grant microphone access locally.
+RewriteCond %{HTTP_HOST} ^ikamy\.local(?::80)?$ [NC]
+RewriteCond %{REMOTE_ADDR} ^(?:127\.0\.0\.1|::1)$
+RewriteCond %{HTTPS} !=on
+RewriteRule ^jeux/pluie-de-calculs(?:/index\.html|/)?$ http://ikamy.localhost/jeux/pluie-de-calculs/ [R=302,L]
+
 
 ################################## Errors ######################################
 #ErrorDocument 301 /error/301-moved_permanently.html

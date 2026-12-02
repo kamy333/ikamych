@@ -1,0 +1,9 @@
+This directory contains the unmodified vosk-browser 0.0.8 browser bundle
+by Ciaran O'Reilly, licensed under the Apache License, Version 2.0.
+Source package: https://www.npmjs.com/package/vosk-browser/v/0.0.8
+
+The French and US English models are Vosk's vosk-model-small-fr-0.22
+and vosk-model-small-en-us-0.15, repackaged as .tar.gz for vosk-browser.
+Their original README files are included in the archives.
+Model listing and licenses: https://alphacephei.com/vosk/models
+US English model copyright 2020 Alpha Cephei Inc.

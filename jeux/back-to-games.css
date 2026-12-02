@@ -1,0 +1,30 @@
+.back-to-games {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 14px;
+  border: 1px solid #b9a78d;
+  border-radius: 10px;
+  color: #423b32;
+  background: #f6ead7;
+  font: 650 .875rem/1.2 system-ui, sans-serif;
+  letter-spacing: normal;
+  text-decoration: none;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+
+.back-to-games:hover { background: #ebdcc2; }
+.back-to-games:focus-visible { outline: 2px solid #fff1bc; outline-offset: 3px; }
+
+@media (max-width: 380px) {
+  .back-to-games { padding-inline: 8px; }
+
+  .topbar-inner:has(> .back-to-games) {
+    grid-template-columns: 1fr auto;
+    padding-block: 6px;
+  }
+
+  .topbar-inner:has(> .back-to-games) h1 { grid-area: 2 / 1 / 3 / -1; }
+  .topbar-inner:has(> .back-to-games) #pause { grid-area: 1 / 2; }
+}

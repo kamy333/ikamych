@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101922">
+  <meta name="description" content="Un jeu de calcul mental. Trouve les réponses avant que les gouttes touchent l’eau.">
+  <title>Pluie de calculs | iKamy.ch</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/jeux/back-to-games.css">
+  <link rel="stylesheet" href="pluie.css?v=20">
+  <link rel="stylesheet" href="/jeux/fullscreen-exit.css">
+  <link rel="stylesheet" href="/jeux/game-language.css">
+  <script src="/jeux/game-translations.js?v=6" defer></script>
+  <script src="/jeux/game-language.js" defer></script>
+  <script src="/jeux/fullscreen-exit.js" defer></script>
+  <script src="history.js?v=1" defer></script>
+  <script src="pluie.js?v=14" defer></script>
+  <script src="voice.js?v=6" defer></script>
+</head>
+<body>
+  <main class="page" aria-labelledby="game-title">
+    <header class="heading">
+      <nav aria-label="Navigation du jeu">
+        <a class="back-to-games" href="/jeux/">Retour aux jeux</a>
+      </nav>
+      <h1 id="game-title">Pluie de calculs</h1>
+      <div class="game-language-slot" data-game-language></div>
+      <p>Résous les calculs avant que les gouttes touchent l’eau. <span id="answer-help">Au clavier, valide avec Entrée.</span></p>
+    </header>
+
+    <div class="game" id="game">
+      <section class="dashboard" aria-label="Score et commandes">
+        <dl class="scores">
+          <div><dt id="score-label">Score</dt><dd id="score">0</dd></div>
+          <div id="best-stat"><dt>Record</dt><dd id="best">0</dd></div>
+          <div id="success-stat" hidden><dt>Réussies</dt><dd id="success">0 / 0</dd></div>
+          <div><dt id="lives-label">Vies</dt><dd id="lives">3</dd></div>
+        </dl>
+        <div class="round-preset">
+          <label for="round-preset">Mode de partie</label>
+          <select id="round-preset">
+            <option value="classic:easy">Facile</option>
+            <option value="classic:normal" selected>Normal</option>
+            <option value="classic:hard">Difficile</option>
+            <option value="practice:practice">Entraînement continu</option>
+            <option value="continuous:easy">Facile en continu</option>
+            <option value="continuous:normal">Normal en continu</option>
+            <option value="continuous:hard">Difficile en continu</option>
+          </select>
+        </div>
+        <div class="round-controls">
+          <div class="round-actions">
+            <button class="primary" type="button" id="round">Jouer</button>
+            <button type="button" id="restart" disabled>Recommencer</button>
+            <button type="button" id="expand-game" aria-controls="game">Agrandir</button>
+          </div>
+        </div>
+        <div class="dashboard-extra-actions">
+          <button type="button" id="start-practice">Entraînement continu</button>
+          <button type="button" id="open-history" aria-haspopup="dialog">Historique</button>
+        </div>
+        <div class="continuous-summary" id="continuous-summary" hidden>
+          <dl class="checkpoint-records">
+            <div><dt>Record à 50</dt><dd id="record-50">—</dd></div>
+            <div><dt>Record à 100</dt><dd id="record-100">—</dd></div>
+          </dl>
+          <button type="button" id="stop-round" hidden>Arrêter</button>
+        </div>
+        <div class="expanded-drop-settings" id="expanded-drop-settings"></div>
+      </section>
+
+      <section class="board" aria-label="Aire de jeu">
+        <div class="pool" aria-hidden="true">
+          <span class="pool-wave pool-wave-surface"></span>
+          <span class="pool-wave pool-wave-middle"></span>
+          <span class="pool-wave pool-wave-deep"></span>
+        </div>
+        <div class="drops" id="drops"></div>
+        <div class="overlay" id="overlay" hidden>
+          <p id="overlay-message"></p>
+        </div>
+        <div class="drop-effects" id="drop-effects" aria-hidden="true"></div>
+      </section>
+
+      <form class="answers" id="answer-form" autocomplete="off" novalidate>
+        <div class="answer-row">
+          <label for="answer">Ta réponse</label>
+          <input id="answer" type="text" inputmode="none" maxlength="3" spellcheck="false"
+                 placeholder="0" aria-describedby="answer-help" disabled>
+          <button class="options-toggle" id="options-toggle" type="button"
+                  aria-expanded="false" aria-controls="game-options">Options</button>
+        </div>
+        <div class="voice-controls">
+          <button type="button" id="voice-toggle" aria-pressed="false" aria-describedby="voice-guide">Mode vocal</button>
+          <div class="voice-language-control">
+            <label for="voice-language">Langue vocale</label>
+            <select id="voice-language">
+              <option value="fr-FR" lang="fr" selected>Français</option>
+              <option value="en-US" lang="en">English</option>
+            </select>
+          </div>
+        </div>
+        <p id="voice-guide"><span>Dis « Jouer » ou « Play », puis un nombre suivi de « OK ». Tu peux aussi dire « Valide » ou « Confirm ».</span> <span>Pour t’entraîner, dis « Entraînement » ou « Practice ». Pour finir, dis « Arrêter » ou « Stop ».</span> <span>La voix est traitée sur cet appareil.</span></p>
+        <p id="voice-status" role="status"></p>
+        <p id="voice-input" role="status"></p>
+        <div class="game-options" id="game-options" role="group" aria-label="Options du jeu" hidden>
+          <div class="voice-device-control">
+            <label for="voice-device">Microphone</label>
+            <div class="voice-device-picker">
+              <select id="voice-device" aria-describedby="voice-device-status">
+                <option value="">Microphone par défaut</option>
+              </select>
+              <button type="button" id="voice-devices">Afficher les micros</button>
+            </div>
+            <p id="voice-device-status" role="status"></p>
+            <div class="voice-level-control" id="voice-level-control" hidden>
+              <label for="voice-level">Niveau du signal</label>
+              <meter id="voice-level" min="-60" max="0" low="-42" high="-3" optimum="-15" value="-60"></meter>
+            </div>
+          </div>
+          <div>
+            <label for="keypad-size">Taille du clavier</label>
+            <select id="keypad-size">
+              <option value="compact">Petit</option>
+              <option value="normal" selected>Standard</option>
+              <option value="large">Grand</option>
+            </select>
+          </div>
+          <div>
+            <label for="keypad-spacing">Espacement</label>
+            <select id="keypad-spacing">
+              <option value="tight">Serré</option>
+              <option value="normal" selected>Standard</option>
+              <option value="wide">Espacé</option>
+            </select>
+          </div>
+          <div id="drop-size-setting">
+            <label for="drop-size">Taille des gouttes</label>
+            <select id="drop-size">
+              <option value="mini">Mini</option>
+              <option value="tiny">Très petites</option>
+              <option value="small" selected>Petites</option>
+              <option value="medium">Moyennes</option>
+              <option value="large">Grandes</option>
+            </select>
+          </div>
+          <div>
+            <label for="score-mode">Score</label>
+            <select id="score-mode">
+              <option value="points" selected>Points (×10)</option>
+              <option value="units">Unités (×1)</option>
+            </select>
+          </div>
+          <div class="settings-transfer" role="group" aria-label="Réglages personnels">
+            <div class="settings-actions">
+              <button id="copy-settings" type="button">Copier le lien de mes réglages</button>
+              <button id="export-settings" type="button">Exporter</button>
+              <button id="import-settings" type="button">Importer</button>
+            </div>
+            <input id="settings-file" type="file" accept=".json,application/json" hidden>
+            <input id="settings-link" type="url" aria-label="Lien de mes réglages" readonly hidden>
+            <p id="settings-status" role="status"></p>
+          </div>
+        </div>
+        <p class="feedback" id="feedback" role="status"></p>
+        <fieldset id="answer-controls" disabled>
+          <legend class="sr-only">Saisir un résultat</legend>
+          <div class="keypad-frame">
+            <button class="submit-frame" id="submit-answer" type="submit" aria-label="OK, valider la réponse"><span>OK</span></button>
+            <div class="keypad-slot">
+              <div class="keypad" id="keypad" role="group" aria-label="Clavier à l’écran">
+                <button type="button" data-digit="1">1</button>
+                <button type="button" data-digit="2">2</button>
+                <button type="button" data-digit="3">3</button>
+                <button type="button" data-digit="4">4</button>
+                <button type="button" data-digit="5">5</button>
+                <button type="button" data-digit="6">6</button>
+                <button type="button" data-digit="7">7</button>
+                <button type="button" data-digit="8">8</button>
+                <button type="button" data-digit="9">9</button>
+                <button type="button" data-digit="0">0</button>
+              </div>
+            </div>
+            <button class="erase-answer" id="erase" type="button" aria-label="Effacer le dernier chiffre">Effacer</button>
+          </div>
+        </fieldset>
+        <noscript><p>Active JavaScript pour jouer.</p></noscript>
+      </form>
+    </div>
+    <dialog class="history-dialog" id="history-dialog" aria-labelledby="history-title">
+      <header class="history-header">
+        <h2 id="history-title">Historique des calculs</h2>
+        <button type="button" id="close-history" autofocus>Fermer</button>
+      </header>
+      <p id="history-status" role="status"></p>
+      <div class="history-scroll" id="history-scroll" hidden>
+        <ol class="history-list" id="history-list" tabindex="0" aria-label="Calculs enregistrés"></ol>
+        <button type="button" id="history-more" hidden>Afficher plus</button>
+      </div>
+      <div class="history-actions">
+        <button type="button" id="history-download" disabled>Télécharger en texte</button>
+        <button type="button" id="history-clear" disabled>Vider l’historique</button>
+      </div>
+      <div class="history-confirm" id="history-confirm" hidden>
+        <p>Effacer tous les calculs enregistrés dans cet historique ?</p>
+        <button type="button" id="history-cancel-clear">Annuler</button>
+        <button type="button" id="history-confirm-clear">Tout effacer</button>
+      </div>
+    </dialog>
+  </main>
+</body>
+</html>

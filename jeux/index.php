@@ -23,17 +23,39 @@ $games = [
         ),
     ],
     'rebond' => [
-        'title' => 'Rebond',
+        'title' => ikamy_tr('Paddle', 'Rebond'),
         'description' => ikamy_tr(
             'Play a mouse-controlled paddle match against the computer. Choose your starting level and take on five increasingly fast rounds.',
             'Affronte l’ordinateur à la souris. Choisis ton niveau de départ et relève le défi de cinq manches de plus en plus rapides.'
         ),
     ],
     'aiguillages' => [
-        'title' => 'Aiguillages',
+        'title' => ikamy_tr('Rail Switches', 'Aiguillages'),
         'description' => ikamy_tr(
             'Switch the tracks to guide each train to its station. Choose your level and set your own speed.',
             'Change la voie pour guider chaque train vers sa gare. Choisis ton niveau et règle la vitesse à ton rythme.'
+        ),
+    ],
+    'snake' => [
+        'title' => 'Snake',
+        'description' => ikamy_tr(
+            'Eat apples and beat your high score on a retro green screen. Use the arrow keys or touch controls to steer.',
+            'Mange des pommes et bats ton record sur un écran vert rétro. Dirige le serpent avec les flèches ou les commandes tactiles.'
+        ),
+    ],
+    'pluie-de-calculs' => [
+        'title' => ikamy_tr('Math Rain', 'Pluie de calculs'),
+        'description' => ikamy_tr(
+            'Solve the falling equations before they reach the bottom. Pick a level and see how long you can keep up.',
+            'Fais éclater les gouttes en résolvant les calculs avant qu’elles touchent l’eau.'
+        ),
+    ],
+    'solitaire' => [
+        'title' => ikamy_tr('Solitaire', 'Le jeu du solitaire'),
+        'play_label' => ikamy_tr('Play Solitaire', 'Jouer au solitaire'),
+        'description' => ikamy_tr(
+            'Play classic seven-column Solitaire. Ask for a hint, undo a move, or replay the same deal.',
+            'Joue au Solitaire classique à sept colonnes. Demande un indice, annule un coup ou rejoue la même donne.'
         ),
     ],
 ];
@@ -49,12 +71,26 @@ include NAVPUBLIC;
             'Choose a game and play in your browser.',
             'Choisis un jeu et joue directement dans ton navigateur.'
         )); ?></p>
+        <p>
+            <a class="ikamy-button ikamy-button--quiet" href="/public/index.php">
+                <?php echo h(ikamy_tr('Back to Home', 'Retour à l’accueil')); ?>
+            </a>
+        </p>
+        <nav class="ikamy-home__links" aria-label="<?php echo h(ikamy_tr('Game language', 'Langue des jeux')); ?>">
+            <?php foreach (['fr' => 'Français', 'en' => 'English'] as $language => $name) {
+                $selected = ikamy_ui_language() === $language;
+                ?>
+                <a class="ikamy-button <?php echo $selected ? 'ikamy-button--primary' : 'ikamy-button--quiet'; ?>"
+                   href="<?php echo h(ikamy_ui_language_url($language, '/jeux/')); ?>"
+                   lang="<?php echo h($language); ?>"<?php if ($selected) { ?> aria-current="true"<?php } ?>><?php echo h($name); ?></a>
+            <?php } ?>
+        </nav>
     </header>
 
     <div class="ikamy-games__grid">
         <?php foreach ($games as $slug => $game) {
             $game_url = '/jeux/' . rawurlencode($slug) . '/';
-            $play_label = ikamy_tr('Play ', 'Jouer à ') . $game['title'];
+            $play_label = $game['play_label'] ?? ikamy_tr('Play ', 'Jouer à ') . $game['title'];
             ?>
             <article>
                 <a class="ikamy-games__card" href="<?php echo h($game_url); ?>"

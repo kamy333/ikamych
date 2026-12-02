@@ -40,24 +40,8 @@
     button:disabled { cursor: default; }
     .shell { width: min(1168px, calc(100% - 64px)); margin-inline: auto; }
     .topbar { border-bottom: 1px solid #283350ba; background: #090d18b5; }
-    .topbar-inner { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .topbar-inner { min-height: 66px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .brand { display: flex; align-items: center; gap: 11px; font: 700 13px var(--mono); letter-spacing: .13em; white-space: nowrap; }
-    .brand a {
-      min-height: 39px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding-inline: 10px;
-      border: 1px solid #2d3957;
-      border-radius: 8px;
-      background: #161e32;
-      color: var(--ink);
-      font: 650 13px "Segoe UI", system-ui, sans-serif;
-      letter-spacing: 0;
-      text-decoration: none;
-    }
-    .brand a:hover { background: #202d49; border-color: #526389; }
-    .brand a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
     .top-actions { display: flex; align-items: center; gap: 9px; }
     .view-actions { display: flex; align-items: center; gap: 9px; }
     .plain-button {
@@ -351,11 +335,11 @@
     .settings-status:not(:empty) { margin-top: 8px; }
     .settings-status[data-error="true"] { color: #ffc6ac; }
     .expanded-actions {
-      position: absolute;
+      position: relative;
       z-index: 10;
-      inset: 0 0 auto;
       min-height: 52px;
       display: flex;
+      flex-wrap: wrap;
       justify-content: flex-end;
       align-items: center;
       gap: 7px;
@@ -363,15 +347,24 @@
       pointer-events: none;
     }
     .expanded-actions button { min-height: 40px; pointer-events: auto; }
+    .expanded-actions .back-to-games { margin-inline-end: auto; pointer-events: auto; }
     #continue-at-edge[aria-pressed="true"] { color: #a7f1f6; border-color: #4f879e; }
     #continue-at-edge-state { font: 700 10px var(--mono); }
     :fullscreen { background: #090d19; }
-    body[data-game-expanded="true"] { min-width: 0; min-height: 0; overflow: hidden; }
+    body[data-game-expanded="true"] {
+      height: 100vh;
+      height: 100dvh;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      overflow: hidden;
+    }
     body[data-game-expanded="true"] .topbar,
     body[data-game-expanded="true"] .hero,
     body[data-game-expanded="true"] .mouse-pad,
     body[data-game-expanded="true"] .board-footer { display: none; }
-    body[data-game-expanded="true"] main.shell { width: 100%; height: 100vh; height: 100dvh; padding: 52px 0 0; }
+    body[data-game-expanded="true"] main.shell { width: 100%; height: 100%; min-height: 0; padding: 0; }
     body[data-game-expanded="true"] .game-layout {
       height: 100%;
       gap: 0;
@@ -439,19 +432,23 @@
         grid-template-rows: minmax(0, 1fr) 184px;
       }
     }
-    @media (max-width: 720px) {
+    @media (max-width: 820px) {
       .topbar-inner { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; padding-block: 7px; }
       .top-actions { grid-area: 1 / 2; }
       .view-actions { grid-area: 2 / 1 / 3 / -1; justify-content: space-between; gap: 4px; }
+    }
+    @media (max-width: 720px) {
       .steering-modes .pace-button { min-height: 30px; padding-inline: 6px; font-size: 11px; }
       #expand-game { min-height: 36px; padding-inline: 8px; }
       .expanded-actions { gap: 4px; padding-inline: 5px; }
       .expanded-actions button { padding-inline: 6px; gap: 4px; font-size: 11px; }
     }
+    @media (max-width: 520px) {
+      .brand > span { display: none; }
+    }
     @media (max-width: 440px) {
       .shell { width: calc(100% - 24px); }
       .brand { gap: 6px; font-size: 11px; letter-spacing: .06em; }
-      .brand a { min-height: 34px; padding-inline: 7px; font-size: 11px; }
       .top-actions { gap: 5px; }
       .top-actions .plain-button { padding: 6px 8px; min-height: 34px; font-size: 11px; gap: 4px; }
       .hero h1 { font-size: 39px; }
@@ -496,12 +493,17 @@
       *, *::before, *::after { transition: none !important; }
     }
   </style>
+  <link rel="stylesheet" href="/jeux/back-to-games.css">
+  <link rel="stylesheet" href="/jeux/fullscreen-exit.css">
+  <link rel="stylesheet" href="/jeux/game-language.css">
+  <script src="/jeux/game-translations.js?v=8" defer></script>
+  <script src="/jeux/game-language.js" defer></script>
 </head>
 <body data-steering-mode="arrows">
   <header class="topbar">
     <div class="shell topbar-inner">
       <div class="brand">
-        <a href="/jeux/" lang="fr" aria-label="Retour aux jeux"><span aria-hidden="true">←</span> Jeux</a>
+        <a class="back-to-games" href="/jeux/">Back to Games</a>
         <span>PACMAN</span>
       </div>
       <div class="view-actions">
@@ -509,24 +511,26 @@
           <button class="pace-button" data-control-mode="arrows" type="button" aria-pressed="true">Arrow mode</button>
           <button class="pace-button" data-control-mode="mouse" type="button" aria-pressed="false">Mouse mode</button>
         </div>
-        <button id="expand-game" class="plain-button" type="button" lang="fr">Agrandir</button>
+        <button id="expand-game" class="plain-button" type="button">Agrandir</button>
       </div>
       <div class="top-actions">
         <button id="sound" class="plain-button" type="button" aria-label="Sound" aria-pressed="false">
           <span class="icon icon-sound" aria-hidden="true"></span><span id="sound-label">Sound off</span>
         </button>
         <button id="new-game" class="plain-button" type="button">
-          <span class="icon icon-reset" aria-hidden="true"></span> New game
+          <span class="icon icon-reset" aria-hidden="true"></span> Recommencer
         </button>
       </div>
     </div>
   </header>
 
-  <div id="expanded-actions" class="expanded-actions" role="group" aria-label="Commandes de l’écran agrandi" lang="fr" hidden>
+  <div id="expanded-actions" class="expanded-actions" role="group" aria-label="Commandes de l’écran agrandi" hidden>
+    <a class="back-to-games" href="/jeux/">Back to Games</a>
     <button id="continue-at-edge" class="plain-button" type="button" aria-pressed="true" hidden>
       <span>Continuer au bord</span><span id="continue-at-edge-state" aria-hidden="true">Oui</span>
     </button>
     <button id="expanded-pause" class="plain-button" type="button" disabled>Pause</button>
+    <button id="expanded-restart" class="plain-button" type="button">Recommencer</button>
     <button id="reduce-game" class="plain-button" type="button">Réduire</button>
   </div>
 
@@ -534,6 +538,7 @@
     <div class="hero">
       <h1>PAC<strong>MAN</strong></h1>
       <p>Collect every dot. Keep clear of the sentries.</p>
+      <div class="game-language-slot" data-game-language></div>
     </div>
 
     <div class="game-layout">
@@ -553,7 +558,7 @@
             <div class="overlay-card">
               <div class="overlay-label micro-label" id="overlay-label">Level 01</div>
               <h2 id="overlay-title">Ready to run?</h2>
-              <p id="overlay-description">Play with the on-screen controls.</p>
+              <p id="overlay-description">Use the keyboard arrows or the on-screen controls.</p>
               <button id="overlay-action" class="primary" type="button">
                 <span class="icon icon-play" aria-hidden="true"></span><span id="action-label">Play game</span>
               </button>
@@ -576,19 +581,19 @@
       <section class="card controls" id="game-controls" aria-label="Game controls">
         <div class="control-head" id="arrow-help">
           <h2>Controls</h2>
-          <p class="instructions" id="steering-help">Hold an arrow to move. Release to stop.</p>
+          <p class="instructions" id="steering-help">Hold a keyboard or on-screen arrow to move. One keyboard press takes you to the next square if the path is clear.</p>
         </div>
         <div class="dpad" id="steering" role="group" aria-label="Steering" aria-describedby="steering-help">
           <div class="dpad-keys">
-            <button class="direction" data-dir="up" type="button"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Up</span></button>
-            <button class="direction" data-dir="left" type="button"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Left</span></button>
-            <button class="direction" data-dir="right" type="button"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Right</span></button>
-            <button class="direction" data-dir="down" type="button"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Down</span></button>
+            <button class="direction" data-dir="up" type="button" aria-keyshortcuts="ArrowUp"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Up</span></button>
+            <button class="direction" data-dir="left" type="button" aria-keyshortcuts="ArrowLeft"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Left</span></button>
+            <button class="direction" data-dir="right" type="button" aria-keyshortcuts="ArrowRight"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Right</span></button>
+            <button class="direction" data-dir="down" type="button" aria-keyshortcuts="ArrowDown"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Down</span></button>
           </div>
         </div>
         <div id="mouse-controls" hidden>
           <h2>Mouse controls</h2>
-          <p class="instructions" id="mouse-steering-help">Move over the maze or pad to steer. Click either to stop.</p>
+          <p class="instructions" id="mouse-steering-help">Move over the maze or pad to steer. Click either to stop. You can also use the keyboard arrows.</p>
           <button class="plain-button mouse-toggle" id="mouse-practice" type="button" aria-pressed="false">
             <span>Practice mode</span><span class="mouse-toggle-state" id="practice-sentries" aria-hidden="true">Sentries on</span>
           </button>
@@ -714,8 +719,11 @@
     </div>
   </main>
 
+  <script src="/jeux/fullscreen-exit.js"></script>
   <script>
     "use strict";
+
+    const setFullscreenExit = window.createGameFullscreenExit?.(document.body, reduceGame);
 
     const COLS = 27;
     const ROWS = 17;
@@ -747,6 +755,9 @@
       right: { x: 1, y: 0, back: "left", angle: 0 }
     };
     const DIRECTIONS = Object.keys(MOVES);
+    const ARROW_KEYS = new Map([
+      ["ArrowUp", "up"], ["ArrowLeft", "left"], ["ArrowDown", "down"], ["ArrowRight", "right"]
+    ]);
     const STEERING_ARROW = polygon([[-11, -3.5], [0, -3.5], [0, -9], [11, 0], [0, 9], [0, 3.5], [-11, 3.5]]);
     const PACES = {
       relaxed: { runner: 3.45, sentry: 2.1, power: 8, delays: [2.5, 7, 11], detail: "More time to turn" },
@@ -772,7 +783,7 @@
       { x: 23, y: 14, color: "#ac90ff", patrol: { x: 25, y: 15 } }
     ];
     const overlayCopy = {
-      ready: ["Ready to run?", "Play with the on-screen controls.", "Play game"],
+      ready: ["Ready to run?", "Use the keyboard arrows or the on-screen controls.", "Play game"],
       paused: ["Game paused", "Continue whenever you’re ready.", "Resume game"],
       retry: ["Caught by a sentry", "Your collected dots and score carry over.", "Keep going"],
       lost: ["Game over", "You’re out of lives.", "Play again"],
@@ -839,6 +850,9 @@
     let heldDirection = null;
     let heldPointer = null;
     let heldKey = null;
+    const heldArrows = new Set();
+    let arrowStart = null;
+    let finishArrowStep = false;
     let mouseOrigin = null;
     let mousePosition = null;
     let mouseRestOrigin = null;
@@ -968,7 +982,8 @@
       const power = sentriesEnabled() ? Math.max(0, Math.ceil(poweredUntil - elapsed)) : 0;
       const remaining = $("remaining");
       const label = power ? "Power · " + power + "s" : dots.size + (dots.size === 1 ? " dot left" : " dots left");
-      if (remaining.textContent !== label) {
+      if (window.gameLanguage) window.gameLanguage.write(remaining, label);
+      else if (remaining.textContent !== label) {
         remaining.textContent = label;
         remaining.classList.toggle("power", power > 0);
       }
@@ -1009,7 +1024,8 @@
       }
       const status = $("drive-status");
       const tone = phase === "running" && heldDirection && !runner.blocked ? "go" : "wait";
-      if (status.textContent !== label) status.textContent = label;
+      if (window.gameLanguage) window.gameLanguage.write(status, label);
+      else if (status.textContent !== label) status.textContent = label;
       if (status.dataset.tone !== tone) status.dataset.tone = tone;
     }
 
@@ -1047,6 +1063,7 @@
       else clearSteering();
       gameExpanded = expanded;
       document.body.dataset.gameExpanded = expanded;
+      setFullscreenExit?.(expanded);
       $("expanded-actions").hidden = !expanded;
       updateOverlay();
       resizeBoard();
@@ -1463,6 +1480,9 @@
       heldDirection = null;
       heldPointer = null;
       heldKey = null;
+      heldArrows.clear();
+      arrowStart = null;
+      finishArrowStep = false;
       clearTimeout(mouseStopTimer);
       mouseStopTimer = null;
       mouseOrigin = mousePosition = mouseRestOrigin = null;
@@ -1480,7 +1500,8 @@
     }
 
     function canDriveWithMouse(event) {
-      return steeringMode === "mouse" && event.pointerType !== "touch" && (phase === "armed" || phase === "running");
+      return steeringMode === "mouse" && !heldArrows.size && !finishArrowStep &&
+        event.pointerType !== "touch" && (phase === "armed" || phase === "running");
     }
 
     function stopMouseAt(point) {
@@ -1736,7 +1757,11 @@
       const mouse = steeringMode === "mouse";
       if (heldDirection && !runner.blocked) {
         const scale = mouse ? mouseRunnerSpeedPercent / 100 : 1;
-        advance(runner, dt * (rules.runner + boost) * scale, chooseRunnerMove, collect);
+        const distance = dt * (rules.runner + boost) * scale;
+        // Finish at the next square when a key is released during its first step.
+        const step = finishArrowStep ? Math.min(distance, 1 - runner.step) : distance;
+        advance(runner, step, chooseRunnerMove, collect);
+        if (finishArrowStep && !runner.next && (runner.blocked || step > .000001)) clearSteering();
       }
       if (sentriesEnabled()) {
         const sentryScale = mouse ? mouseSentrySpeedPercent / 100 : 1;
@@ -2058,10 +2083,12 @@
         tone(440, .14, "triangle", 660);
       }
     });
-    $("new-game").addEventListener("click", () => {
+    function restartGame() {
       newGame();
       draw();
-    });
+    }
+    $("new-game").addEventListener("click", restartGame);
+    $("expanded-restart").addEventListener("click", restartGame);
     $("export-settings").addEventListener("click", exportSettings);
     importSettingsButton.addEventListener("click", () => settingsFileInput.click());
     settingsFileInput.addEventListener("change", importSettings);
@@ -2102,7 +2129,8 @@
     $("expanded-pause").addEventListener("click", togglePause);
     steering.addEventListener("pointerdown", (event) => {
       const button = event.target.closest("[data-dir]");
-      if (!button || button.disabled || event.button !== 0 || heldPointer !== null || heldKey !== null) return;
+      if (!button || button.disabled || event.button !== 0 || heldPointer !== null || heldKey !== null || heldArrows.size) return;
+      finishArrowStep = false;
       heldPointer = event.pointerId;
       steering.setPointerCapture(event.pointerId);
       steer(button.dataset.dir);
@@ -2125,12 +2153,53 @@
       const button = event.target.closest("[data-dir]");
       if (!button || (event.key !== " " && event.key !== "Enter")) return;
       event.preventDefault();
-      if (event.repeat || heldKey !== null || heldPointer !== null || button.disabled) return;
+      if (event.repeat || heldKey !== null || heldPointer !== null || heldArrows.size || button.disabled) return;
+      finishArrowStep = false;
       heldKey = event.key;
       steer(button.dataset.dir);
     });
+    function steerWithArrow(key) {
+      finishArrowStep = false;
+      steer(ARROW_KEYS.get(key));
+      if (heldArrows.size) arrowStart = { x: runner.x, y: runner.y };
+    }
+    window.addEventListener("keydown", (event) => {
+      if (!ARROW_KEYS.has(event.key) || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.matches("input, select, textarea") || target.isContentEditable)) return;
+      if (heldPointer !== null || heldKey !== null || (!canSteer() && phase !== "paused")) return;
+      event.preventDefault();
+      if (event.repeat || heldArrows.has(event.key)) return;
+
+      if (phase === "paused") setPhase("armed");
+      if (steeringMode === "mouse" && !heldArrows.size && !finishArrowStep) {
+        if (heldDirection) releaseSteering();
+        else clearSteering();
+      }
+      if (!canSteer()) return;
+      heldArrows.add(event.key);
+      steerWithArrow(event.key);
+    });
     window.addEventListener("keyup", (event) => {
-      if (event.key === heldKey) releaseSteering();
+      if (event.key === heldKey) {
+        releaseSteering();
+        return;
+      }
+      if (!heldArrows.has(event.key)) return;
+      event.preventDefault();
+      const activeArrow = [...heldArrows].at(-1);
+      heldArrows.delete(event.key);
+      if (event.key !== activeArrow) return;
+      const previous = [...heldArrows].at(-1);
+      if (previous) {
+        steerWithArrow(previous);
+      } else if (phase === "running" && !runner.blocked && arrowStart &&
+        runner.x === arrowStart.x && runner.y === arrowStart.y) {
+        finishArrowStep = true;
+        arrowStart = null;
+      } else {
+        releaseSteering();
+      }
     });
     steering.addEventListener("focusout", () => {
       if (heldKey !== null) releaseSteering();
