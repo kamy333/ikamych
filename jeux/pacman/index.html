@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#090d19">
   <title>Pacman | iKamy.ch</title>
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAiklEQVR42u2XSw6AIAwFexO9BBfy2h4Gd24whMA8HlFJuiQzfNtGPIx9S1kRURsqaJPMbHgh8W0BF/yWGJmcz6MaUgECLhOQHwEF7xKgtl4iIH8FNBwV6BULJ7xZQAWXCaB3QAnHc4E1GU3PhpZ/gF49ImArSAj4UDpeoiR7h8DfFywhYG9One35BTS6f0t+oYvLAAAAAElFTkSuQmCC">
@@ -42,6 +42,7 @@
     .topbar { border-bottom: 1px solid #283350ba; background: #090d18b5; }
     .topbar-inner { min-height: 66px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
     .brand { display: flex; align-items: center; gap: 11px; font: 700 13px var(--mono); letter-spacing: .13em; white-space: nowrap; }
+    .back-to-games .back-icon { display: none; }
     .top-actions { display: flex; align-items: center; gap: 9px; }
     .view-actions { display: flex; align-items: center; gap: 9px; }
     .plain-button {
@@ -102,7 +103,13 @@
       clip-path: inset(50%);
       white-space: nowrap;
     }
-    .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 316px; align-items: start; gap: 20px; }
+    .game-layout {
+      --controls-width: 316px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) var(--controls-width);
+      align-items: start;
+      gap: 20px;
+    }
     .card { min-width: 0; border: 1px solid var(--line); border-radius: 17px; background: var(--card); box-shadow: 0 14px 40px #0004; }
     .playfield { overflow: hidden; }
     .scoreboard { display: grid; grid-template-columns: 1.1fr 1.1fr 1fr .6fr; margin: 0; padding: 0 4px; background: #151e32; }
@@ -114,6 +121,7 @@
     #score, #level { color: var(--gold); }
     #lives { color: #ff80ab; letter-spacing: .12em; }
     #lives .lost { color: #68738f; }
+    .maze-stage { flex: none; width: 100%; }
     .maze-window { position: relative; padding: 8px; background: #080c18; border-block: 1px solid var(--line); }
     #maze { display: block; width: 100%; height: auto; aspect-ratio: 27 / 17; }
     [data-steering-mode="mouse"] [data-mouse-area] { user-select: none; cursor: crosshair; }
@@ -193,24 +201,36 @@
     .instructions { margin: 7px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
     .dpad {
       --key-size: 52px;
+      --key-gap: 6px;
       display: grid;
       place-items: center;
-      min-height: 154px;
-      margin: 18px 0 14px;
+      margin: 15px 0 12px;
       touch-action: none;
+    }
+    .dpad, .dpad * {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
       user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
     .dpad-keys {
       display: grid;
-      grid-template-columns: repeat(2, var(--key-size));
+      grid-template-columns: repeat(3, var(--key-size));
       grid-template-rows: repeat(2, var(--key-size));
-      grid-template-areas: "up right" "left down";
-      gap: 3px;
-      transform: rotate(45deg);
+      grid-template-areas: ". up ." "left down right";
+      gap: var(--key-gap);
+    }
+    [data-arrow-layout="split"] .dpad-keys {
+      width: 100%;
+      grid-template-areas: ". . . up" "left right . down";
+      grid-template-columns: repeat(2, var(--key-size)) minmax(0, 1fr) var(--key-size);
+    }
+    [data-arrow-layout="split"] .dpad { width: 100%; }
+    [data-arrow-layout="split"][data-arrow-side="left"] .dpad-keys {
+      grid-template-areas: "up . . ." "down . left right";
+      grid-template-columns: var(--key-size) minmax(0, 1fr) repeat(2, var(--key-size));
     }
     .direction {
-      --hit-outside: -10px;
-      --hit-between: -2px;
       position: relative;
       display: grid;
       place-items: center;
@@ -223,10 +243,10 @@
       letter-spacing: .095em;
       touch-action: none;
     }
-    /* The surface follows the full clickable area, including the extra room at the outer edges. */
     .direction::after {
       content: "";
       position: absolute;
+      inset: 0;
       border: 1px solid #657dac;
       border-radius: 12px;
       background: linear-gradient(#2b3d63, #202e50);
@@ -238,17 +258,12 @@
       flex-direction: column;
       align-items: center;
       gap: 4px;
-      transform: rotate(-45deg);
     }
     .direction[data-dir="up"] { grid-area: up; }
     .direction[data-dir="left"] { grid-area: left; }
     .direction[data-dir="right"] { grid-area: right; }
     .direction[data-dir="down"] { grid-area: down; }
-    .direction[data-dir="up"]::after { inset: var(--hit-outside) var(--hit-between) var(--hit-between) var(--hit-outside); }
-    .direction[data-dir="left"]::after { inset: var(--hit-between) var(--hit-between) var(--hit-outside) var(--hit-outside); }
-    .direction[data-dir="right"]::after { inset: var(--hit-outside) var(--hit-outside) var(--hit-between) var(--hit-between); }
-    .direction[data-dir="down"]::after { inset: var(--hit-between) var(--hit-outside) var(--hit-outside) var(--hit-between); }
-    @media (any-hover: hover) {
+    @media (hover: hover) {
       .direction:not(:disabled):not([data-current="true"]):hover { color: #221b28; }
       .direction:not(:disabled):not([data-current="true"]):hover::after {
         border-color: #fff3bb;
@@ -276,6 +291,16 @@
     .pace-button { min-height: 34px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; }
     .pace-button:hover { color: var(--ink); }
     .pace-button[aria-pressed="true"] { color: #a7f1f6; background: #1c3450; border-color: #355878; }
+    .arrow-settings {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 12px;
+    }
+    .arrow-settings > div { flex: 1 1 100%; min-width: 0; }
+    .arrow-settings .micro-label { display: block; margin-bottom: 4px; }
+    .arrow-settings button { min-height: 44px; padding-inline: 4px; }
+    .arrow-settings button:focus-visible { outline-offset: 0; }
     .steering-modes { flex: none; }
     .steering-modes .pace-button { padding-inline: 10px; white-space: nowrap; }
     .mouse-toggle { width: 100%; min-height: 42px; margin-top: 11px; justify-content: space-between; }
@@ -354,6 +379,7 @@
     }
     .expanded-actions button { min-height: 40px; pointer-events: auto; }
     .expanded-actions .back-to-games { margin-inline-end: auto; pointer-events: auto; }
+    .expanded-actions .compact-action-icon { display: none; }
     #continue-at-edge[aria-pressed="true"] { color: #a7f1f6; border-color: #4f879e; }
     #continue-at-edge-state { font: 700 10px var(--mono); }
     :fullscreen { background: #090d19; }
@@ -379,7 +405,8 @@
       align-items: stretch;
     }
     body[data-game-expanded="true"][data-steering-mode="arrows"] .game-layout {
-      grid-template-columns: minmax(0, 1fr) 166px;
+      --controls-width: 186px;
+      grid-template-columns: minmax(0, 1fr) var(--controls-width);
     }
     body[data-game-expanded="true"][data-steering-mode="mouse"] .controls,
     body[data-game-expanded="true"] .controls > :not(.dpad) { display: none; }
@@ -411,12 +438,12 @@
     body[data-game-expanded="true"] .maze-window { flex: none; width: min(100%, max(0px, (100cqh - 54px) * 27 / 17)); }
     body[data-game-expanded="true"] .scoreboard { height: 52px; align-items: center; }
     body[data-game-expanded="true"] .scoreboard > div { padding-block: 4px; }
-    body[data-game-expanded="true"] .maze-window { padding: 0; }
+    body[data-game-expanded="true"] .maze-window { margin-inline: auto; padding: 0; }
     body[data-game-expanded="true"][data-steering-mode="mouse"] { cursor: crosshair; user-select: none; }
 
     @media (max-width: 930px) {
       .shell { width: calc(100% - 40px); }
-      .game-layout { grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; }
+      .game-layout { --controls-width: 270px; gap: 14px; }
       .controls { padding: 15px; }
       .scoreboard > div { padding-inline: 11px; }
     }
@@ -427,7 +454,7 @@
       .topbar-inner { min-height: 54px; }
       .controls { display: grid; grid-template-columns: 1fr minmax(180px, .85fr); align-items: start; column-gap: 16px; }
       [data-steering-mode="mouse"] .controls { display: block; }
-      .control-head, #drive-status, #pause, .pace, .control-note { grid-column: 1; }
+      .control-head, #drive-status, #pause, .pace, .control-note, .arrow-settings { grid-column: 1; }
       .settings-transfer { grid-column: 1 / -1; }
       .dpad { grid-column: 2; grid-row: 1 / span 5; margin: 2px 0 0; }
       .drive-status { justify-content: flex-start; margin: 9px 0 0; }
@@ -436,6 +463,24 @@
         grid-template-columns: minmax(0, 1fr);
         grid-template-rows: minmax(0, 1fr) 184px;
       }
+    }
+    @media (min-width: 741px) and (min-height: 541px), (min-width: 1025px) {
+      body[data-steering-mode="arrows"][data-arrow-side="left"] .game-layout {
+        grid-template-columns: var(--controls-width) minmax(0, 1fr);
+      }
+      [data-steering-mode="arrows"][data-arrow-side="left"] .game-layout > .playfield { grid-area: 1 / 2; }
+      [data-steering-mode="arrows"][data-arrow-side="left"] .game-layout > .controls { grid-area: 1 / 1; }
+    }
+    @media (min-width: 601px) and (max-width: 740px) and (min-height: 541px) {
+      body:not([data-game-expanded="true"])[data-steering-mode="arrows"][data-arrow-side="left"] .controls {
+        grid-template-columns: minmax(180px, .85fr) 1fr;
+      }
+      body:not([data-game-expanded="true"])[data-steering-mode="arrows"][data-arrow-side="left"] .controls > .dpad { grid-column: 1; }
+      body:not([data-game-expanded="true"])[data-steering-mode="arrows"][data-arrow-side="left"] .controls > :is(.control-head, #drive-status, #pause, .pace, .control-note, .arrow-settings) {
+        grid-column: 2;
+      }
+      body[data-game-expanded="true"][data-arrow-layout="keypad"] .controls > .dpad { justify-self: end; margin-inline: 12px; }
+      body[data-game-expanded="true"][data-arrow-layout="keypad"][data-arrow-side="left"] .controls > .dpad { justify-self: start; }
     }
     @media (max-width: 820px) {
       .topbar-inner { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; padding-block: 7px; }
@@ -477,7 +522,7 @@
       .controls h2 { font-size: 18px; }
       .instructions, .control-note { font-size: 11px; }
       .drive-status { font-size: 10px; }
-      .dpad { --key-size: 50px; min-height: 148px; }
+      .dpad { --key-size: 50px; }
       .direction { letter-spacing: .02em; }
       .pace-head p { display: none; }
       .control-note { grid-column: 1 / -1; margin-top: 9px; }
@@ -502,6 +547,204 @@
       .pace { margin-top: 13px; padding-top: 11px; }
       .control-note { margin-top: 11px; }
     }
+    @media (max-width: 600px), (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+      body {
+        --edge-left: max(8px, env(safe-area-inset-left));
+        --edge-right: max(8px, env(safe-area-inset-right));
+        --score-height: 40px;
+      }
+      .shell {
+        width: auto;
+        margin-left: var(--edge-left);
+        margin-right: var(--edge-right);
+      }
+      .topbar { padding-top: env(safe-area-inset-top); }
+      .topbar-inner { min-height: 0; gap: 4px 8px; padding-block: 4px; }
+      .brand { align-self: center; }
+      .brand > span { display: none; }
+      .top-actions { display: flex; justify-self: end; gap: 4px; }
+      .topbar .back-to-games, .expanded-actions .back-to-games { padding-inline: 8px; font-size: 12px; }
+      .top-actions .plain-button, .top-actions #pause {
+        position: relative;
+        width: 44px;
+        min-height: 44px;
+        margin: 0;
+        padding: 0;
+      }
+      .top-actions .icon { display: inline-block; }
+      .top-actions .plain-button > span:not(.icon), .hero, .direction-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      .top-actions .game-language-slot { grid-area: auto; }
+      .steering-modes { gap: 2px; padding: 2px; }
+      .steering-modes .pace-button { min-height: 38px; padding-inline: 7px; font-size: 12px; }
+      #expand-game, #reduce-game { min-height: 44px; padding-inline: 12px; }
+      #expand-game { color: #b8f5fb; background: #19334a; border-color: #4b8198; }
+      main.shell, [data-steering-mode="mouse"] main.shell { padding: 8px 0 max(12px, env(safe-area-inset-bottom)); }
+      .game-layout { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .playfield {
+        --touch-key-size: clamp(48px, 13vw, 56px);
+        --touch-key-gap: 6px;
+        border-radius: 12px;
+      }
+      .scoreboard { min-height: var(--score-height); padding: 0; }
+      .scoreboard > div, [data-steering-mode="mouse"] .scoreboard > div { padding: 4px 8px; }
+      .scoreboard dt { font-size: 9px; letter-spacing: .07em; }
+      .scoreboard dd { margin-top: 2px; font-size: 16px; }
+      .maze-window { padding: 0; }
+      .overlay-card { width: min(270px, calc(100% - 12px)); padding: 9px 12px 10px; }
+      .overlay h2 { font-size: 22px; }
+      .overlay p { font-size: 12px; }
+      .overlay .primary { min-height: 44px; margin-top: 8px; padding-block: 6px; }
+      .board-footer { display: none; }
+      .controls { display: block; }
+      .maze-stage > .dpad {
+        --key-size: var(--touch-key-size);
+        --key-gap: var(--touch-key-gap);
+        display: grid;
+        place-items: normal;
+        margin: 0;
+        padding: 6px 8px;
+      }
+      [data-arrow-layout="keypad"][data-arrow-side="left"] .maze-stage .dpad-keys { justify-self: start; }
+      [data-arrow-layout="keypad"][data-arrow-side="right"] .maze-stage .dpad-keys { justify-self: end; }
+      .arrow-settings > div { flex-basis: min(100%, 125px); }
+      .arrow-settings > div:first-child { flex-basis: min(100%, 185px); }
+      .direction { border: 0; border-radius: 12px; }
+      .direction::after {
+        border-color: #6883b4a8;
+        background: #354d7788;
+      }
+      .direction[data-current="true"]:not(:disabled)::after { border-color: #77dde9; background: #245771c9; }
+      body[data-game-expanded="true"] { position: fixed; inset: 0; width: 100%; }
+      body[data-game-expanded="true"] .expanded-close-zone { display: none; }
+      .expanded-actions {
+        gap: 4px;
+        min-height: 0;
+        padding: calc(4px + env(safe-area-inset-top)) var(--edge-right) 4px var(--edge-left);
+      }
+      .expanded-actions button { min-height: 44px; padding-inline: 8px; font-size: 12px; }
+      body[data-game-expanded="true"] .controls { display: none; }
+      body[data-game-expanded="true"][data-steering-mode="arrows"] .game-layout {
+        grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      }
+      body[data-game-expanded="true"] main.shell { margin: 0; }
+      body[data-game-expanded="true"] .playfield {
+        --pad-height: 0px;
+        padding: 0 var(--edge-right) max(4px, env(safe-area-inset-bottom)) var(--edge-left);
+      }
+      body[data-game-expanded="true"][data-steering-mode="arrows"] .playfield {
+        --pad-height: calc(2 * var(--touch-key-size) + var(--touch-key-gap) + 12px);
+      }
+      body[data-game-expanded="true"] :is(.scoreboard, .maze-window) {
+        width: min(100%, max(0px, (100cqh - var(--score-height) - var(--pad-height) - 2px) * 27 / 17));
+      }
+      body[data-game-expanded="true"] .scoreboard { height: var(--score-height); }
+    }
+    @media (max-width: 350px), (orientation: landscape) and (max-width: 620px) and (max-height: 540px) {
+      .back-to-games { width: 44px; justify-content: center; }
+      .back-to-games .back-icon { display: inline; font-size: 20px; }
+      .back-to-games .back-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+    }
+    @media (orientation: landscape) and (max-height: 540px) and (max-width: 1024px) {
+      body:not([data-game-expanded="true"]) {
+        height: 100vh;
+        height: 100dvh;
+        min-height: 0;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr);
+      }
+      .topbar-inner { display: flex; }
+      .view-actions { flex: 1; justify-content: center; gap: 6px; }
+      body:not([data-game-expanded="true"]) main.shell {
+        min-height: 0;
+        container-type: size;
+        padding-block: 4px max(4px, env(safe-area-inset-bottom));
+      }
+      body:not([data-game-expanded="true"]) .game-layout { grid-template-rows: minmax(168px, 100cqh) auto; }
+      body[data-game-expanded="true"][data-steering-mode="arrows"] { grid-template-rows: minmax(0, 1fr); }
+      [data-steering-mode="arrows"] .expanded-actions {
+        position: absolute;
+        inset: 0 0 auto;
+        display: grid;
+        grid-template-areas: "pause restart . reduce";
+        grid-template-columns: 44px 44px 1fr auto;
+      }
+      [data-steering-mode="arrows"] .expanded-actions .back-to-games { display: none; }
+      [data-steering-mode="arrows"] .expanded-actions .compact-action-icon { display: inline-block; }
+      [data-steering-mode="arrows"] .expanded-actions .action-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      #expanded-pause { grid-area: pause; }
+      #expanded-restart { grid-area: restart; }
+      #reduce-game { grid-area: reduce; }
+      [data-steering-mode="arrows"] #reduce-game { min-width: 44px; }
+      [data-steering-mode="arrows"] #reduce-game .compact-action-icon { font-size: 23px; line-height: 1; }
+      .playfield, body[data-game-expanded="true"] .playfield {
+        --touch-key-size: clamp(44px, 6vw, 54px);
+        --rail-inset: min(1.5vw, 16px);
+        --touch-rail-width: calc(2 * var(--touch-key-size) + var(--touch-key-gap) + var(--rail-inset) + 8px);
+        --rail-width: var(--touch-rail-width);
+        --left-rail: var(--rail-width);
+        --right-rail: var(--rail-width);
+        --board-width: min(calc(100% - var(--left-rail) - var(--right-rail)), (100cqh - var(--score-height) - 2px) * 27 / 17);
+        container-type: size;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        align-self: stretch;
+        border: 0;
+        background: transparent;
+        box-shadow: none;
+      }
+      body[data-steering-mode="mouse"] .playfield { --rail-width: 0px; }
+      body[data-arrow-layout="keypad"][data-steering-mode="arrows"] .playfield {
+        --touch-rail-width: calc(3 * var(--touch-key-size) + 2 * var(--touch-key-gap) + var(--rail-inset) + 8px);
+      }
+      body[data-arrow-layout="keypad"][data-arrow-side="left"] .playfield { --right-rail: 0px; }
+      body[data-arrow-layout="keypad"][data-arrow-side="right"] .playfield { --left-rail: 0px; }
+      :is(.scoreboard, .maze-window), body[data-game-expanded="true"] :is(.scoreboard, .maze-window) {
+        flex: none;
+        width: var(--board-width);
+        translate: calc((var(--left-rail) - var(--right-rail)) / 2);
+      }
+      .scoreboard { height: var(--score-height); border-radius: 8px 8px 0 0; }
+      .maze-window { margin-inline: auto; border-radius: 0 0 8px 8px; }
+      .mouse-pad { display: none; }
+      .maze-stage { position: relative; }
+      .maze-stage > .dpad {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: end stretch;
+        padding: 0 var(--rail-inset) clamp(4px, 12cqh, 42px);
+        pointer-events: none;
+      }
+      .direction { pointer-events: auto; }
+    }
+    @media (min-aspect-ratio: 21/10) and (max-height: 540px) and (min-width: 800px) and (max-width: 1024px) {
+      [data-steering-mode="arrows"] #reduce-game .compact-action-icon { display: none; }
+      [data-steering-mode="arrows"] #reduce-game .action-label { position: static; width: auto; height: auto; clip-path: none; }
+      body[data-game-expanded="true"][data-steering-mode="arrows"] .playfield { --rail-width: max(132px, var(--touch-rail-width)); }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; }
     }
@@ -509,20 +752,20 @@
   <link rel="stylesheet" href="/jeux/back-to-games.css">
   <link rel="stylesheet" href="/jeux/fullscreen-exit.css">
   <link rel="stylesheet" href="/jeux/game-language.css?v=2">
-  <script src="/jeux/game-translations.js?v=8" defer></script>
-  <script src="/jeux/game-language.js?v=2" defer></script>
+  <script src="/jeux/game-translations.js?v=11" defer></script>
+  <script src="/jeux/game-language.js?v=3" defer></script>
 </head>
-<body data-steering-mode="arrows">
+<body data-steering-mode="mouse" data-arrow-layout="keypad" data-arrow-side="right">
   <header class="topbar">
     <div class="shell topbar-inner">
       <div class="brand">
-        <a class="back-to-games" href="/jeux/">Back to Games</a>
+        <a class="back-to-games" href="/jeux/"><span class="back-icon" aria-hidden="true">←</span><span class="back-label">Back to Games</span></a>
         <span>PACMAN</span>
       </div>
       <div class="view-actions">
         <div class="pace-buttons steering-modes" role="group" aria-label="Steering mode">
-          <button class="pace-button" data-control-mode="arrows" type="button" aria-pressed="true">Arrow mode</button>
-          <button class="pace-button" data-control-mode="mouse" type="button" aria-pressed="false">Mouse mode</button>
+          <button class="pace-button" data-control-mode="arrows" type="button" aria-pressed="false">Arrow mode</button>
+          <button class="pace-button" data-control-mode="mouse" type="button" aria-pressed="true">Mouse mode</button>
         </div>
         <button id="expand-game" class="plain-button" type="button">Agrandir</button>
       </div>
@@ -531,7 +774,7 @@
           <span class="icon icon-sound" aria-hidden="true"></span><span id="sound-label">Sound off</span>
         </button>
         <button id="new-game" class="plain-button" type="button">
-          <span class="icon icon-reset" aria-hidden="true"></span> Recommencer
+          <span class="icon icon-reset" aria-hidden="true"></span><span>Recommencer</span>
         </button>
         <div class="game-language-slot" data-game-language></div>
       </div>
@@ -539,13 +782,19 @@
   </header>
 
   <div id="expanded-actions" class="expanded-actions" role="group" aria-label="Commandes de l’écran agrandi" hidden>
-    <a class="back-to-games" href="/jeux/">Back to Games</a>
+    <a class="back-to-games" href="/jeux/"><span class="back-icon" aria-hidden="true">←</span><span class="back-label">Back to Games</span></a>
     <button id="continue-at-edge" class="plain-button" type="button" aria-pressed="true" hidden>
       <span>Continuer au bord</span><span id="continue-at-edge-state" aria-hidden="true">Oui</span>
     </button>
-    <button id="expanded-pause" class="plain-button" type="button" disabled>Pause</button>
-    <button id="expanded-restart" class="plain-button" type="button">Recommencer</button>
-    <button id="reduce-game" class="plain-button" type="button">Réduire</button>
+    <button id="expanded-pause" class="plain-button" type="button" disabled>
+      <span class="icon icon-pause compact-action-icon" aria-hidden="true"></span><span class="action-label" id="expanded-pause-label">Pause</span>
+    </button>
+    <button id="expanded-restart" class="plain-button" type="button">
+      <span class="icon icon-reset compact-action-icon" aria-hidden="true"></span><span class="action-label">Recommencer</span>
+    </button>
+    <button id="reduce-game" class="plain-button" type="button" title="Réduire">
+      <span class="compact-action-icon" aria-hidden="true">×</span><span class="action-label">Réduire</span>
+    </button>
   </div>
 
   <main class="shell">
@@ -562,23 +811,25 @@
           <div><dt>Lives</dt><dd id="lives" aria-label="3 lives left">♥♥♥</dd></div>
           <div><dt>Level</dt><dd id="level">01</dd></div>
         </dl>
-        <div class="maze-window" data-mouse-area>
-          <canvas id="maze" width="810" height="510" role="img" tabindex="-1"
-            aria-label="Neon maze with blue walls, collectible dots, a golden runner and colorful sentries">
-            Pacman needs a browser that supports HTML canvas.
-          </canvas>
-          <div class="overlay" id="overlay">
-            <div class="overlay-card">
-              <div class="overlay-label micro-label" id="overlay-label">Level 01</div>
-              <h2 id="overlay-title">Ready to run?</h2>
-              <p id="overlay-description">Use the keyboard arrows or the on-screen controls.</p>
-              <button id="overlay-action" class="primary" type="button">
-                <span class="icon icon-play" aria-hidden="true"></span><span id="action-label">Play game</span>
-              </button>
+        <div class="maze-stage">
+          <div class="maze-window" data-mouse-area>
+            <canvas id="maze" width="810" height="510" role="img" tabindex="-1"
+              aria-label="Neon maze with blue walls, collectible dots, a golden runner and colorful sentries">
+              Pacman needs a browser that supports HTML canvas.
+            </canvas>
+            <div class="overlay" id="overlay">
+              <div class="overlay-card">
+                <div class="overlay-label micro-label" id="overlay-label">Level 01</div>
+                <h2 id="overlay-title">Ready to run?</h2>
+                <p id="overlay-description">Steer with your mouse over the maze or pad.</p>
+                <button id="overlay-action" class="primary" type="button">
+                  <span class="icon icon-play" aria-hidden="true"></span><span id="action-label">Play game</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
-        <div class="mouse-pad" id="mouse-pad" data-mouse-area role="region" aria-label="Mouse steering pad" tabindex="-1" hidden>
+        <div class="mouse-pad" id="mouse-pad" data-mouse-area role="region" aria-label="Mouse steering pad" tabindex="-1">
           <span>Mouse pad</span>
         </div>
         <div class="board-footer">
@@ -592,19 +843,19 @@
       </section>
 
       <section class="card controls" id="game-controls" aria-label="Game controls">
-        <div class="control-head" id="arrow-help">
+        <div class="control-head" id="arrow-help" hidden>
           <h2>Controls</h2>
           <p class="instructions" id="steering-help">Hold a keyboard or on-screen arrow to move. One keyboard press takes you to the next square if the path is clear.</p>
         </div>
-        <div class="dpad" id="steering" role="group" aria-label="Steering" aria-describedby="steering-help">
+        <div class="dpad" id="steering" role="group" aria-label="Steering" aria-describedby="steering-help" hidden>
           <div class="dpad-keys">
-            <button class="direction" data-dir="up" type="button" aria-keyshortcuts="ArrowUp"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Up</span></button>
-            <button class="direction" data-dir="left" type="button" aria-keyshortcuts="ArrowLeft"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Left</span></button>
-            <button class="direction" data-dir="right" type="button" aria-keyshortcuts="ArrowRight"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Right</span></button>
-            <button class="direction" data-dir="down" type="button" aria-keyshortcuts="ArrowDown"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Down</span></button>
+            <button class="direction" data-dir="up" type="button" aria-keyshortcuts="ArrowUp"><span class="direction-face"><span class="arrow" aria-hidden="true"></span><span class="direction-label">Up</span></span></button>
+            <button class="direction" data-dir="left" type="button" aria-keyshortcuts="ArrowLeft"><span class="direction-face"><span class="arrow" aria-hidden="true"></span><span class="direction-label">Left</span></span></button>
+            <button class="direction" data-dir="right" type="button" aria-keyshortcuts="ArrowRight"><span class="direction-face"><span class="arrow" aria-hidden="true"></span><span class="direction-label">Right</span></span></button>
+            <button class="direction" data-dir="down" type="button" aria-keyshortcuts="ArrowDown"><span class="direction-face"><span class="arrow" aria-hidden="true"></span><span class="direction-label">Down</span></span></button>
           </div>
         </div>
-        <div id="mouse-controls" hidden>
+        <div id="mouse-controls">
           <h2>Mouse controls</h2>
           <p class="instructions" id="mouse-steering-help">Move over the maze or pad to steer. Click either to stop. You can also use the keyboard arrows.</p>
           <button class="plain-button mouse-toggle" id="mouse-practice" type="button" aria-pressed="false">
@@ -684,6 +935,22 @@
         <button id="pause" class="plain-button" type="button" disabled>
           <span class="icon icon-pause" aria-hidden="true"></span><span id="pause-label">Pause game</span>
         </button>
+        <div class="arrow-settings" id="arrow-layout-settings" hidden>
+          <div>
+            <span class="micro-label" id="arrow-layout-label">Disposition des flèches</span>
+            <div class="pace-buttons" role="group" aria-labelledby="arrow-layout-label">
+              <button class="pace-button" data-layout-choice="split" type="button" aria-pressed="false">Flèches réparties</button>
+              <button class="pace-button" data-layout-choice="keypad" type="button" aria-pressed="true">Pavé clavier</button>
+            </div>
+          </div>
+          <div>
+            <span class="micro-label" id="arrow-side-label">Côté des flèches</span>
+            <div class="pace-buttons" role="group" aria-labelledby="arrow-side-label">
+              <button class="pace-button" data-side-choice="left" type="button" aria-pressed="false">Gauche</button>
+              <button class="pace-button" data-side-choice="right" type="button" aria-pressed="true">Droite</button>
+            </div>
+          </div>
+        </div>
         <div class="pace">
           <div class="pace-head">
             <span id="pace-label" class="micro-label">Game pace</span>
@@ -693,7 +960,7 @@
             <button class="pace-button" data-pace="relaxed" type="button" aria-pressed="true">Relaxed</button>
             <button class="pace-button" data-pace="arcade" type="button" aria-pressed="false">Arcade</button>
           </div>
-          <div id="mouse-speed-settings" hidden>
+          <div id="mouse-speed-settings">
             <div class="mouse-slider">
               <div class="slider-heading">
                 <label class="micro-label" for="mouse-runner-speed">Runner speed</label>
@@ -716,7 +983,7 @@
             </div>
           </div>
         </div>
-        <p class="control-note" id="arrow-note">Keep holding and slide to another arrow to turn. <strong>Pause</strong> freezes the sentries too.</p>
+        <p class="control-note" id="arrow-note" hidden>Keep holding and slide to another arrow to turn. <strong>Pause</strong> freezes the sentries too.</p>
         <div class="settings-transfer" id="settings-transfer" role="group" aria-label="Share game settings">
           <div class="settings-actions">
             <button class="plain-button" id="export-settings" type="button">Export settings</button>
@@ -810,7 +1077,14 @@
     const walls = backdrop.getContext("2d");
     const steering = $("steering");
     const directionButtons = [...steering.querySelectorAll("[data-dir]")];
+    const arrowSettings = $("arrow-layout-settings");
     const controlModes = [...document.querySelectorAll("[data-control-mode]")];
+    const compactLayout = matchMedia("(max-width: 600px), (orientation: landscape) and (max-height: 540px) and (max-width: 1024px)");
+    const touchSteering = matchMedia("(hover: none) and (pointer: coarse)").matches;
+    const steeringPreference = touchSteering ? "touch-steering" : "steering";
+    const mazeStage = maze.closest(".maze-stage");
+    const pause = $("pause");
+    const languageSlot = document.querySelector(".top-actions .game-language-slot");
     const mousePracticeButton = $("mouse-practice");
     const mouseRecenterButton = $("mouse-recenter");
     const mouseRecenterDelayInput = $("mouse-recenter-delay");
@@ -833,7 +1107,9 @@
     let phase = "ready";
     let gameExpanded = false;
     let nativeGameFullscreen = false;
-    let steeringMode = readPreference("steering", "arrows") === "mouse" ? "mouse" : "arrows";
+    let steeringMode = readPreference(steeringPreference, touchSteering ? "arrows" : "mouse") === "arrows" ? "arrows" : "mouse";
+    let arrowLayout = readPreference("arrow-layout", "");
+    let arrowSide = readPreference("left-handed", "false") === "true" ? "left" : "right";
     let mousePractice = readPreference("mouse-practice", "false") === "true";
     let mouseRecenter = readPreference("mouse-recenter", "false") === "true";
     let mouseContinueAtEdge = readPreference("mouse-continue-at-edge", String(DEFAULT_MOUSE_CONTINUE_AT_EDGE)) === "true";
@@ -861,7 +1137,7 @@
     let lastFrame;
     let shownDirection = null;
     let heldDirection = null;
-    let heldPointer = null;
+    const heldPointers = new Map();
     let heldKey = null;
     const heldArrows = new Set();
     let arrowStart = null;
@@ -1009,12 +1285,13 @@
     function updateControls() {
       const enabled = steeringMode === "arrows" && canSteer();
       for (const button of directionButtons) button.disabled = !enabled;
-      const pause = $("pause");
       pause.disabled = phase !== "paused" && phase !== "running";
-      $("expanded-pause").disabled = pause.disabled;
-      $("expanded-pause").textContent = phase === "paused" ? "Reprendre" : "Pause";
+      const expandedPause = $("expanded-pause");
+      expandedPause.disabled = pause.disabled;
+      $("expanded-pause-label").textContent = phase === "paused" ? "Reprendre" : "Pause";
       $("pause-label").textContent = phase === "paused" ? "Resume game" : "Pause game";
       pause.firstElementChild.className = "icon " + (phase === "paused" ? "icon-play" : "icon-pause");
+      expandedPause.firstElementChild.className = pause.firstElementChild.className + " compact-action-icon";
     }
 
     function refreshSteering() {
@@ -1049,6 +1326,7 @@
       document.body.dataset.steeringMode = mode;
       const mouse = mode === "mouse";
       $("arrow-help").hidden = steering.hidden = $("arrow-note").hidden = mouse;
+      arrowSettings.hidden = mouse;
       $("mouse-controls").hidden = $("mouse-pad").hidden = $("mouse-speed-settings").hidden = !mouse;
       $("reset-mouse-settings").hidden = !mouse;
       $("continue-at-edge").hidden = !mouse;
@@ -1063,11 +1341,35 @@
         refreshSteering();
       }
       refreshSentries(sentriesWereEnabled);
-      writePreference("steering", mode);
+      writePreference(steeringPreference, mode);
     }
 
     function sentriesEnabled() {
       return steeringMode !== "mouse" || !mousePractice;
+    }
+
+    function updateArrowLayout() {
+      const layout = ["split", "keypad"].includes(arrowLayout) ? arrowLayout : compactLayout.matches ? "split" : "keypad";
+      document.body.dataset.arrowLayout = layout;
+      document.body.dataset.arrowSide = arrowSide;
+      for (const choice of arrowSettings.querySelectorAll("[data-layout-choice]")) {
+        choice.setAttribute("aria-pressed", choice.dataset.layoutChoice === layout);
+      }
+      for (const choice of arrowSettings.querySelectorAll("[data-side-choice]")) {
+        choice.setAttribute("aria-pressed", choice.dataset.sideChoice === arrowSide);
+      }
+    }
+
+    function syncCompactControls() {
+      if (heldPointers.size) releaseSteering();
+      if (compactLayout.matches) {
+        mazeStage.append(steering);
+        languageSlot.before(pause);
+      } else {
+        $("arrow-help").after(steering);
+        $("drive-status").after(pause);
+      }
+      updateArrowLayout();
     }
 
     function setGameExpanded(expanded) {
@@ -1489,9 +1791,9 @@
     }
 
     function clearSteering() {
-      const pointer = heldPointer;
+      const capturedPointers = [...heldPointers.keys()];
       heldDirection = null;
-      heldPointer = null;
+      heldPointers.clear();
       heldKey = null;
       heldArrows.clear();
       arrowStart = null;
@@ -1502,7 +1804,9 @@
       clearTimeout(mouseRecenterTimer);
       mouseRecenterTimer = null;
       mouseRecenterStartedAt = mouseRecenterOrigin = null;
-      if (pointer !== null && steering.hasPointerCapture(pointer)) steering.releasePointerCapture(pointer);
+      for (const pointer of capturedPointers) {
+        if (steering.hasPointerCapture(pointer)) steering.releasePointerCapture(pointer);
+      }
     }
 
     function releaseSteering() {
@@ -2129,7 +2433,7 @@
       draw();
       // Keep keyboard focus in the controls when the overlay is dismissed.
       if (document.activeElement === document.body || document.activeElement === $("overlay-action")) {
-        const mouseTarget = gameExpanded ? maze : $("mouse-pad");
+        const mouseTarget = gameExpanded || compactLayout.matches ? maze : $("mouse-pad");
         const target = steeringMode === "mouse" ? mouseTarget : steering.querySelector('[data-dir="right"]');
         target.focus({ preventScroll: true });
       }
@@ -2138,35 +2442,51 @@
       if (phase === "running") setPhase("paused");
       else if (phase === "paused") setPhase("running");
     }
-    $("pause").addEventListener("click", togglePause);
+    pause.addEventListener("click", togglePause);
     $("expanded-pause").addEventListener("click", togglePause);
+    for (const type of ["contextmenu", "selectstart"]) {
+      steering.addEventListener(type, (event) => event.preventDefault());
+    }
+    function steerWithActivePointer() {
+      // The most recently pressed thumb takes over while the others stay available.
+      const direction = [...heldPointers.values()].at(-1);
+      if (direction) steer(direction);
+      else releaseSteering();
+    }
+    function endPointerSteering(event) {
+      if (heldPointers.delete(event.pointerId)) steerWithActivePointer();
+    }
     steering.addEventListener("pointerdown", (event) => {
       const button = event.target.closest("[data-dir]");
-      if (!button || button.disabled || event.button !== 0 || heldPointer !== null || heldKey !== null || heldArrows.size) return;
+      if (!button || event.button !== 0) return;
+      if (event.pointerType !== "mouse") event.preventDefault();
+      if (button.disabled || heldKey !== null || heldArrows.size) return;
       finishArrowStep = false;
-      heldPointer = event.pointerId;
+      heldPointers.set(event.pointerId, button.dataset.dir);
       steering.setPointerCapture(event.pointerId);
-      steer(button.dataset.dir);
+      steerWithActivePointer();
     });
     steering.addEventListener("pointermove", (event) => {
-      if (event.pointerId !== heldPointer) return;
+      if (!heldPointers.has(event.pointerId)) return;
       if (event.pointerType === "mouse" && !(event.buttons & 1)) {
-        releaseSteering();
+        endPointerSteering(event);
+        if (steering.hasPointerCapture(event.pointerId)) steering.releasePointerCapture(event.pointerId);
         return;
       }
       const button = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-dir]");
-      if (button && steering.contains(button)) steer(button.dataset.dir);
+      if (button && steering.contains(button)) {
+        heldPointers.set(event.pointerId, button.dataset.dir);
+        steerWithActivePointer();
+      }
     });
     for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-      steering.addEventListener(type, (event) => {
-        if (event.pointerId === heldPointer) releaseSteering();
-      });
+      steering.addEventListener(type, endPointerSteering);
     }
     steering.addEventListener("keydown", (event) => {
       const button = event.target.closest("[data-dir]");
       if (!button || (event.key !== " " && event.key !== "Enter")) return;
       event.preventDefault();
-      if (event.repeat || heldKey !== null || heldPointer !== null || heldArrows.size || button.disabled) return;
+      if (event.repeat || heldKey !== null || heldPointers.size || heldArrows.size || button.disabled) return;
       finishArrowStep = false;
       heldKey = event.key;
       steer(button.dataset.dir);
@@ -2177,10 +2497,15 @@
       if (heldArrows.size) arrowStart = { x: runner.x, y: runner.y };
     }
     window.addEventListener("keydown", (event) => {
+      if (gameExpanded && event.key === "Escape" && !event.defaultPrevented) {
+        event.preventDefault();
+        reduceGame();
+        return;
+      }
       if (!ARROW_KEYS.has(event.key) || event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
       const target = event.target;
       if (target instanceof HTMLElement && (target.matches("input, select, textarea") || target.isContentEditable)) return;
-      if (heldPointer !== null || heldKey !== null || (!canSteer() && phase !== "paused")) return;
+      if (heldPointers.size || heldKey !== null || (!canSteer() && phase !== "paused")) return;
       event.preventDefault();
       if (event.repeat || heldArrows.has(event.key)) return;
 
@@ -2239,6 +2564,19 @@
     document.documentElement.addEventListener("pointerenter", (event) => { if (gameExpanded) returnMouseToArea(event); });
     document.documentElement.addEventListener("pointerleave", (event) => { if (gameExpanded) leaveMouseArea(event); });
     for (const button of controlModes) button.addEventListener("click", () => setSteeringMode(button.dataset.controlMode));
+    arrowSettings.addEventListener("click", (event) => {
+      const choice = event.target.closest("button");
+      if (!choice) return;
+      if (heldPointers.size) releaseSteering();
+      if (choice.dataset.layoutChoice) {
+        arrowLayout = choice.dataset.layoutChoice;
+        writePreference("arrow-layout", arrowLayout);
+      } else {
+        arrowSide = choice.dataset.sideChoice;
+        writePreference("left-handed", arrowSide === "left");
+      }
+      updateArrowLayout();
+    });
     mousePracticeButton.addEventListener("click", () => setMousePractice(!mousePractice));
     mouseRecenterButton.addEventListener("click", () => setMouseRecenter(!mouseRecenter));
     mouseRecenterDelayInput.addEventListener("input", () => setMouseRecenterDelay(mouseRecenterDelayInput.value));
@@ -2260,6 +2598,8 @@
       if (document.hidden && phase === "running") setPhase("paused");
     });
 
+    compactLayout.addEventListener("change", syncCompactControls);
+    syncCompactControls();
     setPace(pace);
     newGame();
     setSteeringMode(steeringMode);

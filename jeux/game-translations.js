@@ -255,6 +255,10 @@ window.ikamyGameTranslations = [
 
   // Pacman
   ['Mode flèches', 'Arrow mode'],
+  ['Disposition des flèches', 'Arrow layout'],
+  ['Flèches réparties', 'Split arrows'],
+  ['Pavé clavier', 'Keyboard layout'],
+  ['Côté des flèches', 'Arrow side'],
   ['Mode souris', 'Mouse mode'],
   ['Mode de pilotage', 'Steering mode'],
   ['Pilotage', 'Steering'],
