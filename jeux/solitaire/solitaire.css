@@ -49,7 +49,6 @@ button:focus-visible, select:focus-visible, summary:focus-visible {
   flex-wrap: wrap;
   gap: 7px;
 }
-.view-controls .game-language-slot select { background: #1b392f; border-color: #648779; }
 h1 {
   grid-area: title;
   font-family: Georgia, serif;
@@ -316,15 +315,6 @@ body[data-standalone-expanded] .help { display: none; }
   }
   .game-nav .back-to-games { padding-inline: 9px; }
   .view-controls > button { padding-inline: 8px; }
-  .view-controls .game-language-slot label {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  .view-controls .game-language-slot select { min-width: 90px; }
   .stats { justify-content: start; }
   .draw-setting { margin-inline-start: 0; }
   .feedback { align-content: center; }

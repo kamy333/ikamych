@@ -1,24 +1,94 @@
 .game-language-slot {
-  display: inline-flex;
+  --language-surface: #172433;
+  --language-border: #597084;
+  --language-active: #293d52;
+  --language-text: #f0f5ff;
+  --language-focus: #82e8d7;
+  position: relative;
+  justify-self: end;
+  flex: none;
+  color: var(--language-text);
+  font: 700 .75rem/1.25 system-ui, sans-serif;
+}
+
+.game-top-actions {
+  display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  justify-self: end;
   gap: 6px;
-  font: 650 .875rem/1.25 system-ui, sans-serif;
 }
-.game-language-slot select {
-  width: auto;
-  min-width: 105px;
-  min-height: 44px;
-  padding: 5px 7px;
-  border: 1px solid #64808b;
-  border-radius: 8px;
-  background: #17303c;
-  color: #f5fbff;
+
+.game-language-toggle, .game-language-options button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 44px;
+  padding: 5px 8px;
   font: inherit;
+  color: inherit;
+  white-space: nowrap;
   cursor: pointer;
+  touch-action: manipulation;
 }
-.game-language-slot select:focus-visible { outline: 2px solid #82e8d7; outline-offset: 2px; }
-.game-language-status:empty { display: none; }
-.game-language-status { font-size: .8rem; }
-main > .game-language-slot { margin-bottom: 8px; }
-.hero > .game-language-slot { margin-top: 8px; }
+
+.game-language-toggle {
+  list-style: none;
+  border: 1px solid var(--language-border);
+  border-radius: 8px;
+  background: var(--language-surface);
+}
+.game-language-toggle::-webkit-details-marker { display: none; }
+.game-language-toggle::after {
+  content: "";
+  border: 3px solid transparent;
+  border-block-start-color: currentColor;
+  transform: translateY(2px);
+}
+.game-language-toggle:hover, .game-language-menu[open] .game-language-toggle {
+  background: var(--language-active);
+}
+.game-language-slot :is(summary, button):focus-visible {
+  outline: 2px solid var(--language-focus);
+  outline-offset: 2px;
+}
+.game-language-slot img {
+  display: block;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.game-language-options, .game-language-status:not(:empty) {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  z-index: 5;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--language-border);
+  border-radius: 8px;
+  background: var(--language-surface);
+  box-shadow: 0 5px 16px #0005;
+}
+.game-language-options {
+  min-inline-size: 100%;
+  list-style: none;
+}
+.game-language-options button {
+  width: 100%;
+  justify-content: flex-start;
+  padding-inline: 7px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+}
+.game-language-options button:is(:hover, :focus-visible, [aria-current]) {
+  background: var(--language-active);
+}
+.game-language-status:empty, .game-language-menu[open] + .game-language-status { display: none; }
+.game-language-status:not(:empty) { padding: 8px; white-space: nowrap; }
+
+body[data-game-expanded="true"] .game-language-slot,
+body[data-standalone-expanded] .game-language-slot,
+.page[data-expanded] .game-language-slot,
+:fullscreen .game-language-slot { display: none; }

@@ -76,15 +76,6 @@ include NAVPUBLIC;
                 <?php echo h(ikamy_tr('Back to Home', 'Retour à l’accueil')); ?>
             </a>
         </p>
-        <nav class="ikamy-home__links" aria-label="<?php echo h(ikamy_tr('Game language', 'Langue des jeux')); ?>">
-            <?php foreach (['fr' => 'Français', 'en' => 'English'] as $language => $name) {
-                $selected = ikamy_ui_language() === $language;
-                ?>
-                <a class="ikamy-button <?php echo $selected ? 'ikamy-button--primary' : 'ikamy-button--quiet'; ?>"
-                   href="<?php echo h(ikamy_ui_language_url($language, '/jeux/')); ?>"
-                   lang="<?php echo h($language); ?>"<?php if ($selected) { ?> aria-current="true"<?php } ?>><?php echo h($name); ?></a>
-            <?php } ?>
-        </nav>
     </header>
 
     <div class="ikamy-games__grid">

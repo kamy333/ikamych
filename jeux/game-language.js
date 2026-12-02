@@ -111,25 +111,38 @@
     write,
   };
 
-  const select = document.createElement('select');
-  const label = document.createElement('label');
+  const languages = { fr: 'Français', en: 'English' };
+  const flagPath = code => `/jeux/flag-${code}.webp`;
+  const picker = document.createElement('details');
+  picker.className = 'game-language-menu';
+  picker.innerHTML = `
+    <summary class="game-language-toggle" id="game-language"><img alt=""><span></span></summary>
+    <ul class="game-language-options">
+      ${Object.entries(languages).map(([code, name]) => `
+        <li><button type="button" data-language-choice="${code}" lang="${code}" aria-label="${code.toUpperCase()} — ${name}">
+          <img src="${flagPath(code)}" alt="">${code.toUpperCase()}
+        </button></li>`).join('')}
+    </ul>`;
+  const toggle = picker.querySelector('summary');
+  const flag = toggle.querySelector('img');
+  const codeDisplay = toggle.querySelector('span');
+  const options = [...picker.querySelectorAll('[data-language-choice]')];
   const status = document.createElement('span');
   status.className = 'game-language-status';
   status.setAttribute('role', 'status');
-  select.id = 'game-language';
-  label.htmlFor = select.id;
-  for (const [value, name] of [['fr', 'Français'], ['en', 'English']]) {
-    const option = new Option(name, value);
-    option.lang = value;
-    select.add(option);
-  }
-  chooserHost?.append(label, select, status);
+  chooserHost?.append(picker, status);
 
   function apply(next) {
     language = next;
     document.documentElement.lang = next;
-    select.value = next;
-    label.textContent = next === 'fr' ? 'Langue' : 'Language';
+    const code = next.toUpperCase();
+    flag.src = flagPath(next);
+    codeDisplay.textContent = code;
+    toggle.setAttribute('aria-label', next === 'fr' ? `Choisir la langue du jeu (${code})` : `Choose game language (${code})`);
+    for (const option of options) {
+      if (option.dataset.languageChoice === next) option.setAttribute('aria-current', 'true');
+      else option.removeAttribute('aria-current');
+    }
     document.title = translate(originalTitle);
     localizeTree(document.body);
     document.dispatchEvent(new CustomEvent('game-language-change', { detail: next }));
@@ -144,22 +157,40 @@
     return selected;
   }
 
-  select.addEventListener('change', async () => {
+  picker.addEventListener('click', async event => {
+    const choice = event.target.closest('[data-language-choice]')?.dataset.languageChoice;
+    if (!choice || changing) return;
+    picker.open = false;
+    toggle.focus({ preventScroll: true });
+    if (choice === language) return;
     revision++;
     changing = true;
-    select.disabled = true;
     status.textContent = '';
     try {
-      apply(await fetchLanguage(select.value));
+      apply(await fetchLanguage(choice));
       try { localStorage.setItem(refreshKey, String(Date.now())); } catch { /* The cookie is already saved. */ }
     } catch {
-      select.value = language;
       status.textContent = language === 'fr' ? 'Langue indisponible.' : 'Language unavailable.';
     } finally {
       changing = false;
-      select.disabled = false;
-      select.focus({ preventScroll: true });
     }
+  });
+
+  picker.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && picker.open) {
+      event.preventDefault();
+      event.stopPropagation();
+      picker.open = false;
+      toggle.focus({ preventScroll: true });
+    } else if (event.key === ' ' || event.key === 'Enter' || (picker.open && event.key.startsWith('Arrow'))) {
+      event.stopPropagation();
+    }
+  });
+  picker.addEventListener('focusout', event => {
+    if (!picker.contains(event.relatedTarget)) picker.open = false;
+  });
+  document.addEventListener('click', event => {
+    if (!picker.contains(event.target)) picker.open = false;
   });
 
   function refresh() {
@@ -182,4 +213,5 @@
   refresh();
   window.addEventListener('storage', event => { if (event.key === refreshKey) refresh(); });
   window.addEventListener('focus', refresh);
+  window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
 })();

@@ -34,6 +34,13 @@ body {
 
 .game-nav { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-block-end: 8px; }
 .game-nav button { cursor: pointer; }
+.game-nav .game-language-slot {
+  --language-surface: #f6ead7;
+  --language-border: #b9a78d;
+  --language-active: #ebdcc2;
+  --language-text: #423b32;
+  --language-focus: #77562d;
+}
 
 body[data-standalone-expanded] .game {
   width: min(1048px, calc(100% - 24px), max(520px, calc(100svh - 52px)));

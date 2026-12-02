@@ -62,7 +62,6 @@
       touch-action: manipulation;
     }
     .back { justify-self: start; }
-    #pause { justify-self: end; }
     button:not(:disabled):hover, select:not(:disabled):hover { background: #283a2c; border-color: #728c6f; }
     button:focus-visible, select:focus-visible, canvas:focus-visible { outline: 2px solid var(--lime); outline-offset: 3px; }
     button:disabled, select:disabled { color: var(--muted); cursor: default; opacity: .7; }
@@ -160,11 +159,11 @@
       #action { min-height: 40px; margin-top: 9px; font-size: 12px; }
     }
   </style>
-  <link rel="stylesheet" href="/jeux/back-to-games.css">
+  <link rel="stylesheet" href="/jeux/back-to-games.css?v=2">
   <link rel="stylesheet" href="/jeux/fullscreen-exit.css">
-  <link rel="stylesheet" href="/jeux/game-language.css">
+  <link rel="stylesheet" href="/jeux/game-language.css?v=2">
   <script src="/jeux/game-translations.js" defer></script>
-  <script src="/jeux/game-language.js" defer></script>
+  <script src="/jeux/game-language.js?v=2" defer></script>
   <script src="/jeux/fullscreen-exit.js" defer></script>
 </head>
 <body>
@@ -172,13 +171,15 @@
     <div class="shell topbar-inner">
       <a class="back back-to-games" href="/jeux/">Back to Games</a>
       <h1>REBOND</h1>
-      <button id="pause" type="button" disabled>Pause</button>
+      <div class="game-top-actions">
+        <button id="pause" type="button" disabled>Pause</button>
+        <div class="game-language-slot" data-game-language></div>
+      </div>
     </div>
   </header>
 
   <main class="shell">
     <div class="setup">
-      <div class="game-language-slot" data-game-language></div>
       <label for="start-level">Niveau de départ</label>
       <select id="start-level"></select>
       <button id="restart" type="button" disabled>Recommencer</button>

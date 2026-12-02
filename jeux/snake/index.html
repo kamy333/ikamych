@@ -7,11 +7,11 @@
   <meta name="description" content="Play Snake on a retro green LCD. Steer with your keyboard, the directional pad, or a swipe.">
   <title>Snake | iKamy.ch</title>
   <link rel="icon" href="/favicon.ico">
-  <link rel="stylesheet" href="snake.css?v=5">
+  <link rel="stylesheet" href="snake.css?v=6">
   <link rel="stylesheet" href="/jeux/fullscreen-exit.css">
-  <link rel="stylesheet" href="/jeux/game-language.css">
+  <link rel="stylesheet" href="/jeux/game-language.css?v=2">
   <script src="/jeux/game-translations.js" defer></script>
-  <script src="/jeux/game-language.js" defer></script>
+  <script src="/jeux/game-language.js?v=2" defer></script>
   <script src="/jeux/fullscreen-exit.js" defer></script>
   <script src="snake.js?v=2" defer></script>
 </head>
@@ -19,8 +19,10 @@
   <main class="game" aria-labelledby="game-title">
     <nav class="game-nav" aria-label="Game navigation">
       <a class="back-to-games" href="/jeux/">Back to Games</a>
-      <div class="game-language-slot" data-game-language></div>
-      <button class="back-to-games" type="button" data-fullscreen-toggle hidden>Agrandir</button>
+      <div class="game-top-actions">
+        <button class="back-to-games" type="button" data-fullscreen-toggle hidden>Agrandir</button>
+        <div class="game-language-slot" data-game-language></div>
+      </div>
     </nav>
 
     <div class="console">
