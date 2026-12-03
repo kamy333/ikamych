@@ -162,9 +162,11 @@
   <link rel="stylesheet" href="/jeux/back-to-games.css?v=2">
   <link rel="stylesheet" href="/jeux/fullscreen-exit.css">
   <link rel="stylesheet" href="/jeux/game-language.css?v=2">
-  <script src="/jeux/game-translations.js" defer></script>
-  <script src="/jeux/game-language.js?v=2" defer></script>
-  <script src="/jeux/fullscreen-exit.js" defer></script>
+  <link rel="stylesheet" href="/jeux/game-profile.css?v=4">
+  <script src="/jeux/profil-jeu.php?jeu=rebond"></script>
+  <script src="/jeux/game-translations.js?v=14" defer></script>
+  <script src="/jeux/game-language.js?v=4" defer></script>
+  <script src="/jeux/fullscreen-exit.js?v=2" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -224,6 +226,8 @@
     const COMPUTER_FACE = COMPUTER_X - RADIUS;
     const POINTS_TO_WIN = 5;
     const RECORD_KEY = "ikamy-rebond-record-v1";
+    const LEVEL_KEY = "ikamy-rebond-start-level";
+    const profile = window.ikamyGame;
     const LEVELS = [
       { name: "Trajectoires", serve: 390, limit: 590, cpuSpeed: 135, reaction: .16, readLine: .56, error: 60, paddle: 112, serveSpread: 1 },
       { name: "Placement", serve: 470, limit: 690, cpuSpeed: 168, reaction: .135, readLine: .53, error: 48, paddle: 106, serveSpread: 1.1 },
@@ -249,6 +253,8 @@
     let level = 0;
     let total = 0;
     let record = readRecord();
+    let attempt;
+    let startingLevel;
     let returns = 0;
     let serveCount = 0;
     let serveDelay = 0;
@@ -265,7 +271,7 @@
 
     function readRecord() {
       try {
-        const value = Number(localStorage.getItem(RECORD_KEY));
+        const value = Number((profile?.storage ?? localStorage).getItem(RECORD_KEY));
         return Number.isInteger(value) ? clamp(value, 0, POINTS_TO_WIN * LEVELS.length) : 0;
       } catch {
         return 0;
@@ -326,7 +332,8 @@
     }
 
     function startMatch() {
-      level = Number(startLevel.value);
+      level = startingLevel = Number(startLevel.value);
+      attempt = profile?.attempt();
       total = serveCount = 0;
       startRound();
     }
@@ -359,14 +366,16 @@
         total += 1;
         if (total > record) {
           record = total;
-          try { localStorage.setItem(RECORD_KEY, String(record)); } catch { /* The score is still shown for this session. */ }
+          try { (profile?.storage ?? localStorage).setItem(RECORD_KEY, String(record)); } catch { /* The score is still shown for this session. */ }
         }
       }
       updateScores();
       if (score.computer === POINTS_TO_WIN) {
+        profile?.record(attempt, "level-" + (startingLevel + 1), total);
         $("status").textContent = "Partie terminée";
         present("defeat", "Partie terminée", "L’ordinateur remporte la manche. Tu as marqué " + total + " points au total.", "Rejouer");
       } else if (score.player === POINTS_TO_WIN && level === LEVELS.length - 1) {
+        profile?.record(attempt, "level-" + (startingLevel + 1), total);
         $("status").textContent = "Victoire";
         present("victory", "Victoire !", "Tu as remporté la finale.", "Rejouer");
       } else if (score.player === POINTS_TO_WIN) {
@@ -529,11 +538,38 @@
         startRound();
       } else startMatch();
     });
+    document.addEventListener("game-window-open", () => {
+      if (phase === "serve" || phase === "playing") togglePause();
+    });
+    document.addEventListener("game-login-reload", event => {
+      if (phase === "serve" || phase === "playing" || phase === "paused" || phase === "round-won") event.preventDefault();
+    });
     document.addEventListener("visibilitychange", () => {
       if (document.hidden && (phase === "serve" || phase === "playing")) togglePause();
     });
     LEVELS.forEach((rules, index) => startLevel.add(new Option((index + 1) + " · " + rules.name, index)));
-    updateScores();
+    const readyCopy = ["overlay-title", "overlay-detail", "action"].map(id => $(id).textContent);
+    function loadPlayerSettings() {
+      startLevel.value = "0";
+      try {
+        const saved = (profile?.storage ?? localStorage).getItem(LEVEL_KEY);
+        if (saved !== null && LEVELS[Number(saved)]) startLevel.value = saved;
+      } catch { /* Keep the default starting level when storage is unavailable. */ }
+      level = Number(startLevel.value);
+      record = readRecord();
+      total = serveCount = 0;
+      score.player = score.computer = 0;
+      player.y = player.target = computer.y = HEIGHT / 2;
+      player.velocity = 0;
+      Object.assign(ball, {x: COMPUTER_FACE - 5, y: HEIGHT / 2, vx: 0, vy: 0, spin: 0});
+      updateScores();
+      present("ready", ...readyCopy);
+    }
+    document.addEventListener("game-player-changed", loadPlayerSettings);
+    loadPlayerSettings();
+    startLevel.addEventListener("change", () => {
+      try { (profile?.storage ?? localStorage).setItem(LEVEL_KEY, startLevel.value); } catch {}
+    });
     resizeCourt();
     new ResizeObserver(resizeCourt).observe(court);
     requestAnimationFrame(frame);

@@ -6,12 +6,15 @@
   const attributes = ['aria-label', 'aria-valuetext', 'title', 'placeholder', 'alt'];
   const textSources = new WeakMap();
   const attributeSources = new WeakMap();
-  const exact = { fr: new Map(), en: new Map() };
-  const patterns = { fr: [], en: [] };
+  const exact = { fr: new Map(), en: new Map(), 'pt-BR': new Map() };
+  const patterns = { fr: [], en: [], 'pt-BR': [] };
   const attributesSelector = attributes.map(name => `[${name}]`).join(',');
   const chooserHost = document.querySelector('[data-game-language]');
+  const serverPage = chooserHost?.closest('[data-game-language-page]');
   const originalTitle = document.title;
-  let language = document.documentElement.lang === 'en' ? 'en' : 'fr';
+  const startingLanguage = serverPage?.lang ?? document.documentElement.lang;
+  let language = ['fr', 'en', 'pt-BR'].includes(startingLanguage) ? startingLanguage : 'fr';
+  let portuguese;
   let changing = false;
   let revision = 0;
 
@@ -34,6 +37,25 @@
   for (const [french, english] of window.ikamyGameTranslations ?? []) {
     register('fr', english, french);
     register('en', french, english);
+  }
+
+  function loadPortuguese() {
+    portuguese ??= fetch('/jeux/pt-br.json?v=1').then(response => {
+      if (!response.ok) throw new Error('Language unavailable');
+      return response.json();
+    }).then(dictionary => {
+      for (const [source, translation] of Object.entries(dictionary)) register('pt-BR', source, translation);
+      for (const [french, english] of window.ikamyGameTranslations ?? []) {
+        const translation = dictionary[english] ?? dictionary[french];
+        if (!translation) continue;
+        register('pt-BR', french, translation);
+        register('pt-BR', english, translation);
+      }
+    }).catch(error => {
+      portuguese = undefined;
+      throw error;
+    });
+    return portuguese;
   }
 
   function translate(source) {
@@ -76,7 +98,7 @@
   }
 
   function excluded(element) {
-    return element?.closest('style, script, [data-game-language]');
+    return element?.closest('style, script, [data-game-language], [translate="no"]');
   }
 
   function localizeTree(node) {
@@ -111,8 +133,8 @@
     write,
   };
 
-  const languages = { fr: 'Français', en: 'English' };
-  const flagPath = code => `/jeux/flag-${code}.webp`;
+  const languages = { fr: 'Français', en: 'English', 'pt-BR': 'Português (Brasil)' };
+  const flagPath = code => `/jeux/flag-${code.toLowerCase()}.webp`;
   const picker = document.createElement('details');
   picker.className = 'game-language-menu';
   picker.innerHTML = `
@@ -132,28 +154,32 @@
   status.setAttribute('role', 'status');
   chooserHost?.append(picker, status);
 
-  function apply(next) {
+  async function apply(next, expectedRevision = revision) {
+    if (next === 'pt-BR') await loadPortuguese();
+    if (expectedRevision !== revision) return;
     language = next;
-    document.documentElement.lang = next;
+    (serverPage ?? document.documentElement).lang = next;
     const code = next.toUpperCase();
     flag.src = flagPath(next);
-    codeDisplay.textContent = code;
-    toggle.setAttribute('aria-label', next === 'fr' ? `Choisir la langue du jeu (${code})` : `Choose game language (${code})`);
+    codeDisplay.textContent = next === 'pt-BR' ? 'PT' : code;
+    toggle.setAttribute('aria-label', next === 'pt-BR' ? 'Escolher o idioma do jogo (PT-BR)' : next === 'fr' ? `Choisir la langue du jeu (${code})` : `Choose game language (${code})`);
     for (const option of options) {
       if (option.dataset.languageChoice === next) option.setAttribute('aria-current', 'true');
       else option.removeAttribute('aria-current');
     }
-    document.title = translate(originalTitle);
-    localizeTree(document.body);
+    if (!serverPage) {
+      document.title = translate(originalTitle);
+      localizeTree(document.body);
+    }
     document.dispatchEvent(new CustomEvent('game-language-change', { detail: next }));
   }
 
   async function fetchLanguage(choice = '') {
-    const url = choice ? `${endpoint}?ui_lang=${choice}` : endpoint;
+    const url = choice ? `${endpoint}?lang=${encodeURIComponent(choice)}` : endpoint;
     const response = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) throw new Error('Language unavailable');
     const { language: selected } = await response.json();
-    if (selected !== 'fr' && selected !== 'en') throw new Error('Invalid language');
+    if (!Object.hasOwn(languages, selected)) throw new Error('Invalid language');
     return selected;
   }
 
@@ -167,10 +193,12 @@
     changing = true;
     status.textContent = '';
     try {
-      apply(await fetchLanguage(choice));
+      const next = await fetchLanguage(choice);
+      if (!serverPage) await apply(next);
       try { localStorage.setItem(refreshKey, String(Date.now())); } catch { /* The cookie is already saved. */ }
+      if (serverPage) location.reload();
     } catch {
-      status.textContent = language === 'fr' ? 'Langue indisponible.' : 'Language unavailable.';
+      status.textContent = language === 'pt-BR' ? 'Idioma indisponível.' : language === 'fr' ? 'Langue indisponible.' : 'Language unavailable.';
     } finally {
       changing = false;
     }
@@ -187,7 +215,7 @@
     }
   });
   picker.addEventListener('focusout', event => {
-    if (!picker.contains(event.relatedTarget)) picker.open = false;
+    if (event.relatedTarget && !picker.contains(event.relatedTarget)) picker.open = false;
   });
   document.addEventListener('click', event => {
     if (!picker.contains(event.target)) picker.open = false;
@@ -197,7 +225,10 @@
     if (changing) return;
     const request = ++revision;
     fetchLanguage().then(next => {
-      if (request === revision && !changing && next !== language) apply(next);
+      if (request === revision && !changing && next !== language) {
+        if (serverPage) location.reload();
+        else return apply(next);
+      }
     }).catch(() => {});
   }
 
@@ -208,9 +239,19 @@
       for (const node of change.addedNodes) localizeTree(node);
     }
   });
-  observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributeFilter: attributes });
-  apply(language);
-  refresh();
+  if (!serverPage) observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributeFilter: attributes });
+  apply(language).catch(() => {});
+  const address = new URL(location.href);
+  const localLanguage = address.hostname === 'ikamy.localhost' ? address.searchParams.get('idioma') : null;
+  if (Object.hasOwn(languages, localLanguage)) {
+    changing = true;
+    fetchLanguage(localLanguage).then(next => apply(next)).then(() => {
+      address.searchParams.delete('idioma');
+      history.replaceState(history.state, '', address);
+    }).catch(() => {}).finally(() => { changing = false; });
+  } else {
+    refresh();
+  }
   window.addEventListener('storage', event => { if (event.key === refreshKey) refresh(); });
   window.addEventListener('focus', refresh);
   window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });

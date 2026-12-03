@@ -4,6 +4,7 @@ const WIDTH = 960;
 const HEIGHT = 510;
 const TRAIN_SPEED = 162;
 const SETTINGS_KEY = "ikamy-aiguillages-settings-v1";
+const railProfile = window.ikamyGame;
 const STATION_COLORS = ["#87e2c2", "#f8a5b1", "#91c7ff", "#ffca74", "#d9b8ff", "#b5d880"];
 const LEVELS = [
   { name: "Premières voies", stations: 3, trains: 8, goal: 6, interval: 5.8, capacity: 2 },
@@ -45,10 +46,12 @@ let clock;
 let nextDeparture;
 let lastFrame = 0;
 let previewJunction = null;
+let railAttempt;
+let railChallenge;
 
 function readSettings() {
   try {
-    return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {};
+    return JSON.parse((railProfile?.storage ?? localStorage).getItem(SETTINGS_KEY)) || {};
   } catch {
     return {};
   }
@@ -56,11 +59,17 @@ function readSettings() {
 
 function saveSettings() {
   $("speed-value").textContent = speedPicker.value + " %";
+  if ((phase === "playing" || phase === "paused") && railChallenge !== challenge()) railChallenge = "free";
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ speed: Number(speedPicker.value), pace: pacePicker.value }));
+    (railProfile?.storage ?? localStorage).setItem(SETTINGS_KEY, JSON.stringify({ speed: Number(speedPicker.value), pace: pacePicker.value, level }));
   } catch {
     // Current settings work even when browser storage is unavailable.
   }
+}
+
+function challenge() {
+  const speed = Number(speedPicker.value);
+  return speed === 55 || speed === 100 ? "level-" + (level + 1) + "-" + pacePicker.value + "-" + speed : "free";
 }
 
 function setStatus(message) {
@@ -201,6 +210,7 @@ function prepareLevel(index) {
   clock = 0;
   nextDeparture = 1.2;
   phase = "ready";
+  saveSettings();
   previewJunction = null;
   mountSwitches();
   $("current-level").textContent = (level + 1) + " / " + LEVELS.length;
@@ -256,6 +266,8 @@ function updateControls() {
 
 function start() {
   if (phase === "results") prepareLevel(level);
+  railAttempt = railProfile?.attempt();
+  railChallenge = challenge();
   phase = "playing";
   updateControls();
   describeTraffic();
@@ -318,6 +330,7 @@ function tick(dt) {
   arrivals = arrivals.filter(arrival => clock - arrival.time < 1.5);
   if (!queue.length && !trains.length) {
     phase = "results";
+    railProfile?.record(railAttempt, railChallenge, correct, rules.trains);
     const passed = correct >= rules.goal;
     setStatus(passed ? (level === LEVELS.length - 1 ? "Dernier niveau réussi !" : "Manche réussie !") :
       "Manche terminée. Tu peux rejouer à la vitesse qui te convient.");
@@ -509,11 +522,14 @@ function frame(now) {
 }
 
 LEVELS.forEach((rules, index) => levelPicker.add(new Option((index + 1) + " · " + rules.name, index)));
-const settings = readSettings();
-if (Number.isFinite(settings.speed)) speedPicker.value = settings.speed;
-if (["single", "manual", "convoy"].includes(settings.pace)) pacePicker.value = settings.pace;
-saveSettings();
-prepareLevel(0);
+function loadPlayerSettings() {
+  const settings = readSettings();
+  speedPicker.value = Number.isFinite(settings.speed) ? settings.speed : speedPicker.defaultValue;
+  pacePicker.value = ["single", "manual", "convoy"].includes(settings.pace) ? settings.pace : "single";
+  prepareLevel(Number.isInteger(settings.level) && LEVELS[settings.level] ? settings.level : 0);
+}
+document.addEventListener("game-player-changed", loadPlayerSettings);
+loadPlayerSettings();
 new ResizeObserver(resize).observe(canvas);
 requestAnimationFrame(frame);
 
@@ -537,6 +553,12 @@ restartButton.addEventListener("click", () => {
 nextButton.addEventListener("click", () => {
   prepareLevel(level + 1);
   start();
+});
+document.addEventListener("game-window-open", () => {
+  if (phase === "playing") togglePause();
+});
+document.addEventListener("game-login-reload", event => {
+  if (phase === "playing" || phase === "paused") event.preventDefault();
 });
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && phase === "playing") togglePause();

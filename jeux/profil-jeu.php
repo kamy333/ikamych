@@ -1,0 +1,61 @@
+<?php
+$selecting = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
+header('Content-Type: ' . ($selecting ? 'application/json' : 'application/javascript') . '; charset=UTF-8');
+header('Cache-Control: private, no-store');
+header('Cross-Origin-Resource-Policy: same-origin');
+header('X-Content-Type-Options: nosniff');
+
+require_once dirname(__DIR__) . '/includes/ui_language.php';
+require_once dirname(__DIR__) . '/includes/GamePlayers.php';
+require_once dirname(__DIR__) . '/includes/GameScores.php';
+
+$game = $_GET['jeu'] ?? '';
+if (!is_string($game) || ($game !== 'solitaire' && !isset(GameScores::games()[$game]))) {
+    http_response_code(404);
+    exit;
+}
+
+$config = ['game' => $game, 'player' => null];
+if ($selecting && (!GamePlayers::hasGameSession() || $game === 'solitaire')) {
+    http_response_code(403);
+    exit;
+}
+if (GamePlayers::hasGameSession()) {
+    GamePlayers::secureSessionCookies();
+    require_once dirname(__DIR__) . '/includes/initialize.php';
+    if ($selecting) {
+        $id = filter_var($_POST['player_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        if (!GamePlayers::validCsrf($_POST['csrf'] ?? null) || !GamePlayers::canManage()) {
+            http_response_code(403);
+            exit;
+        }
+        if ($id === false || !GamePlayers::selectPlayer($id)) {
+            http_response_code(422);
+            exit;
+        }
+    }
+    if ($player = GamePlayers::player()) {
+        $config['player'] = $player;
+        $config['token'] = GamePlayers::csrf();
+        if ($game !== 'solitaire') {
+            $config['revision'] = GameScores::revision((int) $player['id'], $game);
+            $config['preferences'] = (object) GameScores::settings((int) $player['id'], $game);
+        }
+    }
+    if ($game !== 'solitaire' && ($picker = GamePlayers::playerPicker($player))) {
+        $config['picker'] = $picker;
+        $config['token'] = GamePlayers::csrf();
+    }
+    session_write_close();
+}
+
+if ($selecting) {
+    echo json_encode($config, JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+echo 'window.ikamyGameConfig = ' . json_encode($config, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE) . ";\n";
+readfile(__DIR__ . '/game-icons.js');
+readfile(__DIR__ . '/connexion-joueur.js');
+readfile(__DIR__ . '/game-window.js');
+readfile(__DIR__ . '/game-profile.js');

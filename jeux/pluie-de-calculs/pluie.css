@@ -41,7 +41,7 @@ body {
   letter-spacing: -.055em;
 }
 .heading p { grid-column: 2; margin: 0; color: var(--muted); font-size: 1rem; }
-.heading > .game-language-slot { grid-area: 1 / 3; }
+.heading > .game-top-actions { grid-area: 1 / 3; justify-content: end; }
 
 .game {
   display: grid;
@@ -583,7 +583,7 @@ button.erase-answer:not(:disabled):hover { border-color: #fff1d9; background: #f
 
 @media (max-width: 640px) {
   .heading { grid-template-columns: auto minmax(0, 1fr); }
-  .heading > .game-language-slot { grid-area: 1 / 2; }
+  .heading > .game-top-actions { grid-area: 1 / 2; }
   .heading :is(h1, p) { grid-column: 1 / -1; }
   .voice-language-control { margin-inline-start: 0; }
   .page[data-expanded] .game {

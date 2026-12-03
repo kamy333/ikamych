@@ -9,6 +9,7 @@
   const effects = document.querySelector('#drop-effects');
   const board = layer.closest('.board');
   const calculationHistory = window.pluieHistory;
+  const playerProfile = window.ikamyGame;
   const historyDialog = document.querySelector('#history-dialog');
   const round = document.querySelector('#round');
   const startPractice = document.querySelector('#start-practice');
@@ -86,6 +87,7 @@
   const roundLabels = { ready: 'Jouer', playing: 'Pause', paused: 'Reprendre', ended: 'Rejouer' };
 
   let phase = 'ready';
+  let attempt;
   let roundConfig = presets.get(roundPreset.value);
   let drops = [];
   let successful = 0;
@@ -123,7 +125,7 @@
 
   function refreshRecord(key, maximum = Number.MAX_SAFE_INTEGER) {
     try {
-      const stored = localStorage.getItem(key);
+      const stored = (playerProfile?.storage ?? localStorage).getItem(key);
       if (stored === null) return;
       const value = Number(stored);
       if (Number.isSafeInteger(value) && value >= 0 && value <= maximum) {
@@ -139,7 +141,7 @@
     if (value <= (records.get(key) ?? -1)) return;
     records.set(key, value);
     try {
-      localStorage.setItem(key, String(value));
+      (playerProfile?.storage ?? localStorage).setItem(key, String(value));
     } catch {
       // Keep displaying the record achieved in this tab.
     }
@@ -150,6 +152,7 @@
     if (correct) successful++;
     if (isContinuous() && checkpointOutputs.has(resolved)) {
       saveBest(checkpointKey(resolved), successful, resolved);
+      playerProfile?.record(attempt, 'continuous-' + roundConfig.level + '-' + resolved, successful, resolved);
     }
   }
 
@@ -205,6 +208,7 @@
     if (page.hasAttribute('data-expanded') === expanded) return;
     page.toggleAttribute('data-expanded', expanded);
     viewToggle.textContent = expanded ? 'Réduire' : 'Agrandir';
+    window.setGameIcon?.(viewToggle, expanded ? 'reduce' : 'expand', viewToggle.textContent);
     setFullscreenExit?.(expanded);
     if (expanded) {
       showOptions(false);
@@ -257,20 +261,28 @@
     roundPreset.value = value;
     const { mode, level } = presets.get(value);
     try {
-      localStorage.setItem(`${settingsFormat}.gameMode`, mode);
-      localStorage.setItem(`${settingsFormat}.difficulty`, level);
+      const storage = playerProfile?.storage ?? localStorage;
+      storage.setItem(`${settingsFormat}.gameMode`, mode);
+      storage.setItem(`${settingsFormat}.difficulty`, level);
     } catch {
       // Keep the selection active even when browser storage is unavailable.
     }
   }
 
-  try {
-    const mode = localStorage.getItem(`${settingsFormat}.gameMode`) ?? 'classic';
-    const level = localStorage.getItem(`${settingsFormat}.difficulty`) ?? 'normal';
-    const savedPreset = presetValue(mode, level);
-    if (presets.has(savedPreset)) roundPreset.value = savedPreset;
-  } catch {
-    // Use the default choice when browser storage is unavailable.
+  const defaultRoundPreset = roundPreset.value;
+  const defaultOptions = Object.fromEntries(Object.entries(preferences).map(([name, {control}]) => [name, control.value]));
+
+  function loadPreset() {
+    roundPreset.value = defaultRoundPreset;
+    try {
+      const storage = playerProfile?.storage ?? localStorage;
+      const mode = storage.getItem(`${settingsFormat}.gameMode`) ?? 'classic';
+      const level = storage.getItem(`${settingsFormat}.difficulty`) ?? 'normal';
+      const savedPreset = presetValue(mode, level);
+      if (presets.has(savedPreset)) roundPreset.value = savedPreset;
+    } catch {
+      // Use the default choice when browser storage is unavailable.
+    }
   }
 
   function setPreference(name, value) {
@@ -279,20 +291,23 @@
     if (target) target.dataset[name] = value;
     if (target === board) measureBoard();
     try {
-      localStorage.setItem(`${settingsFormat}.${name}`, value);
+      (playerProfile?.storage ?? localStorage).setItem(`${settingsFormat}.${name}`, value);
     } catch {
       // Keep the setting active even when browser storage is unavailable.
     }
   }
 
-  for (const [name, { control }] of Object.entries(preferences)) {
-    let saved;
-    try {
-      saved = localStorage.getItem(`${settingsFormat}.${name}`);
-    } catch {
-      // The control supplies the default when browser storage is unavailable.
+  function loadPlayerSettings() {
+    loadPreset();
+    for (const [name, {control}] of Object.entries(preferences)) {
+      let saved;
+      try { saved = (playerProfile?.storage ?? localStorage).getItem(settingsFormat + '.' + name); } catch {}
+      setPreference(name, acceptsSetting(control, saved) ? saved : defaultOptions[name]);
     }
-    setPreference(name, acceptsSetting(control, saved) ? saved : control.value);
+  }
+
+  loadPlayerSettings();
+  for (const [name, { control }] of Object.entries(preferences)) {
     control.addEventListener('change', () => {
       if (name === 'dropSize' && page.hasAttribute('data-expanded')) pause();
       setPreference(name, control.value);
@@ -560,6 +575,7 @@
 
   function start() {
     cancelAnimationFrame(frame);
+    attempt = playerProfile?.attempt();
     resetRound();
     spawnDrop();
     resume();
@@ -567,6 +583,10 @@
 
   function finishRound(title, kind) {
     cancelAnimationFrame(frame);
+    if (resolved) {
+      const challenge = roundConfig.mode === 'practice' ? 'practice' : roundConfig.mode + '-' + roundConfig.level;
+      playerProfile?.record(attempt, challenge, successful, resolved);
+    }
     showOptions(false);
     showPhase('ended');
     overlayMessage.textContent = title;
@@ -731,6 +751,18 @@
     }
   });
 
+  document.addEventListener('DOMContentLoaded', () => window.setGameIcon?.(viewToggle, 'expand', 'Agrandir'));
+  document.addEventListener('game-window-open', pause);
+  document.addEventListener('game-player-changed', () => {
+    cancelAnimationFrame(frame);
+    records.clear();
+    attempt = null;
+    loadPlayerSettings();
+    prepare();
+  });
+  document.addEventListener('game-login-reload', event => {
+    if (phase === 'playing' || phase === 'paused') event.preventDefault();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
   });

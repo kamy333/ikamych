@@ -22,8 +22,9 @@
   const Audio = window.AudioContext || window.webkitAudioContext;
   const media = navigator.mediaDevices;
   const voiceAssets = new URL('voice-models/', document.baseURI);
+  const playerProfile = window.ikamyGame;
   const preferenceKey = 'ikamy.pluie-de-calculs.voiceLanguage';
-  const deviceKey = 'ikamy.pluie-de-calculs.voiceDevice';
+  const deviceKey = () => 'ikamy.pluie-de-calculs.voiceDevice' + (playerProfile?.player ? '.player.' + playerProfile.player.id : '');
   const unavailableDevice = 'Le micro choisi est indisponible. Rebranche-le ou change le micro dans Options.';
   const deviceErrors = new Set(['NotFoundError', 'OverconstrainedError', 'NotReadableError']);
   const frenchSmall = ['zero', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize'];
@@ -442,10 +443,14 @@
     return;
   }
 
-  try {
-    const saved = JSON.parse(localStorage.getItem(deviceKey));
-    if (typeof saved?.id === 'string' && saved.id && typeof saved.label === 'string') preferredDevice = saved;
-  } catch { /* Use the default microphone. */ }
+  function loadPreferredDevice() {
+    preferredDevice = undefined;
+    try {
+      const saved = JSON.parse(localStorage.getItem(deviceKey()));
+      if (typeof saved?.id === 'string' && saved.id && typeof saved.label === 'string') preferredDevice = saved;
+    } catch { /* Use the default microphone. */ }
+  }
+  loadPreferredDevice();
   if (media.enumerateDevices) {
     updateDeviceOptions();
     refreshMicrophones();
@@ -455,8 +460,8 @@
       preferredDevice = device.value ? { id: device.value, label: device.selectedOptions[0].textContent } : undefined;
       deviceStatus.textContent = '';
       try {
-        if (preferredDevice) localStorage.setItem(deviceKey, JSON.stringify(preferredDevice));
-        else localStorage.removeItem(deviceKey);
+        if (preferredDevice) localStorage.setItem(deviceKey(), JSON.stringify(preferredDevice));
+        else localStorage.removeItem(deviceKey());
       } catch { /* Keep the selection for this page. */ }
       if (enabled) {
         restartListening();
@@ -470,13 +475,17 @@
     deviceStatus.textContent = 'Choix du micro indisponible dans ce navigateur.';
   }
 
-  try {
-    const saved = localStorage.getItem(preferenceKey);
-    if (saved === 'fr-FR' || saved === 'en-US') {
-      language.value = saved;
-      selectedExplicitly = true;
-    }
-  } catch { /* Use the selected game language. */ }
+  function loadPreferredLanguage() {
+    selectedExplicitly = false;
+    try {
+      const saved = (playerProfile?.storage ?? localStorage).getItem(preferenceKey);
+      if (saved === 'fr-FR' || saved === 'en-US') {
+        language.value = saved;
+        selectedExplicitly = true;
+      }
+    } catch { /* Use the selected game language. */ }
+  }
+  loadPreferredLanguage();
 
   function restartListening() {
     stopListening();
@@ -492,11 +501,19 @@
   }
 
   document.addEventListener('game-language-change', followGameLanguage);
+  document.addEventListener('game-player-changed', () => {
+    disable('');
+    stopMicrophoneProbe();
+    loadPreferredDevice();
+    loadPreferredLanguage();
+    followGameLanguage();
+    if (media.enumerateDevices) refreshMicrophones();
+  });
   followGameLanguage();
 
   language.addEventListener('change', () => {
     selectedExplicitly = true;
-    try { localStorage.setItem(preferenceKey, language.value); } catch { /* Use the current selection. */ }
+    try { (playerProfile?.storage ?? localStorage).setItem(preferenceKey, language.value); } catch { /* Use the current selection. */ }
     restartListening();
   });
 

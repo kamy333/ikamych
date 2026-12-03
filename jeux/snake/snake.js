@@ -17,6 +17,7 @@
   const fastestStepMs = 150;
   const speedupPerAppleMs = 6;
   const recordKey = 'ikamy.snake.best';
+  const profile = window.ikamyGame;
   const ink = '#203708';
   const directions = {
     up: { x: 0, y: -1 },
@@ -41,20 +42,23 @@
   let state = 'ready';
   let score = 0;
   let best = loadBest();
+  let attempt;
   let timer;
   let direction = directions.right;
   const turns = [];
-  let snake = [
+  const initialSnake = [
     { x: 13, y: 3 }, { x: 12, y: 3 }, { x: 11, y: 3 }, { x: 10, y: 3 }, { x: 9, y: 3 },
     { x: 9, y: 4 }, { x: 9, y: 5 }, { x: 9, y: 6 },
     { x: 8, y: 6 }, { x: 7, y: 6 }, { x: 6, y: 6 }, { x: 5, y: 6 }, { x: 4, y: 6 },
   ];
-  let apple = { x: 17, y: 3 };
+  const initialApple = { x: 17, y: 3 };
+  let snake = initialSnake;
+  let apple = initialApple;
   let swipe;
 
   function loadBest() {
     try {
-      const value = Number(localStorage.getItem(recordKey));
+      const value = Number((profile?.storage ?? localStorage).getItem(recordKey));
       if (Number.isInteger(value) && value >= 0 && value <= columns * rows - startingLength) {
         return value;
       }
@@ -71,6 +75,7 @@
 
   function showState(nextState) {
     state = nextState;
+    if (state === 'lost' || state === 'won') profile?.record(attempt, 'classic', score);
     const view = views[state];
     action.textContent = view.action;
     if (restart) restart.disabled = state === 'ready';
@@ -151,7 +156,7 @@
       if (score > best) {
         best = score;
         try {
-          localStorage.setItem(recordKey, String(best));
+          (profile?.storage ?? localStorage).setItem(recordKey, String(best));
         } catch {
           // Keep the current record even when the browser cannot save it.
         }
@@ -169,6 +174,7 @@
 
   function start(next = directions.right) {
     window.clearTimeout(timer);
+    attempt = profile?.attempt();
     score = 0;
     direction = next;
     turns.length = 0;
@@ -217,7 +223,7 @@
   });
 
   document.addEventListener('keydown', (event) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('select, input, textarea')) return;
     if (Object.hasOwn(arrowKeys, event.key)) {
       event.preventDefault();
       if (!event.repeat) steer(directions[arrowKeys[event.key]]);
@@ -243,6 +249,24 @@
   });
   board.addEventListener('lostpointercapture', () => { swipe = undefined; });
 
+  document.addEventListener('game-window-open', pause);
+  document.addEventListener('game-player-changed', () => {
+    window.clearTimeout(timer);
+    turns.length = 0;
+    swipe = undefined;
+    attempt = null;
+    score = 0;
+    best = loadBest();
+    direction = directions.right;
+    snake = initialSnake;
+    apple = initialApple;
+    showState('ready');
+    showScores();
+    draw();
+  });
+  document.addEventListener('game-login-reload', event => {
+    if (state === 'running' || state === 'paused') event.preventDefault();
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
   });

@@ -8,15 +8,17 @@
   <title>Pluie de calculs | iKamy.ch</title>
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/jeux/back-to-games.css">
-  <link rel="stylesheet" href="pluie.css?v=21">
+  <link rel="stylesheet" href="pluie.css?v=22">
   <link rel="stylesheet" href="/jeux/fullscreen-exit.css">
   <link rel="stylesheet" href="/jeux/game-language.css?v=2">
-  <script src="/jeux/game-translations.js?v=6" defer></script>
-  <script src="/jeux/game-language.js?v=2" defer></script>
-  <script src="/jeux/fullscreen-exit.js" defer></script>
-  <script src="history.js?v=1" defer></script>
-  <script src="pluie.js?v=14" defer></script>
-  <script src="voice.js?v=6" defer></script>
+  <link rel="stylesheet" href="/jeux/game-profile.css?v=4">
+  <script src="/jeux/profil-jeu.php?jeu=pluie-de-calculs"></script>
+  <script src="/jeux/game-translations.js?v=14" defer></script>
+  <script src="/jeux/game-language.js?v=4" defer></script>
+  <script src="/jeux/fullscreen-exit.js?v=2" defer></script>
+  <script src="history.js?v=4" defer></script>
+  <script src="pluie.js?v=17" defer></script>
+  <script src="voice.js?v=8" defer></script>
 </head>
 <body>
   <main class="page" aria-labelledby="game-title">
@@ -25,7 +27,9 @@
         <a class="back-to-games" href="/jeux/">Retour aux jeux</a>
       </nav>
       <h1 id="game-title">Pluie de calculs</h1>
-      <div class="game-language-slot" data-game-language></div>
+      <div class="game-top-actions">
+        <div class="game-language-slot" data-game-language></div>
+      </div>
       <p>Résous les calculs avant que les gouttes touchent l’eau. <span id="answer-help">Au clavier, valide avec Entrée.</span></p>
     </header>
 
@@ -54,6 +58,7 @@
             <button class="primary" type="button" id="round">Jouer</button>
             <button type="button" id="restart" disabled>Recommencer</button>
             <button type="button" id="expand-game" aria-controls="game">Agrandir</button>
+            <div data-game-expanded-player hidden></div>
           </div>
         </div>
         <div class="dashboard-extra-actions">

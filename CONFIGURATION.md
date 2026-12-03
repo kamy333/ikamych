@@ -72,6 +72,34 @@ Apply the [saved links themes migration](sql/2026_11_25_saved_link_themes.sql)
 after the saved links tables are installed. Existing links start without a
 theme. Chrome imports continue to use the same API.
 
+## Game profiles and leaderboards
+
+Apply [the game profiles migration](sql/2026_12_02_game_players.sql), then
+[the player suspension migration](sql/2026_12_03_game_player_suspension.sql) and
+[the score origin migration](sql/2026_12_03_game_score_origin.sql) to the main site database.
+Then apply [the groups, resets and remembered login migration](sql/2026_12_03_game_groups_and_sessions.sql).
+The games remain playable as guests before the migration. After signing in with the
+site's admin or Kamy account, open **Jeux → Joueurs et classements → Gérer les profils**.
+Create a nickname and give the player the single-use invitation link. The same
+panel can generate a replacement link, suspend or reactivate a profile, or delete
+the profile and its scores and preferences. Suspended profiles keep their data and
+rankings while player sign-in and invitation activation are paused. Sign-in ignores nickname case.
+The same site accounts can choose a player on a shared computer with **Qui joue ?**.
+The score belongs to the selected player. The host name is kept with that result
+and follows it if it becomes the player's best score.
+Signed-in players can open **Profils joueurs** to compare their records and ranks
+with another profile on the same challenge. Only ranked results appear in this shared view.
+Remembered game logins last up to 90 days and are invalidated by suspension or password reset.
+Game language selection (including Brazilian Portuguese) uses a cookie limited to the games.
+Use **Groupes de jeux** to create a private group and issue one-use invitations. Games opened
+from a group's leaderboard send scores to that group; only members and site administrators
+can view them. The site administrators can reset scores and settings per player and game.
+
+Play results and game preferences are tied to the game profile. Rankings use the
+results reported by the browser games and are intended for friendly competition.
+For microphone testing on Laragon, open the games on `http://ikamy.localhost`
+in the browser and sign in to the same game profile there. Production uses HTTPS.
+
 ## Website language
 
 The menu stores the French or English preference in the browser. French is the

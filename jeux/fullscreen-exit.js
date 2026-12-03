@@ -68,6 +68,7 @@
       expanded = next;
       body.toggleAttribute('data-standalone-expanded', next);
       toggle.textContent = next ? 'Réduire' : 'Agrandir';
+      window.setGameIcon?.(toggle, next ? 'reduce' : 'expand', toggle.textContent);
       setExit(next);
       toggle.focus({ preventScroll: true });
     }

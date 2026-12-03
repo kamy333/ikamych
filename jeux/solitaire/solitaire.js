@@ -586,6 +586,7 @@
     if (suggested) showHint();
   });
   window.addEventListener('pagehide', save);
+  document.addEventListener('game-login-reload', save);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
   if (!restore()) useDeal(rules.shuffledDeck(), 1);

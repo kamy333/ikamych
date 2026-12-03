@@ -18,30 +18,36 @@
     wrong: ['✕', 'Réponse incorrecte'],
     pending: ['–', 'Sans réponse'],
   };
-  let database;
+  const databases = new Map();
   let writes = Promise.resolve();
   let saveFailed = false;
   let entries = [];
   let rendered = 0;
 
-  function openDatabase() {
-    if (!database) {
-      database = new Promise((resolve, reject) => {
-        const request = indexedDB.open('ikamy.pluie-de-calculs.history', 1);
+  function historyKey() {
+    const player = window.ikamyGame?.player;
+    const revision = window.ikamyGame?.revision;
+    return 'ikamy.pluie-de-calculs.history' + (player ? '.player.' + player.id + (revision ? '.r' + revision : '') : '');
+  }
+
+  function openDatabase(key) {
+    if (!databases.has(key)) {
+      databases.set(key, new Promise((resolve, reject) => {
+        const request = indexedDB.open(key, 1);
         request.onupgradeneeded = () => request.result.createObjectStore('entries', { autoIncrement: true });
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
         request.onblocked = () => reject(new Error('History database blocked'));
       }).catch(error => {
-        database = undefined;
+        databases.delete(key);
         throw error;
-      });
+      }));
     }
-    return database;
+    return databases.get(key);
   }
 
-  async function transact(mode, operation) {
-    const db = await openDatabase();
+  async function transact(mode, operation, key = historyKey()) {
+    const db = await openDatabase(key);
     return new Promise((resolve, reject) => {
       const transaction = db.transaction('entries', mode);
       const request = operation(transaction.objectStore('entries'));
@@ -56,8 +62,9 @@
   }
 
   function add(entry) {
+    const key = historyKey();
     const record = { ...entry, time: Date.now() };
-    return queueWrite(() => transact('readwrite', store => store.add(record)));
+    return queueWrite(() => transact('readwrite', store => store.add(record), key));
   }
 
   function recordDrop(label, result) {
@@ -65,6 +72,7 @@
   }
 
   function resolveDrop(reference, kind) {
+    const databaseKey = historyKey();
     queueWrite(async () => {
       const key = await reference;
       if (key === undefined) return;
@@ -75,7 +83,7 @@
           if (entry) store.put({ ...entry, kind }, key);
         };
         return request;
-      });
+      }, databaseKey);
     });
   }
 
