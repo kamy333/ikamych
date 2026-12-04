@@ -14,7 +14,7 @@
   });
 
   const open = document.querySelector('#group-sign-in');
-  const panel = open ? window.createGameWindow('pacman', () => location.reload(), null, true) : null;
+  const panel = open ? window.createGameWindow('pacman', () => location.reload(), {personalLogin: true}) : null;
   open?.addEventListener('click', () => panel('connexion'));
 
   function showInvitation() {

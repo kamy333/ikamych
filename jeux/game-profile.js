@@ -174,6 +174,14 @@
   restorePending();
   sync();
 
+  function applyProfile(config) {
+    current = loadScope(config);
+    loadProfileOnRestart = false;
+    restorePending();
+    document.dispatchEvent(new Event('game-player-changed'));
+    sync();
+  }
+
   async function selectPlayer(id) {
     if (switching || !current.picker || id === String(current.picker.selected)) return;
     switching = true;
@@ -187,12 +195,7 @@
         body: new URLSearchParams({player_id: id, csrf: previous.token})
       });
       if (!response.ok) throw new Error('Player unavailable');
-      const config = await response.json();
-      current = loadScope(config);
-      loadProfileOnRestart = false;
-      restorePending();
-      document.dispatchEvent(new Event('game-player-changed'));
-      sync();
+      applyProfile(await response.json());
     } catch {
       announce('Impossible de changer de joueur. Réessaie.');
     } finally {
@@ -226,18 +229,30 @@
   document.addEventListener('DOMContentLoaded', () => {
     const language = document.querySelector('[data-game-language]');
     if (!language) return;
-    const openPanel = window.createGameWindow(game, loadSignedInProfile, group);
-    const leaderboard = document.createElement('button');
-    leaderboard.type = 'button';
-    leaderboard.setAttribute('aria-haspopup', 'dialog');
-    window.setGameIcon(leaderboard, 'leaderboard', 'Classement');
-    leaderboard.addEventListener('click', () => openPanel('classement', window.ikamyGame.getLeaderboardBoard?.()));
+    const openPanel = window.createGameWindow(game, loadSignedInProfile, {
+      group,
+      beforeSignOut: sync,
+      onSignOut: async () => {
+        const response = await fetch('/jeux/profil-jeu.php?' + new URLSearchParams({jeu: game, format: 'json'}));
+        if (!response.ok) throw new Error('Game profile unavailable');
+        applyProfile(await response.json());
+        renderPlayer();
+        showGroup();
+      }
+    });
+    const leaderboard = game === 'solitaire' ? null : document.createElement('button');
+    if (leaderboard) {
+      leaderboard.type = 'button';
+      leaderboard.setAttribute('aria-haspopup', 'dialog');
+      window.setGameIcon(leaderboard, 'leaderboard', 'Classement');
+      leaderboard.addEventListener('click', () => openPanel('classement', window.ikamyGame.getLeaderboardBoard?.()));
+      language.before(leaderboard);
+    }
 
     const account = document.createElement('button');
     account.type = 'button';
     account.setAttribute('aria-haspopup', 'dialog');
     account.addEventListener('click', () => openPanel('connexion'));
-    language.before(leaderboard);
     language.after(account);
 
     const playerDisplay = document.createElement('div');
@@ -250,10 +265,10 @@
       if (expandedSlot) expandedSlot.hidden = !expanded;
       if (expanded && expandedValue) expandedValue.append(playerDisplay);
       else if (normalSlot) normalSlot.append(playerDisplay);
-      else leaderboard.before(playerDisplay);
+      else (leaderboard ?? language).before(playerDisplay);
     }
     async function showGroup() {
-      if (!group) return;
+      if (!group || !leaderboard) return;
       try {
         const response = await fetch('/jeux/groupes.php?contexte=' + group);
         if (!response.ok) {

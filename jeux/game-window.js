@@ -7,7 +7,7 @@
     return language === 'en' ? english : french;
   };
 
-  window.createGameWindow = (game, onSignIn, group = null, personalLogin = false) => {
+  window.createGameWindow = (game, onSignIn, {group = null, personalLogin = false, beforeSignOut, onSignOut} = {}) => {
     const dialog = document.createElement('dialog');
     dialog.className = 'game-dialog game-window';
     dialog.setAttribute('aria-labelledby', 'game-window-title');
@@ -29,6 +29,45 @@
       if (group) url.searchParams.set('groupe', group);
       if (panel === 'connexion' && personalLogin) url.searchParams.set('personnel', '1');
       return url;
+    }
+
+    function setupSignOut(form, url) {
+      const buttons = [...form.querySelectorAll('button[type="submit"]')];
+      const error = form.querySelector('[role="alert"]');
+      let submitting = false;
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        if (submitting) return;
+        const values = new URLSearchParams(new FormData(form));
+        values.set('action', event.submitter?.value ?? 'logout');
+        submitting = true;
+        buttons.forEach(button => { button.disabled = true; });
+        error.hidden = true;
+        try {
+          await beforeSignOut?.();
+          const reply = await fetch(form.getAttribute('action'), {method: 'POST', body: values});
+          const result = await reply.json().catch(() => ({}));
+          if (!reply.ok || !result.updated) throw new Error(result.message);
+        } catch (failure) {
+          error.textContent = failure.message || translate('Could not end the game session. Try again.', 'Impossible de fermer la session de jeu. Réessaie.');
+          error.hidden = false;
+          buttons.forEach(button => { button.disabled = false; });
+          event.submitter?.focus();
+          submitting = false;
+          return;
+        }
+
+        try {
+          if (onSignOut) {
+            await onSignOut();
+            if (dialog.open && content.contains(form)) load(url);
+          } else {
+            location.reload();
+          }
+        } catch {
+          location.reload();
+        }
+      });
     }
 
     async function load(url, rankingForm = null) {
@@ -66,6 +105,12 @@
         content.scrollTop = 0;
         const rankingSubmit = content.querySelector('[data-game-ranking-filter] [type="submit"]');
         if (rankingSubmit) rankingSubmit.hidden = true;
+        const logout = content.querySelector('[data-game-logout]');
+        if (logout) {
+          title.textContent = translate('Player profile', 'Profil joueur');
+          setupSignOut(logout, url);
+          logout.querySelector('[type="submit"]').focus({preventScroll: true});
+        }
         const login = content.querySelector('[data-game-login]');
         if (login) {
           window.setupGameLogin(login, async values => {

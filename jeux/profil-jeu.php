@@ -1,6 +1,7 @@
 <?php
 $selecting = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST';
-header('Content-Type: ' . ($selecting ? 'application/json' : 'application/javascript') . '; charset=UTF-8');
+$asJson = $selecting || ($_GET['format'] ?? null) === 'json';
+header('Content-Type: ' . ($asJson ? 'application/json' : 'application/javascript') . '; charset=UTF-8');
 header('Cache-Control: private, no-store');
 header('Cross-Origin-Resource-Policy: same-origin');
 header('X-Content-Type-Options: nosniff');
@@ -49,7 +50,7 @@ if (GamePlayers::hasGameSession()) {
     session_write_close();
 }
 
-if ($selecting) {
+if ($asJson) {
     echo json_encode($config, JSON_INVALID_UTF8_SUBSTITUTE);
     exit;
 }

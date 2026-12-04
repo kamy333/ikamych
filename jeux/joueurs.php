@@ -45,7 +45,7 @@ $redirect = static function (string $anchor) use ($url): never {
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $post('action');
-    if ($panel && ($panel !== 'connexion' || $action !== 'login')) {
+    if ($panel && ($panel !== 'connexion' || !in_array($action, ['login', 'logout', 'stop-shared-play'], true))) {
         http_response_code(405);
         exit;
     }
@@ -64,9 +64,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$validRequest) {
         http_response_code($available ? 403 : 503);
         $errors['page'] = ikamy_game_tr('Reload this page and try again.', 'Recharge la page et réessaie.');
-    } elseif ($action === 'logout') {
-        if (isset($player['played_with'])) GamePlayers::selectPlayer(0);
-        else GamePlayers::signOut();
+    } elseif ($action === 'logout' || $action === 'stop-shared-play') {
+        if ($action === 'logout') GamePlayers::signOut();
+        elseif (isset($player['played_with'])) GamePlayers::selectPlayer(0);
+        if ($panel === 'connexion') {
+            header('Content-Type: application/json; charset=UTF-8');
+            echo json_encode(['updated' => true]);
+            exit;
+        }
         $redirect('connexion');
     } elseif ($action === 'play-as') {
         $id = filter_var($post('player_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
@@ -248,10 +253,12 @@ if ($panel) {
     if (!$available) {
         echo '<p class="game-club-notice">' . h($profilesUnavailable) . '</p>';
     } elseif ($panel === 'connexion') {
-        $connectedPlayer = ($_GET['personnel'] ?? null) === '1' ? GamePlayers::personalPlayer() : $player;
+        $personalLogin = ($_GET['personnel'] ?? null) === '1';
+        $connectedPlayer = $personalLogin ? GamePlayers::personalPlayer() : $player;
         if ($connectedPlayer) {
-            echo '<p class="game-club-note">' . h(sprintf(ikamy_game_tr('Playing as %s.', 'Tu joues avec le profil %s.'), $connectedPlayer['nickname'])) . '</p>';
-            echo '<a href="/jeux/groupes.php">' . h(ikamy_game_tr('Game groups', 'Groupes de jeux')) . '</a>';
+            $canReturnToPersonalProfile = isset($connectedPlayer['played_with']) && GamePlayers::personalPlayer() !== null;
+            $csrf = GamePlayers::csrf();
+            require __DIR__ . '/../includes/game_views/profil-connecte.php';
         } else {
             require __DIR__ . '/../includes/game_views/connexion.php';
         }
@@ -364,7 +371,7 @@ include NAVPUBLIC;
                         <div class="game-club-actions">
                             <a class="ikamy-button ikamy-button--quiet" href="#historique"><?= h(ikamy_game_tr('My results', 'Mes résultats')) ?></a>
                             <form method="post" action="<?= h($url) ?>">
-                                <input type="hidden" name="action" value="logout">
+                                <input type="hidden" name="action" value="<?= isset($player['played_with']) ? 'stop-shared-play' : 'logout' ?>">
                                 <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
                                 <button class="ikamy-button ikamy-button--quiet" type="submit"><?= h(isset($player['played_with'])
                                     ? ikamy_game_tr('Stop shared play', 'Quitter le profil partagé') : ikamy_game_tr('Sign out', 'Me déconnecter')) ?></button>
