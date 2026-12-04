@@ -10,6 +10,7 @@ header('Referrer-Policy: no-referrer');
 
 $available = GamePlayers::available();
 $player = GamePlayers::player();
+$sharedPlayer = isset($player['played_with']) ? $player : null;
 $canManage = GamePlayers::canManage();
 $games = GameScores::games();
 $game = isset($_GET['jeu']) && is_string($_GET['jeu']) && isset($games[$_GET['jeu']])
@@ -65,8 +66,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         http_response_code($available ? 403 : 503);
         $errors['page'] = ikamy_game_tr('Reload this page and try again.', 'Recharge la page et réessaie.');
     } elseif ($action === 'logout' || $action === 'stop-shared-play') {
-        if ($action === 'logout') GamePlayers::signOut();
-        elseif (isset($player['played_with'])) GamePlayers::selectPlayer(0);
+        if ($action === 'logout') GamePlayers::signOut($sharedPlayer !== null);
+        elseif ($sharedPlayer) GamePlayers::selectPlayer(0);
         if ($panel === 'connexion') {
             header('Content-Type: application/json; charset=UTF-8');
             echo json_encode(['updated' => true]);
@@ -88,10 +89,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } elseif ($action === 'login') {
         $nickname = trim($post('nickname'));
-        if (GamePlayers::validNickname($nickname) && GamePlayers::authenticate($nickname, $post('password'))) {
+        $keepSharedPlayer = $panel === 'connexion' && $sharedPlayer !== null;
+        if (GamePlayers::validNickname($nickname) && GamePlayers::authenticate($nickname, $post('password'), $keepSharedPlayer)) {
             if ($panel === 'connexion') {
                 header('Content-Type: application/json; charset=UTF-8');
-                echo json_encode(['signedIn' => true, 'nickname' => GamePlayers::player()['nickname'] ?? $nickname], JSON_INVALID_UTF8_SUBSTITUTE);
+                echo json_encode([
+                    'signedIn' => true,
+                    'nickname' => GamePlayers::personalPlayer()['nickname'] ?? $nickname,
+                    'sharedPlay' => $keepSharedPlayer,
+                ], JSON_INVALID_UTF8_SUBSTITUTE);
                 exit;
             }
             $redirect('classement');
@@ -253,11 +259,11 @@ if ($panel) {
     if (!$available) {
         echo '<p class="game-club-notice">' . h($profilesUnavailable) . '</p>';
     } elseif ($panel === 'connexion') {
-        $personalLogin = ($_GET['personnel'] ?? null) === '1';
-        $connectedPlayer = $personalLogin ? GamePlayers::personalPlayer() : $player;
-        if ($connectedPlayer) {
-            $canReturnToPersonalProfile = isset($connectedPlayer['played_with']) && GamePlayers::personalPlayer() !== null;
-            $csrf = GamePlayers::csrf();
+        $personalPlayer = $sharedPlayer ? GamePlayers::personalPlayer() : $player;
+        $personalOnly = ($_GET['personnel'] ?? null) === '1';
+        $sharedAccountPanel = $personalOnly ? null : $sharedPlayer;
+        $csrf = GamePlayers::csrf();
+        if ($personalPlayer || $sharedAccountPanel) {
             require __DIR__ . '/../includes/game_views/profil-connecte.php';
         } else {
             require __DIR__ . '/../includes/game_views/connexion.php';
@@ -373,7 +379,7 @@ include NAVPUBLIC;
                             <form method="post" action="<?= h($url) ?>">
                                 <input type="hidden" name="action" value="<?= isset($player['played_with']) ? 'stop-shared-play' : 'logout' ?>">
                                 <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-                                <button class="ikamy-button ikamy-button--quiet" type="submit"><?= h(isset($player['played_with'])
+                                <button class="ikamy-button ikamy-button--quiet<?= $sharedPlayer ? '' : ' game-sign-out' ?>" type="submit"><?= h(isset($player['played_with'])
                                     ? ikamy_game_tr('Stop shared play', 'Quitter le profil partagé') : ikamy_game_tr('Sign out', 'Me déconnecter')) ?></button>
                             </form>
                         </div>

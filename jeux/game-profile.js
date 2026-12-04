@@ -182,6 +182,17 @@
     sync();
   }
 
+  function updateSession(config) {
+    const {player, token, picker, revision = 0} = config;
+    if (current.playedWith && current.player.id === player?.id
+      && current.playedWith === player.played_with && current.revision === revision) {
+      Object.assign(current, {player, token, picker, sessionEnded: false});
+      sync();
+    } else {
+      applyProfile(config);
+    }
+  }
+
   async function selectPlayer(id) {
     if (switching || !current.picker || id === String(current.picker.selected)) return;
     switching = true;
@@ -231,11 +242,11 @@
     if (!language) return;
     const openPanel = window.createGameWindow(game, loadSignedInProfile, {
       group,
-      beforeSignOut: sync,
-      onSignOut: async () => {
+      beforeSessionChange: sync,
+      onSessionChange: async () => {
         const response = await fetch('/jeux/profil-jeu.php?' + new URLSearchParams({jeu: game, format: 'json'}));
         if (!response.ok) throw new Error('Game profile unavailable');
-        applyProfile(await response.json());
+        updateSession(await response.json());
         renderPlayer();
         showGroup();
       }

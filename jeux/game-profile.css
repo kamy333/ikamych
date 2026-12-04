@@ -272,6 +272,35 @@ a.game-icon-button[data-game-icon="home"]::after { inset-inline: 0 auto; }
 }
 
 .game-window .ikamy-button--primary { border-color: #124caa; background: #124caa; color: #fff; }
+.game-window .game-sign-out, .game-club .game-sign-out {
+  border-color: #e5a0b9;
+  background: #fce0eb;
+  color: #782343;
+}
+.game-window .game-sign-out:hover, .game-club .game-sign-out:hover { background: #f8cce0; }
+.game-account-panel { display: grid; gap: 12px; }
+.game-account-card {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid #e0e9f6;
+  border-radius: 12px;
+  background: #f7f9fd;
+}
+.game-account-card--shared { background: #fff; }
+.game-window .game-account-card h3 {
+  margin: 0 0 5px;
+  color: #485f7d;
+  font-size: 13px;
+}
+.game-window .game-account-card .game-account-name {
+  margin: 0 0 10px;
+  color: #102b54;
+  font-size: 21px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.game-window .game-account-card .game-club-note { margin-bottom: 10px; }
+.game-window .game-account-groups { justify-self: start; font-size: 14px; }
 .game-window .ikamy-button:hover { filter: brightness(.92); }
 .game-window .ikamy-button:disabled { opacity: .6; }
 .game-window .game-club-table { overflow: auto; }

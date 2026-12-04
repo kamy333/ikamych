@@ -251,7 +251,7 @@ final class GamePlayers
         return true;
     }
 
-    public static function authenticate(string $nickname, string $password): bool
+    public static function authenticate(string $nickname, string $password, bool $keepSharedPlayer = false): bool
     {
         global $database;
         if (!self::canVerifyPassword($password) || !self::allowLoginAttempt()) return false;
@@ -268,7 +268,7 @@ final class GamePlayers
                 [password_hash($password, PASSWORD_DEFAULT), (int) $player['id'], (int) $player['credential_version']]
             );
         }
-        self::signIn((int) $player['id'], (int) $player['credential_version']);
+        self::signIn((int) $player['id'], (int) $player['credential_version'], $keepSharedPlayer);
         return true;
     }
 
@@ -292,11 +292,11 @@ final class GamePlayers
         return (int) $row['attempts'] <= 20;
     }
 
-    private static function signIn(int $id, int $version): void
+    private static function signIn(int $id, int $version, bool $keepSharedPlayer = false): void
     {
         self::revokeRememberedLogin();
         self::rememberLogin($id, $version);
-        unset($_SESSION['game_hosted_player']);
+        if (!$keepSharedPlayer) unset($_SESSION['game_hosted_player']);
         self::startPersonalSession($id, $version);
     }
 
@@ -370,11 +370,12 @@ final class GamePlayers
         }
     }
 
-    public static function signOut(): void
+    public static function signOut(bool $keepSharedPlayer = false): void
     {
         self::revokeRememberedLogin();
-        unset($_SESSION['game_player'], $_SESSION['game_hosted_player'], $_SESSION['game_csrf']);
-        self::setHintCookie(false);
+        unset($_SESSION['game_player'], $_SESSION['game_csrf']);
+        if (!$keepSharedPlayer) unset($_SESSION['game_hosted_player']);
+        self::setHintCookie(isset($_SESSION['game_hosted_player']));
     }
 
     // The cookie keeps signed-in Math Rain players on their current local host.

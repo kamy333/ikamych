@@ -7,7 +7,7 @@
     return language === 'en' ? english : french;
   };
 
-  window.createGameWindow = (game, onSignIn, {group = null, personalLogin = false, beforeSignOut, onSignOut} = {}) => {
+  window.createGameWindow = (game, onSignIn, {group = null, personalLogin = false, beforeSessionChange, onSessionChange} = {}) => {
     const dialog = document.createElement('dialog');
     dialog.className = 'game-dialog game-window';
     dialog.setAttribute('aria-labelledby', 'game-window-title');
@@ -19,6 +19,7 @@
     const close = dialog.querySelector('.game-dialog-close');
     const page = '/jeux/joueurs.php';
     let loading;
+    let changingSession = false;
     document.body.append(dialog);
 
     function panelUrl(panel, board) {
@@ -31,41 +32,43 @@
       return url;
     }
 
+    async function refreshSession(form, url) {
+      try {
+        if (onSessionChange) {
+          await onSessionChange();
+          if (dialog.open && content.contains(form)) await load(url);
+          return;
+        }
+      } catch {
+        // Reload the current page if the new session could not be loaded in place.
+      }
+      location.reload();
+    }
+
     function setupSignOut(form, url) {
-      const buttons = [...form.querySelectorAll('button[type="submit"]')];
       const error = form.querySelector('[role="alert"]');
-      let submitting = false;
       form.addEventListener('submit', async event => {
         event.preventDefault();
-        if (submitting) return;
+        if (changingSession) return;
         const values = new URLSearchParams(new FormData(form));
         values.set('action', event.submitter?.value ?? 'logout');
-        submitting = true;
+        const buttons = content.querySelectorAll('[data-game-logout] button[type="submit"], [data-game-login] button[type="submit"]');
+        changingSession = true;
         buttons.forEach(button => { button.disabled = true; });
         error.hidden = true;
         try {
-          await beforeSignOut?.();
+          await beforeSessionChange?.();
           const reply = await fetch(form.getAttribute('action'), {method: 'POST', body: values});
           const result = await reply.json().catch(() => ({}));
           if (!reply.ok || !result.updated) throw new Error(result.message);
+          await refreshSession(form, url);
         } catch (failure) {
           error.textContent = failure.message || translate('Could not end the game session. Try again.', 'Impossible de fermer la session de jeu. Réessaie.');
           error.hidden = false;
+        } finally {
           buttons.forEach(button => { button.disabled = false; });
-          event.submitter?.focus();
-          submitting = false;
-          return;
-        }
-
-        try {
-          if (onSignOut) {
-            await onSignOut();
-            if (dialog.open && content.contains(form)) load(url);
-          } else {
-            location.reload();
-          }
-        } catch {
-          location.reload();
+          if (!error.hidden) event.submitter?.focus();
+          changingSession = false;
         }
       });
     }
@@ -105,21 +108,31 @@
         content.scrollTop = 0;
         const rankingSubmit = content.querySelector('[data-game-ranking-filter] [type="submit"]');
         if (rankingSubmit) rankingSubmit.hidden = true;
-        const logout = content.querySelector('[data-game-logout]');
-        if (logout) {
+        const logoutForms = content.querySelectorAll('[data-game-logout]');
+        if (logoutForms.length) {
           title.textContent = translate('Player profile', 'Profil joueur');
-          setupSignOut(logout, url);
-          logout.querySelector('[type="submit"]').focus({preventScroll: true});
+          for (const logout of logoutForms) setupSignOut(logout, url);
+          logoutForms[0].querySelector('[type="submit"]').focus({preventScroll: true});
         }
         const login = content.querySelector('[data-game-login]');
         if (login) {
           window.setupGameLogin(login, async values => {
-            const reply = await fetch(login.getAttribute('action'), {method: 'POST', body: values});
-            const result = await reply.json().catch(() => ({}));
-            if (!reply.ok || !result.signedIn) {
-              throw new Error(result.message || translate('Sign-in is unavailable. Try again.', 'La connexion est indisponible. Réessaie.'));
+            if (changingSession) return;
+            changingSession = true;
+            logoutForms.forEach(form => { form.querySelector('[type="submit"]').disabled = true; });
+            try {
+              await beforeSessionChange?.();
+              const reply = await fetch(login.getAttribute('action'), {method: 'POST', body: values});
+              const result = await reply.json().catch(() => ({}));
+              if (!reply.ok || !result.signedIn) {
+                throw new Error(result.message || translate('Sign-in is unavailable. Try again.', 'La connexion est indisponible. Réessaie.'));
+              }
+              if (result.sharedPlay) await refreshSession(login, url);
+              else onSignIn(result.nickname, content);
+            } finally {
+              changingSession = false;
+              logoutForms.forEach(form => { form.querySelector('[type="submit"]').disabled = false; });
             }
-            onSignIn(result.nickname, content);
           });
           login.elements.namedItem('nickname').focus({preventScroll: true});
         }
