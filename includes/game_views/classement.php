@@ -1,5 +1,13 @@
 <section class="game-club-panel" id="classement" aria-labelledby="ranking-title">
     <h2 id="ranking-title"><?= h($games[$game]) ?></h2>
+    <?php if ($canViewProfiles): ?>
+        <div class="game-club-actions game-ranking-views">
+            <a class="ikamy-button ikamy-button--quiet" href="<?= h($panelUrl . '&vue=top-10#classement') ?>"><?= h(ikamy_game_tr('Overall top 10', 'Top 10 général')) ?></a>
+            <?php if ($defaultProfile): ?>
+                <a class="ikamy-button ikamy-button--quiet" href="<?= h($profileUrl((int) $defaultProfile['id'])) ?>"><?= h(ikamy_game_tr('Top 10 by player', 'Top 10 par joueur')) ?></a>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
     <form class="game-club-filter" method="get" action="/jeux/joueurs.php#classement" data-game-ranking-filter>
         <input type="hidden" name="jeu" value="<?= h($game) ?>">
         <?php if ($groupId): ?><input type="hidden" name="groupe" value="<?= h($groupId) ?>"><?php endif; ?>
@@ -29,7 +37,7 @@
                         <tr <?= $myRanking && $myRanking['id'] === $entry['id'] ? 'class="is-mine"' : '' ?>>
                             <td><span class="game-club-rank"><?= h($entry['place']) ?></span></td>
                             <th scope="row">
-                                <?php if ($canViewProfiles): ?>
+                                <?php if (isset($profilePlayers[$entry['id']])): ?>
                                     <a href="<?= h($profileUrl((int) $entry['id'])) ?>"><?= h($entry['nickname']) ?></a>
                                 <?php else: ?>
                                     <?= h($entry['nickname']) ?>

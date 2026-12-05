@@ -29,6 +29,17 @@ final class GameGroups
         ));
     }
 
+    public static function players(int $group): array
+    {
+        global $database;
+        $result = $database->query_prepared(
+            'SELECT p.id, p.nickname FROM game_group_members m JOIN game_players p ON p.id = m.player_id
+             WHERE m.group_id = ? ORDER BY p.nickname',
+            [$group]
+        );
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+
     public static function validName(string $name): bool
     {
         return mb_check_encoding($name, 'UTF-8') && mb_strlen($name, 'UTF-8') >= 2

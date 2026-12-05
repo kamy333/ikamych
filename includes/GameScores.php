@@ -355,17 +355,38 @@ final class GameScores
 
     public static function latest(int $player, string $game, ?array $rankings = null, ?int $group = null): array
     {
+        return self::results($player, $game, $rankings, $group, false);
+    }
+
+    public static function topTen(int $player, string $game, ?int $group = null): array
+    {
+        return self::results($player, $game, array_keys(self::rankedBoards($game)), $group, true);
+    }
+
+    public static function overallTopTen(string $game, ?int $group = null): array
+    {
+        return self::results(null, $game, array_keys(self::rankedBoards($game)), $group, true);
+    }
+
+    private static function results(?int $player, string $game, ?array $rankings, ?int $group, bool $topTen): array
+    {
         global $database;
         if ($rankings === []) return [];
         $boards = [];
         foreach ($rankings ?? [] as $ranking) {
             array_push($boards, ...self::rankingResultBoards($game, $ranking));
         }
-        $filter = $boards ? ' AND board IN (' . implode(', ', array_fill(0, count($boards), '?')) . ')' : '';
+        $columns = $player === null ? 'p.id AS player_id, p.nickname, ' : '';
+        $join = $player === null ? ' JOIN game_players p ON p.id = r.player_id' : '';
+        $filter = $player === null ? '' : ' AND r.player_id = ?';
+        $params = [$game, $group];
+        if ($player !== null) $params[] = $player;
+        if ($boards) $filter .= ' AND r.board IN (' . implode(', ', array_fill(0, count($boards), '?')) . ')';
+        $order = ($topTen ? 'r.score DESC, ' : '') . 'r.played_at DESC, r.id DESC';
         $result = $database->query_prepared(
-            'SELECT board, score, total, played_with, played_at FROM game_results
-             WHERE player_id = ? AND game = ? AND group_id <=> ?' . $filter . ' ORDER BY played_at DESC, id DESC LIMIT 16',
-            [$player, $game, $group, ...$boards]
+            'SELECT ' . $columns . 'r.board, r.score, r.total, r.played_with, r.played_at FROM game_results r' . $join . '
+             WHERE r.game = ? AND r.group_id <=> ?' . $filter . ' ORDER BY ' . $order . ' LIMIT ?',
+            [...$params, ...$boards, $topTen ? 10 : 16]
         );
         return $result->fetch_all(MYSQLI_ASSOC);
     }

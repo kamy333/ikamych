@@ -239,6 +239,9 @@ a.game-icon-button[data-game-icon="home"]::after { inset-inline: 0 auto; }
   margin-bottom: 14px;
 }
 .game-window .game-club-filter label { grid-column: 1 / -1; }
+.game-ranking-views { margin-bottom: 14px; }
+.game-window .game-ranking-views { display: flex; flex-wrap: wrap; gap: 8px; }
+.game-window .game-ranking-views a { display: inline-flex; align-items: center; }
 .game-club-filter[data-game-ranking-filter] button[hidden] { display: none; }
 .game-club-filter[data-game-ranking-filter]:has(button[hidden]) select { grid-column: 1 / -1; }
 .game-window .game-club-form { display: grid; gap: 7px; }

@@ -188,9 +188,15 @@ $leaders = $available && $panel !== 'connexion' ? GameScores::leaderboard($game,
 $recent = $available && $player && !$panel ? GameScores::latest((int) $player['id'], $game, null, $groupId) : [];
 $canViewProfiles = $available && ($canManage || $player !== null);
 $roster = $canViewProfiles && $panel !== 'connexion' ? GamePlayers::roster() : [];
+$profilePlayers = array_column($groupId && $roster ? GameGroups::players($groupId) : $roster, null, 'id');
+$defaultProfile = $profilePlayers[$player['id'] ?? 0] ?? $profilePlayers[$leaders[0]['id'] ?? 0] ?? reset($profilePlayers);
+$showOverallTopTen = $canViewProfiles && $panel !== 'connexion' && ($_GET['vue'] ?? null) === 'top-10';
+$overallTopTen = $showOverallTopTen ? GameScores::overallTopTen($game, $groupId) : [];
+$rankingView = __DIR__ . '/../includes/game_views/' . ($showOverallTopTen ? 'top-10.php' : 'classement.php');
 $profileId = filter_var($_GET['profil'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-$profile = $profileId ? (array_column($roster, null, 'id')[$profileId] ?? null) : null;
+$profile = $showOverallTopTen ? null : ($profilePlayers[$profileId] ?? null);
 $profileRanks = $profile ? array_intersect_key(GameScores::playerRanks($profileId, $game, $groupId), $rankedBoards) : [];
+$profileTopTen = $profile ? GameScores::topTen($profileId, $game, $groupId) : [];
 $profileRecent = $profile ? GameScores::latest($profileId, $game, array_keys($rankedBoards), $groupId) : [];
 $comparePersonal = $profile && $player && (int) $player['id'] !== $profileId;
 $personalRanks = $comparePersonal ? GameScores::playerRanks((int) $player['id'], $game, $groupId) : [];
@@ -223,18 +229,37 @@ $formatScore = static function (int $score, ?int $total = null): string {
 };
 $formatOrigin = static fn(string $host): string => sprintf(ikamy_game_tr('With %s', 'Avec %s'), $host);
 $profileUrl = static fn(int $id): string => $panelUrl . '&profil=' . $id . '#scores-joueur';
-$renderResults = static function (array $results) use ($boards, $scoreLabel, $game, $formatScore, $formatOrigin): void {
+$renderResults = static function (array $results, bool $showRank = false, bool $showPlayers = false) use ($boards, $scoreLabel, $game, $formatScore, $formatOrigin, $profilePlayers, $profileUrl): void {
     ?>
     <div class="game-club-table">
         <table>
-            <thead><tr><th scope="col"><?= h(ikamy_game_tr('Challenge', 'Épreuve')) ?></th><th scope="col"><?= h($scoreLabel) ?></th><?php if ($game === 'pluie-de-calculs'): ?><th scope="col"><?= h(ikamy_game_tr('Accuracy', 'Réussite')) ?></th><?php endif; ?><th scope="col"><?= h(ikamy_game_tr('Date', 'Date')) ?></th></tr></thead>
+            <thead><tr>
+                <?php if ($showRank): ?><th scope="col"><?= h(ikamy_game_tr('Rank', 'Rang')) ?></th><?php endif; ?>
+                <?php if ($showPlayers): ?><th scope="col"><?= h(ikamy_game_tr('Player', 'Joueur')) ?></th><?php endif; ?>
+                <th scope="col"><?= h(ikamy_game_tr('Challenge', 'Épreuve')) ?></th>
+                <th scope="col"><?= h($scoreLabel) ?></th>
+                <?php if ($game === 'pluie-de-calculs'): ?><th scope="col"><?= h(ikamy_game_tr('Accuracy', 'Réussite')) ?></th><?php endif; ?>
+                <th scope="col"><?= h(ikamy_game_tr('Date', 'Date')) ?></th>
+            </tr></thead>
             <tbody>
-            <?php foreach ($results as $result):
+            <?php foreach ($results as $index => $result):
                 $total = $result['total'] === null ? null : (int) $result['total'];
                 $played = (new DateTimeImmutable($result['played_at'], new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('Europe/Paris'));
                 ?>
                 <tr>
-                    <th scope="row"><?= h($boards[$result['board']]['label'] ?? $result['board']) ?></th>
+                    <?php if ($showRank): ?><td><span class="game-club-rank"><?= h($index + 1) ?></span></td><?php endif; ?>
+                    <?php if ($showPlayers): ?>
+                        <th scope="row" translate="no">
+                            <?php if (isset($profilePlayers[$result['player_id']])): ?>
+                                <a href="<?= h($profileUrl((int) $result['player_id'])) ?>"><?= h($result['nickname']) ?></a>
+                            <?php else: ?>
+                                <?= h($result['nickname']) ?>
+                            <?php endif; ?>
+                        </th>
+                        <td><?= h($boards[$result['board']]['label'] ?? $result['board']) ?></td>
+                    <?php else: ?>
+                        <th scope="row"><?= h($boards[$result['board']]['label'] ?? $result['board']) ?></th>
+                    <?php endif; ?>
                     <td>
                         <strong><?= h($formatScore((int) $result['score'], $total)) ?></strong>
                         <?php if ($result['played_with'] !== null): ?><span class="game-club-origin"><?= h($formatOrigin($result['played_with'])) ?></span><?php endif; ?>
@@ -268,14 +293,14 @@ if ($panel) {
         } else {
             require __DIR__ . '/../includes/game_views/connexion.php';
         }
-    } elseif ($profile) {
+    } elseif ($profile && !$showOverallTopTen) {
         if ($group) echo '<p class="game-club-note">' . h($group['name']) . '</p>';
         echo '<a class="game-dialog-back" href="' . h($panelUrl . '#classement') . '">&larr; '
             . h(ikamy_game_tr('Back to leaderboard', 'Retour au classement')) . '</a>';
         require __DIR__ . '/../includes/game_views/scores-joueur.php';
     } else {
         if ($group) echo '<p class="game-club-note">' . h($group['name']) . '</p>';
-        require __DIR__ . '/../includes/game_views/classement.php';
+        require $rankingView;
     }
     exit;
 }
@@ -348,12 +373,12 @@ include NAVPUBLIC;
 
         <nav class="game-club-tabs" aria-label="<?= h(ikamy_game_tr('Game leaderboards', 'Classements par jeu')) ?>">
             <?php foreach ($games as $slug => $label): ?>
-                <a href="/jeux/joueurs.php?jeu=<?= h($slug) ?><?= $groupId ? '&amp;groupe=' . h($groupId) : '' ?>#classement" <?= $slug === $game ? 'aria-current="page"' : '' ?>><?= h($label) ?></a>
+                <a href="/jeux/joueurs.php?jeu=<?= h($slug) ?><?= $groupId ? '&amp;groupe=' . h($groupId) : '' ?><?= $showOverallTopTen ? '&amp;vue=top-10' : '' ?>#classement" <?= $slug === $game ? 'aria-current="page"' : '' ?>><?= h($label) ?></a>
             <?php endforeach; ?>
         </nav>
 
         <div class="game-club-layout">
-            <?php require __DIR__ . '/../includes/game_views/classement.php'; ?>
+            <?php require $rankingView; ?>
 
             <aside class="game-club-sidebar">
                 <section class="game-club-panel" id="connexion" aria-labelledby="player-title">
@@ -415,9 +440,9 @@ include NAVPUBLIC;
         <?php if ($canViewProfiles): ?>
             <section class="game-club-panel game-club-section" id="annuaire-joueurs" aria-labelledby="directory-title">
                 <h2 id="directory-title"><?= h(ikamy_game_tr('Player directory', 'Profils joueurs')) ?></h2>
-                <?php if ($roster): ?>
+                <?php if ($profilePlayers): ?>
                     <ul class="game-club-directory">
-                        <?php foreach ($roster as $account): ?>
+                        <?php foreach ($profilePlayers as $account): ?>
                             <li>
                                 <a href="<?= h($profileUrl((int) $account['id'])) ?>" <?= $profile && $profileId === (int) $account['id'] ? 'aria-current="page"' : '' ?>>
                                     <?= h($account['nickname']) ?> <span aria-hidden="true">→</span>
@@ -594,7 +619,7 @@ include NAVPUBLIC;
     <?php endif; ?>
 </main>
 <script src="/jeux/connexion-joueur.js?v=2" defer></script>
-<script src="/jeux/joueurs.js?v=5" defer></script>
+<script src="/jeux/joueurs.js?v=6" defer></script>
 <script src="/jeux/game-translations.js?v=14" defer></script>
 <script src="/jeux/game-language.js?v=4" defer></script>
 <?php include FOOTERPUBLIC; ?>

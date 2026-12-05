@@ -21,10 +21,11 @@
     playerPicker.form.querySelector('[type="submit"]').hidden = true;
     playerPicker.addEventListener('change', () => playerPicker.form.requestSubmit());
   }
-  const rankingFilter = document.querySelector('[data-game-ranking-filter]');
-  if (rankingFilter) {
+  for (const rankingFilter of document.querySelectorAll('[data-game-ranking-filter]')) {
     rankingFilter.querySelector('[type="submit"]').hidden = true;
-    rankingFilter.elements.namedItem('epreuve').addEventListener('change', () => rankingFilter.requestSubmit());
+    rankingFilter.addEventListener('change', event => {
+      if (event.target.matches('select')) rankingFilter.requestSubmit();
+    });
   }
 
   const activation = document.querySelector('#activation');

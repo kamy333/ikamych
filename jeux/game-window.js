@@ -81,7 +81,7 @@
       const target = results || content;
       const retry = results && rankingForm.querySelector('[type="submit"]');
       if (retry) {
-        if (document.activeElement === retry) rankingForm.elements.namedItem('epreuve').focus({preventScroll: true});
+        if (document.activeElement === retry) rankingForm.querySelector('select').focus({preventScroll: true});
         retry.hidden = true;
       }
       const panel = url.searchParams.get('panneau');
@@ -108,6 +108,7 @@
         content.scrollTop = 0;
         const rankingSubmit = content.querySelector('[data-game-ranking-filter] [type="submit"]');
         if (rankingSubmit) rankingSubmit.hidden = true;
+        content.querySelector('#profile-player, #top-game')?.focus({preventScroll: true});
         const logoutForms = content.querySelectorAll('[data-game-logout]');
         if (logoutForms.length) {
           title.textContent = translate('Player profile', 'Profil joueur');
@@ -153,7 +154,7 @@
     }
 
     content.addEventListener('change', event => {
-      if (event.target.matches('[data-game-ranking-filter] select[name="epreuve"]')) event.target.form.requestSubmit();
+      if (event.target.matches('[data-game-ranking-filter] select')) event.target.form.requestSubmit();
     });
     content.addEventListener('submit', event => {
       const form = event.target;
