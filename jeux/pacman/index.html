@@ -1132,7 +1132,7 @@
     const controlModes = [...document.querySelectorAll("[data-control-mode]")];
     const compactLayout = matchMedia("(max-width: 600px), (orientation: landscape) and (max-height: 540px) and (max-width: 1024px)");
     const narrowPortrait = matchMedia("(max-width: 360px) and (orientation: portrait)");
-    const touchSteering = matchMedia("(pointer: coarse)").matches;
+    const touchSteering = playerProfile?.device ? playerProfile.device !== "desktop" : matchMedia("(pointer: coarse)").matches;
     const steeringPreference = touchSteering ? "touch-steering" : "steering";
     const touchControlSizes = ["compact", "standard", "large"];
     const mazeStage = maze.closest(".maze-stage");
@@ -1213,12 +1213,14 @@
     }
 
     function readPreference(key, fallback) {
-      try { return (playerProfile?.storage ?? localStorage).getItem("neon-maze-" + key) ?? fallback; }
+      const storage = key === "best" ? playerProfile?.storage : playerProfile?.deviceStorage ?? playerProfile?.storage;
+      try { return (storage ?? localStorage).getItem("neon-maze-" + key) ?? fallback; }
       catch { return fallback; }
     }
 
     function writePreference(key, value) {
-      try { (playerProfile?.storage ?? localStorage).setItem("neon-maze-" + key, String(value)); }
+      const storage = key === "best" ? playerProfile?.storage : playerProfile?.deviceStorage ?? playerProfile?.storage;
+      try { (storage ?? localStorage).setItem("neon-maze-" + key, String(value)); }
       catch { /* The game still works when browser storage is unavailable. */ }
     }
 

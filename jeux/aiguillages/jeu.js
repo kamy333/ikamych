@@ -51,7 +51,7 @@ let railChallenge;
 
 function readSettings() {
   try {
-    return JSON.parse((railProfile?.storage ?? localStorage).getItem(SETTINGS_KEY)) || {};
+    return JSON.parse((railProfile?.deviceStorage ?? localStorage).getItem(SETTINGS_KEY)) || {};
   } catch {
     return {};
   }
@@ -61,7 +61,7 @@ function saveSettings() {
   $("speed-value").textContent = speedPicker.value + " %";
   if ((phase === "playing" || phase === "paused") && railChallenge !== challenge()) railChallenge = "free";
   try {
-    (railProfile?.storage ?? localStorage).setItem(SETTINGS_KEY, JSON.stringify({ speed: Number(speedPicker.value), pace: pacePicker.value, level }));
+    (railProfile?.deviceStorage ?? localStorage).setItem(SETTINGS_KEY, JSON.stringify({ speed: Number(speedPicker.value), pace: pacePicker.value, level }));
   } catch {
     // Current settings work even when browser storage is unavailable.
   }

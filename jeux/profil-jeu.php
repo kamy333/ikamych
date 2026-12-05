@@ -38,10 +38,8 @@ if (GamePlayers::hasGameSession()) {
     if ($player = GamePlayers::player()) {
         $config['player'] = $player;
         $config['token'] = GamePlayers::csrf();
-        if ($game !== 'solitaire') {
-            $config['revision'] = GameScores::revision((int) $player['id'], $game);
-            $config['preferences'] = (object) GameScores::settings((int) $player['id'], $game);
-        }
+        $config['revision'] = GameScores::revision((int) $player['id'], $game);
+        $config['preferences'] = (object) GameScores::settings((int) $player['id'], $game);
     }
     if ($game !== 'solitaire' && ($picker = GamePlayers::playerPicker($player))) {
         $config['picker'] = $picker;

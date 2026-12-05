@@ -4,6 +4,8 @@
   const rules = window.solitaireRules;
   const language = window.gameLanguage;
   const storageKey = 'ikamy.solitaire.v1';
+  const drawPreference = 'ikamy.solitaire.draw-count';
+  const deviceStorage = window.ikamyGame?.deviceStorage;
   const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'V', 'D', 'R'];
   const englishRanks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   const pipLayouts = [
@@ -38,6 +40,7 @@
   let rounds = [];
   let actions = [];
   let drawCount = 1;
+  let legacyDraw;
   let elapsed = 0;
   let startedAt = null;
   let selected = null;
@@ -70,7 +73,7 @@
 
   function save() {
     try {
-      localStorage.setItem(storageKey, JSON.stringify({ deck, drawCount, nextDraw: +drawSetting.value, actions, elapsed: seconds() }));
+      localStorage.setItem(storageKey, JSON.stringify({ deck, drawCount, nextDraw: legacyDraw, actions, elapsed: seconds() }));
     } catch { /* The current game still works if browser storage is unavailable. */ }
   }
 
@@ -87,7 +90,7 @@
         rounds.push(next);
         actions.push(action);
       }
-      drawSetting.value = data.nextDraw === 3 ? '3' : '1';
+      if ([1, 3].includes(data.nextDraw)) legacyDraw = data.nextDraw;
       elapsed = Number.isSafeInteger(data.elapsed) && data.elapsed > 0 ? data.elapsed : 0;
       if (actions.length && !rules.won(state())) startedAt = performance.now();
       if (rules.won(state())) announce('Tu as rangé les 52 cartes. Partie gagnée !');
@@ -96,6 +99,12 @@
     } catch {
       return false;
     }
+  }
+
+  function loadDrawPreference() {
+    let choice;
+    try { choice = (deviceStorage ?? localStorage).getItem(drawPreference); } catch {}
+    drawSetting.value = choice === '1' || choice === '3' ? choice : String(legacyDraw ?? 1);
   }
 
   function locationOf(element) {
@@ -572,6 +581,7 @@
     solve.focus({ preventScroll: true });
   });
   drawSetting.addEventListener('change', () => {
+    try { (deviceStorage ?? localStorage).setItem(drawPreference, drawSetting.value); } catch {}
     announce('Le tirage choisi sera utilisé pour la prochaine nouvelle partie.');
     save();
   });
@@ -589,7 +599,13 @@
   document.addEventListener('game-login-reload', save);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
-  if (!restore()) useDeal(rules.shuffledDeck(), 1);
+  document.addEventListener('game-player-changed', () => {
+    loadDrawPreference();
+    save();
+  });
+  const restored = restore();
+  loadDrawPreference();
+  if (!restored) useDeal(rules.shuffledDeck(), +drawSetting.value);
   save();
   render();
   const fitObserver = new ResizeObserver(scheduleBoardFit);

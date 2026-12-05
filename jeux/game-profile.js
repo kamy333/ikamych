@@ -2,6 +2,9 @@
   'use strict';
 
   const {game} = window.ikamyGameConfig;
+  const touchDevice = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0
+    && (/Android|iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel'));
+  const device = !touchDevice ? 'desktop' : Math.min(screen.width, screen.height) <= 600 ? 'mobile' : 'tablet';
   const groupId = new URL(location.href).searchParams.get('groupe');
   const group = /^[1-9]\d{0,9}$/.test(groupId ?? '') ? Number(groupId) : null;
   let current = loadScope(window.ikamyGameConfig);
@@ -54,8 +57,8 @@
 
   function flushSettings(scope = current) {
     if (!scope.player || scope.sessionEnded || scope.settingsRequest || !scope.changes.size) return scope.settingsRequest;
-    const selected = [...scope.changes];
-    scope.changes.clear();
+    const selected = [...scope.changes].slice(0, 40);
+    for (const [key] of selected) scope.changes.delete(key);
     scope.settingsRequest = (async () => {
       let outcome = 'retry';
       try {
@@ -134,25 +137,32 @@
     flushScores();
   }
 
+  const storage = {
+    getItem(key) {
+      return current.player ? current.settings.get(key) ?? null : localStorage.getItem(key);
+    },
+    setItem(key, value) {
+      if (!current.player) {
+        localStorage.setItem(key, value);
+      } else if (current.settings.get(key) !== String(value)) {
+        const scope = current;
+        scope.settings.set(key, String(value));
+        scope.changes.set(key, String(value));
+        try { localStorage.setItem(scope.settingsPrefix + key, String(value)); } catch {}
+        clearTimeout(scope.timer);
+        scope.timer = setTimeout(() => flushSettings(scope), 180);
+      }
+    }
+  };
+
   window.ikamyGame = {
     get player() { return current.player; },
     get revision() { return current.revision; },
-    storage: {
-      getItem(key) {
-        return current.player ? current.settings.get(key) ?? null : localStorage.getItem(key);
-      },
-      setItem(key, value) {
-        if (!current.player) {
-          localStorage.setItem(key, value);
-        } else if (current.settings.get(key) !== String(value)) {
-          const scope = current;
-          scope.settings.set(key, String(value));
-          scope.changes.set(key, String(value));
-          try { localStorage.setItem(scope.settingsPrefix + key, String(value)); } catch {}
-          clearTimeout(scope.timer);
-          scope.timer = setTimeout(() => flushSettings(scope), 180);
-        }
-      }
+    device,
+    storage,
+    deviceStorage: {
+      getItem(key) { return storage.getItem(device + '.' + key) ?? storage.getItem(key); },
+      setItem(key, value) { storage.setItem(device + '.' + key, value); }
     },
     attempt() {
       if (loadProfileOnRestart) {

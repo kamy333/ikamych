@@ -261,7 +261,7 @@
     roundPreset.value = value;
     const { mode, level } = presets.get(value);
     try {
-      const storage = playerProfile?.storage ?? localStorage;
+      const storage = playerProfile?.deviceStorage ?? localStorage;
       storage.setItem(`${settingsFormat}.gameMode`, mode);
       storage.setItem(`${settingsFormat}.difficulty`, level);
     } catch {
@@ -275,7 +275,7 @@
   function loadPreset() {
     roundPreset.value = defaultRoundPreset;
     try {
-      const storage = playerProfile?.storage ?? localStorage;
+      const storage = playerProfile?.deviceStorage ?? localStorage;
       const mode = storage.getItem(`${settingsFormat}.gameMode`) ?? 'classic';
       const level = storage.getItem(`${settingsFormat}.difficulty`) ?? 'normal';
       const savedPreset = presetValue(mode, level);
@@ -291,7 +291,7 @@
     if (target) target.dataset[name] = value;
     if (target === board) measureBoard();
     try {
-      (playerProfile?.storage ?? localStorage).setItem(`${settingsFormat}.${name}`, value);
+      (playerProfile?.deviceStorage ?? localStorage).setItem(`${settingsFormat}.${name}`, value);
     } catch {
       // Keep the setting active even when browser storage is unavailable.
     }
@@ -301,7 +301,7 @@
     loadPreset();
     for (const [name, {control}] of Object.entries(preferences)) {
       let saved;
-      try { saved = (playerProfile?.storage ?? localStorage).getItem(settingsFormat + '.' + name); } catch {}
+      try { saved = (playerProfile?.deviceStorage ?? localStorage).getItem(settingsFormat + '.' + name); } catch {}
       setPreference(name, acceptsSetting(control, saved) ? saved : defaultOptions[name]);
     }
   }

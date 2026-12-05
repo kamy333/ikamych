@@ -18,13 +18,13 @@ require_once dirname(__DIR__) . '/includes/GameGroups.php';
 $raw = file_get_contents('php://input', false, null, 0, 16385);
 $payload = is_string($raw) && strlen($raw) <= 16384 ? json_decode($raw, true, 8) : null;
 $game = $payload['game'] ?? null;
-if (!is_string($game) || !isset(GameScores::games()[$game])) {
+$action = $payload['action'] ?? '';
+if (!is_string($game) || (!isset(GameScores::games()[$game]) && !($game === 'solitaire' && $action === 'settings'))) {
     http_response_code(422);
     exit;
 }
 
 $player = GamePlayers::player();
-$action = $payload['action'] ?? '';
 if (!$player || !GamePlayers::validCsrf($_SERVER['HTTP_X_GAME_CSRF'] ?? null)
     || (int) $player['id'] !== ($payload['player'] ?? null)
     || ($action === 'score' && ($payload['playedWith'] ?? null) !== ($player['played_with'] ?? null))) {

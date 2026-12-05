@@ -248,12 +248,17 @@ final class GameScores
 
     private static function settingKey(string $game, string $key): bool
     {
+        $devicePreference = preg_match('/^(?:mobile|tablet|desktop)\.(.+)$/D', $key, $matches) === 1;
+        if ($devicePreference) $key = $matches[1];
         return match ($game) {
-            'pacman' => preg_match('/^neon-maze-(steering|touch-steering|pace|best|left-handed|arrow-layout|touch-control-size|sound|mouse-(practice|recenter|continue-at-edge|recenter-delay|countdown-size|countdown-color|stop|rest-delay|distance|arrow-size|arrow-color|runner-speed|sentry-speed))$/D', $key) === 1,
+            'pacman' => (!$devicePreference || $key !== 'neon-maze-best')
+                && preg_match('/^neon-maze-(steering|touch-steering|pace|best|left-handed|arrow-layout|touch-control-size|sound|mouse-(practice|recenter|continue-at-edge|recenter-delay|countdown-size|countdown-color|stop|rest-delay|distance|arrow-size|arrow-color|runner-speed|sentry-speed))$/D', $key) === 1,
             'aiguillages' => $key === 'ikamy-aiguillages-settings-v1',
-            'rebond' => in_array($key, ['ikamy-rebond-record-v1', 'ikamy-rebond-start-level'], true),
-            'snake' => $key === 'ikamy.snake.best',
-            'pluie-de-calculs' => preg_match('/^ikamy\.pluie-de-calculs\.(gameMode|difficulty|keypadSize|keypadSpacing|dropSize|scoreMode|voiceLanguage|record\.(easy|normal|hard|practice)|record\.continuous\.(easy|normal|hard)\.(50|100))$/D', $key) === 1,
+            'rebond' => $key === 'ikamy-rebond-start-level' || (!$devicePreference && $key === 'ikamy-rebond-record-v1'),
+            'snake' => !$devicePreference && $key === 'ikamy.snake.best',
+            'pluie-de-calculs' => preg_match('/^ikamy\.pluie-de-calculs\.(gameMode|difficulty|keypadSize|keypadSpacing|dropSize|scoreMode|voiceLanguage)$/D', $key) === 1
+                || (!$devicePreference && preg_match('/^ikamy\.pluie-de-calculs\.record\.(?:(easy|normal|hard|practice)|continuous\.(easy|normal|hard)\.(50|100))$/D', $key) === 1),
+            'solitaire' => $devicePreference && $key === 'ikamy.solitaire.draw-count',
             default => false,
         };
     }

@@ -478,7 +478,7 @@
   function loadPreferredLanguage() {
     selectedExplicitly = false;
     try {
-      const saved = (playerProfile?.storage ?? localStorage).getItem(preferenceKey);
+      const saved = (playerProfile?.deviceStorage ?? localStorage).getItem(preferenceKey);
       if (saved === 'fr-FR' || saved === 'en-US') {
         language.value = saved;
         selectedExplicitly = true;
@@ -513,7 +513,7 @@
 
   language.addEventListener('change', () => {
     selectedExplicitly = true;
-    try { (playerProfile?.storage ?? localStorage).setItem(preferenceKey, language.value); } catch { /* Use the current selection. */ }
+    try { (playerProfile?.deviceStorage ?? localStorage).setItem(preferenceKey, language.value); } catch { /* Use the current selection. */ }
     restartListening();
   });
 

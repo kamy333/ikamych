@@ -552,7 +552,7 @@
     function loadPlayerSettings() {
       startLevel.value = "0";
       try {
-        const saved = (profile?.storage ?? localStorage).getItem(LEVEL_KEY);
+        const saved = (profile?.deviceStorage ?? localStorage).getItem(LEVEL_KEY);
         if (saved !== null && LEVELS[Number(saved)]) startLevel.value = saved;
       } catch { /* Keep the default starting level when storage is unavailable. */ }
       level = Number(startLevel.value);
@@ -568,7 +568,7 @@
     document.addEventListener("game-player-changed", loadPlayerSettings);
     loadPlayerSettings();
     startLevel.addEventListener("change", () => {
-      try { (profile?.storage ?? localStorage).setItem(LEVEL_KEY, startLevel.value); } catch {}
+      try { (profile?.deviceStorage ?? localStorage).setItem(LEVEL_KEY, startLevel.value); } catch {}
     });
     resizeCourt();
     new ResizeObserver(resizeCourt).observe(court);
