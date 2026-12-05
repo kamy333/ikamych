@@ -199,19 +199,14 @@
     .controls { padding: 20px; background: linear-gradient(165deg, #172139, #11182a 205px); }
     .controls h2 { margin: 0; font-size: 23px; letter-spacing: -.04em; line-height: 1.15; }
     .instructions { margin: 7px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
+    body[data-touch-control-size="compact"] { --touch-size-adjustment: -8px; }
+    body[data-touch-control-size="large"] { --touch-size-adjustment: 14px; }
     .dpad {
-      --key-size: 52px;
+      --key-size: max(44px, calc(52px + var(--touch-size-adjustment, 0px)));
       --key-gap: 6px;
       display: grid;
       place-items: center;
       margin: 15px 0 12px;
-      touch-action: none;
-    }
-    .dpad, .dpad * {
-      -webkit-touch-callout: none;
-      -webkit-user-select: none;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
     }
     .dpad-keys {
       display: grid;
@@ -254,6 +249,7 @@
     }
     .direction-face {
       z-index: 1;
+      pointer-events: none;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -301,6 +297,8 @@
     .arrow-settings .micro-label { display: block; margin-bottom: 4px; }
     .arrow-settings button { min-height: 44px; padding-inline: 4px; }
     .arrow-settings button:focus-visible { outline-offset: 0; }
+    .arrow-settings #touch-control-settings { flex-basis: 100%; }
+    #touch-control-settings .pace-buttons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .steering-modes { flex: none; }
     .steering-modes .pace-button { padding-inline: 10px; white-space: nowrap; }
     .mouse-toggle { width: 100%; min-height: 42px; margin-top: 11px; justify-content: space-between; }
@@ -405,7 +403,7 @@
       align-items: stretch;
     }
     body[data-game-expanded="true"][data-steering-mode="arrows"] .game-layout {
-      --controls-width: 186px;
+      --controls-width: calc(186px + max(0px, 3 * var(--touch-size-adjustment, 0px)));
       grid-template-columns: minmax(0, 1fr) var(--controls-width);
     }
     body[data-game-expanded="true"][data-steering-mode="mouse"] .controls,
@@ -522,7 +520,7 @@
       .controls h2 { font-size: 18px; }
       .instructions, .control-note { font-size: 11px; }
       .drive-status { font-size: 10px; }
-      .dpad { --key-size: 50px; }
+      .dpad { --key-size: max(44px, calc(50px + var(--touch-size-adjustment, 0px))); }
       .direction { letter-spacing: .02em; }
       .pace-head p { display: none; }
       .control-note { grid-column: 1 / -1; margin-top: 9px; }
@@ -588,7 +586,7 @@
       main.shell, [data-steering-mode="mouse"] main.shell { padding: 8px 0 max(12px, env(safe-area-inset-bottom)); }
       .game-layout { grid-template-columns: minmax(0, 1fr); gap: 8px; }
       .playfield {
-        --touch-key-size: clamp(48px, 13vw, 56px);
+        --touch-key-size: max(44px, calc(clamp(48px, 13vw, 56px) + var(--touch-size-adjustment, 0px)));
         --touch-key-gap: 6px;
         border-radius: 12px;
       }
@@ -698,7 +696,7 @@
       [data-steering-mode="arrows"] #reduce-game { min-width: 44px; }
       [data-steering-mode="arrows"] #reduce-game .compact-action-icon { font-size: 23px; line-height: 1; }
       .playfield, body[data-game-expanded="true"] .playfield {
-        --touch-key-size: clamp(44px, 6vw, 54px);
+        --touch-key-size: max(44px, calc(clamp(44px, 6vw, 54px) + var(--touch-size-adjustment, 0px)));
         --rail-inset: min(1.5vw, 16px);
         --touch-rail-width: calc(2 * var(--touch-key-size) + var(--touch-key-gap) + var(--rail-inset) + 8px);
         --rail-width: var(--touch-rail-width);
@@ -798,10 +796,10 @@
   <link rel="stylesheet" href="/jeux/back-to-games.css">
   <link rel="stylesheet" href="/jeux/fullscreen-exit.css">
   <link rel="stylesheet" href="/jeux/game-language.css?v=2">
-  <link rel="stylesheet" href="/jeux/game-profile.css?v=6">
+  <link rel="stylesheet" href="/jeux/game-profile.css?v=7">
   <script src="/jeux/profil-jeu.php?jeu=pacman"></script>
-  <script src="/jeux/game-translations.js?v=14" defer></script>
-  <script src="/jeux/game-language.js?v=4" defer></script>
+  <script src="/jeux/game-translations.js?v=15" defer></script>
+  <script src="/jeux/game-language.js?v=5" defer></script>
 </head>
 <body data-steering-mode="mouse" data-arrow-layout="keypad" data-arrow-side="right">
   <header class="topbar">
@@ -845,7 +843,7 @@
     </div>
 
     <div class="game-layout">
-      <section class="card playfield" aria-label="Maze and score">
+      <section class="card playfield" aria-label="Maze and score" data-game-touch>
         <dl class="scoreboard">
           <div><dt>Score</dt><dd id="score">00000</dd></div>
           <div><dt>Best</dt><dd id="best">00000</dd></div>
@@ -889,9 +887,9 @@
       <section class="card controls" id="game-controls" aria-label="Game controls">
         <div class="control-head" id="arrow-help" hidden>
           <h2>Controls</h2>
-          <p class="instructions" id="steering-help">Hold a keyboard or on-screen arrow to move. One keyboard press takes you to the next square if the path is clear.</p>
+          <p class="instructions" id="steering-help">Hold a keyboard or on-screen arrow to move. A quick press moves one square if the path is clear.</p>
         </div>
-        <div class="dpad" id="steering" role="group" aria-label="Steering" aria-describedby="steering-help" hidden>
+        <div class="dpad" id="steering" role="group" aria-label="Steering" aria-describedby="steering-help" data-game-touch="direct" hidden>
           <div class="dpad-keys">
             <button class="direction" data-dir="up" type="button" aria-keyshortcuts="ArrowUp"><span class="direction-face"><span class="arrow" aria-hidden="true"></span><span class="direction-label">Up</span></span></button>
             <button class="direction" data-dir="left" type="button" aria-keyshortcuts="ArrowLeft"><span class="direction-face"><span class="arrow" aria-hidden="true"></span><span class="direction-label">Left</span></span></button>
@@ -992,6 +990,14 @@
             <div class="pace-buttons" role="group" aria-labelledby="arrow-side-label">
               <button class="pace-button" data-side-choice="left" type="button" aria-pressed="false">Gauche</button>
               <button class="pace-button" data-side-choice="right" type="button" aria-pressed="true">Droite</button>
+            </div>
+          </div>
+          <div id="touch-control-settings" hidden>
+            <span class="micro-label" id="touch-control-size-label">Taille des commandes</span>
+            <div class="pace-buttons" role="group" aria-labelledby="touch-control-size-label">
+              <button class="pace-button" data-size-choice="compact" type="button" aria-pressed="false">Compact</button>
+              <button class="pace-button" data-size-choice="standard" type="button" aria-pressed="true">Standard</button>
+              <button class="pace-button" data-size-choice="large" type="button" aria-pressed="false">Grand</button>
             </div>
           </div>
         </div>
@@ -1126,8 +1132,9 @@
     const controlModes = [...document.querySelectorAll("[data-control-mode]")];
     const compactLayout = matchMedia("(max-width: 600px), (orientation: landscape) and (max-height: 540px) and (max-width: 1024px)");
     const narrowPortrait = matchMedia("(max-width: 360px) and (orientation: portrait)");
-    const touchSteering = matchMedia("(hover: none) and (pointer: coarse)").matches;
+    const touchSteering = matchMedia("(pointer: coarse)").matches;
     const steeringPreference = touchSteering ? "touch-steering" : "steering";
+    const touchControlSizes = ["compact", "standard", "large"];
     const mazeStage = maze.closest(".maze-stage");
     const pause = $("pause");
     const languageSlot = document.querySelector(".top-actions .game-language-slot");
@@ -1156,6 +1163,7 @@
     let steeringMode = readPreference(steeringPreference, touchSteering ? "arrows" : "mouse") === "arrows" ? "arrows" : "mouse";
     let arrowLayout = readPreference("arrow-layout", "");
     let arrowSide = readPreference("left-handed", "false") === "true" ? "left" : "right";
+    let touchControlSize = readPreference("touch-control-size", "standard");
     let mousePractice = readPreference("mouse-practice", "false") === "true";
     let mouseRecenter = readPreference("mouse-recenter", "false") === "true";
     let mouseContinueAtEdge = readPreference("mouse-continue-at-edge", String(DEFAULT_MOUSE_CONTINUE_AT_EDGE)) === "true";
@@ -1424,6 +1432,12 @@
       const layout = ["split", "keypad"].includes(arrowLayout) ? arrowLayout : compactLayout.matches ? "split" : "keypad";
       document.body.dataset.arrowLayout = layout;
       document.body.dataset.arrowSide = arrowSide;
+      const size = touchControlSizes.includes(touchControlSize) ? touchControlSize : "standard";
+      document.body.dataset.touchControlSize = size;
+      $("touch-control-settings").hidden = !touchSteering && !compactLayout.matches;
+      for (const choice of arrowSettings.querySelectorAll("[data-size-choice]")) {
+        choice.setAttribute("aria-pressed", choice.dataset.sizeChoice === size);
+      }
       for (const choice of arrowSettings.querySelectorAll("[data-layout-choice]")) {
         choice.setAttribute("aria-pressed", choice.dataset.layoutChoice === layout);
       }
@@ -1638,7 +1652,8 @@
         countdownSize: mouseCountdownSizePercent, countdownColor: mouseCountdownColor,
         stopMode: mouseStopMode, stopDelay: mouseRestDelay, sensitivity: mouseSteerDistance,
         arrowSize: mouseArrowSizePercent, arrowColor: mouseArrowColor,
-        runnerSpeed: mouseRunnerSpeedPercent, sentrySpeed: mouseSentrySpeedPercent
+        runnerSpeed: mouseRunnerSpeedPercent, sentrySpeed: mouseSentrySpeedPercent,
+        touchControlSize: document.body.dataset.touchControlSize
       };
       return { format: SETTINGS_FILE_FORMAT, version: SETTINGS_FILE_VERSION, settings };
     }
@@ -1700,6 +1715,7 @@
       if (!["arrows", "mouse"].includes(settings.mode) || typeof settings.pace !== "string" || !Object.hasOwn(PACES, settings.pace)) return false;
       if (typeof settings.practice !== "boolean" || typeof settings.recenter !== "boolean") return false;
       if (Object.hasOwn(settings, "continueAtEdge") && typeof settings.continueAtEdge !== "boolean") return false;
+      if (Object.hasOwn(settings, "touchControlSize") && !touchControlSizes.includes(settings.touchControlSize)) return false;
       if (!["click", "rest"].includes(settings.stopMode)) return false;
       const colors = [settings.arrowColor, settings.countdownColor];
       if (!colors.every(color => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color))) return false;
@@ -1723,6 +1739,11 @@
     function applySettings(settings) {
       if (phase === "running") setPhase("paused");
       settingsLinkField.hidden = true;
+      if (touchControlSizes.includes(settings.touchControlSize)) {
+        touchControlSize = settings.touchControlSize;
+        writePreference("touch-control-size", touchControlSize);
+        updateArrowLayout();
+      }
       setPace(settings.pace);
       setMousePractice(settings.practice);
       setMouseRecenter(settings.recenter);
@@ -2534,9 +2555,6 @@
     }
     pause.addEventListener("click", togglePause);
     $("expanded-pause").addEventListener("click", togglePause);
-    for (const type of ["contextmenu", "selectstart"]) {
-      steering.addEventListener(type, (event) => event.preventDefault());
-    }
     function steerWithActivePointer() {
       // The most recently pressed thumb takes over while the others stay available.
       const direction = [...heldPointers.values()].at(-1);
@@ -2544,7 +2562,9 @@
       else releaseSteering();
     }
     function endPointerSteering(event) {
-      if (heldPointers.delete(event.pointerId)) steerWithActivePointer();
+      if (!heldPointers.delete(event.pointerId)) return;
+      if (!heldPointers.size && event.type === "pointerup" && event.pointerType === "touch" && finishShortArrowStep()) return;
+      steerWithActivePointer();
     }
     steering.addEventListener("pointerdown", (event) => {
       const button = event.target.closest("[data-dir]");
@@ -2555,6 +2575,7 @@
       heldPointers.set(event.pointerId, button.dataset.dir);
       steering.setPointerCapture(event.pointerId);
       steerWithActivePointer();
+      arrowStart = event.pointerType === "touch" && phase === "running" ? { x: runner.x, y: runner.y } : null;
     });
     steering.addEventListener("pointermove", (event) => {
       if (!heldPointers.has(event.pointerId)) return;
@@ -2585,6 +2606,12 @@
       finishArrowStep = false;
       steer(ARROW_KEYS.get(key));
       if (heldArrows.size) arrowStart = { x: runner.x, y: runner.y };
+    }
+    function finishShortArrowStep() {
+      if (phase !== "running" || runner.blocked || !arrowStart || runner.x !== arrowStart.x || runner.y !== arrowStart.y) return false;
+      finishArrowStep = true;
+      arrowStart = null;
+      return true;
     }
     window.addEventListener("keydown", (event) => {
       if (gameExpanded && event.key === "Escape" && !event.defaultPrevented) {
@@ -2621,11 +2648,7 @@
       const previous = [...heldArrows].at(-1);
       if (previous) {
         steerWithArrow(previous);
-      } else if (phase === "running" && !runner.blocked && arrowStart &&
-        runner.x === arrowStart.x && runner.y === arrowStart.y) {
-        finishArrowStep = true;
-        arrowStart = null;
-      } else {
+      } else if (!finishShortArrowStep()) {
         releaseSteering();
       }
     });
@@ -2661,6 +2684,9 @@
       if (choice.dataset.layoutChoice) {
         arrowLayout = choice.dataset.layoutChoice;
         writePreference("arrow-layout", arrowLayout);
+      } else if (choice.dataset.sizeChoice) {
+        touchControlSize = choice.dataset.sizeChoice;
+        writePreference("touch-control-size", touchControlSize);
       } else {
         arrowSide = choice.dataset.sideChoice;
         writePreference("left-handed", arrowSide === "left");
@@ -2703,6 +2729,7 @@
       sound = readPreference("sound", "false") === "true";
       arrowLayout = readPreference("arrow-layout", "");
       arrowSide = readPreference("left-handed", "false") === "true" ? "left" : "right";
+      touchControlSize = readPreference("touch-control-size", "standard");
       setPace(readPreference("pace", "relaxed") === "arcade" ? "arcade" : "relaxed");
       newGame();
       setSteeringMode(readPreference(steeringPreference, touchSteering ? "arrows" : "mouse") === "arrows" ? "arrows" : "mouse");

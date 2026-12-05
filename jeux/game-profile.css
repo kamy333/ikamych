@@ -327,6 +327,15 @@ a.game-icon-button[data-game-icon="home"]::after { inset-inline: 0 auto; }
 .game-window a { color: #1451a5; }
 .game-window .game-dialog-back { display: inline-block; margin-bottom: 12px; font-weight: 700; }
 
+[data-game-touch], [data-game-touch] * {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+[data-game-touch] { touch-action: manipulation; }
+[data-game-touch="direct"] { touch-action: none; }
+
 .game-dialog :focus-visible, .game-icon-button:focus-visible, .game-player-tools :focus-visible {
   outline: 2px solid #2672dc;
   outline-offset: 2px;

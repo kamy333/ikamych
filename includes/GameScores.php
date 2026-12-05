@@ -249,7 +249,7 @@ final class GameScores
     private static function settingKey(string $game, string $key): bool
     {
         return match ($game) {
-            'pacman' => preg_match('/^neon-maze-(steering|touch-steering|pace|best|left-handed|arrow-layout|sound|mouse-(practice|recenter|continue-at-edge|recenter-delay|countdown-size|countdown-color|stop|rest-delay|distance|arrow-size|arrow-color|runner-speed|sentry-speed))$/D', $key) === 1,
+            'pacman' => preg_match('/^neon-maze-(steering|touch-steering|pace|best|left-handed|arrow-layout|touch-control-size|sound|mouse-(practice|recenter|continue-at-edge|recenter-delay|countdown-size|countdown-color|stop|rest-delay|distance|arrow-size|arrow-color|runner-speed|sentry-speed))$/D', $key) === 1,
             'aiguillages' => $key === 'ikamy-aiguillages-settings-v1',
             'rebond' => in_array($key, ['ikamy-rebond-record-v1', 'ikamy-rebond-start-level'], true),
             'snake' => $key === 'ikamy.snake.best',

@@ -171,6 +171,11 @@
 
   window.addEventListener('online', sync);
   window.addEventListener('pagehide', sync);
+  for (const type of ['contextmenu', 'selectstart']) {
+    document.addEventListener(type, event => {
+      if (event.target.closest?.('[data-game-touch]')) event.preventDefault();
+    });
+  }
   restorePending();
   sync();
 

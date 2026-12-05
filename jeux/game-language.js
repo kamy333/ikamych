@@ -40,7 +40,7 @@
   }
 
   function loadPortuguese() {
-    portuguese ??= fetch('/jeux/pt-br.json?v=1').then(response => {
+    portuguese ??= fetch('/jeux/pt-br.json?v=2').then(response => {
       if (!response.ok) throw new Error('Language unavailable');
       return response.json();
     }).then(dictionary => {
