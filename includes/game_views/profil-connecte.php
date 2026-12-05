@@ -22,7 +22,7 @@
             <p class="game-account-name" translate="no"><?= h($sharedAccountPanel['nickname']) ?></p>
             <form method="post" action="<?= h($panelUrl) ?>" class="game-club-form" data-game-logout>
                 <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-                <button type="submit" name="action" value="stop-shared-play" class="ikamy-button ikamy-button--quiet"><?= h(ikamy_game_tr('Stop shared play', 'Quitter le profil partagé')) ?></button>
+                <button type="submit" name="action" value="stop-shared-play" class="ikamy-button game-stop-shared"><?= h(ikamy_game_tr('Stop shared play', 'Quitter le profil partagé')) ?></button>
                 <p class="game-club-error" role="alert" hidden></p>
             </form>
         </section>

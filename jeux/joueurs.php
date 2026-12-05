@@ -404,7 +404,7 @@ include NAVPUBLIC;
                             <form method="post" action="<?= h($url) ?>">
                                 <input type="hidden" name="action" value="<?= isset($player['played_with']) ? 'stop-shared-play' : 'logout' ?>">
                                 <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
-                                <button class="ikamy-button ikamy-button--quiet<?= $sharedPlayer ? '' : ' game-sign-out' ?>" type="submit"><?= h(isset($player['played_with'])
+                                <button class="ikamy-button ikamy-button--quiet <?= $sharedPlayer ? 'game-stop-shared' : 'game-sign-out' ?>" type="submit"><?= h(isset($player['played_with'])
                                     ? ikamy_game_tr('Stop shared play', 'Quitter le profil partagé') : ikamy_game_tr('Sign out', 'Me déconnecter')) ?></button>
                             </form>
                         </div>

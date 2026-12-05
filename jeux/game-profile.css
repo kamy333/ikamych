@@ -281,6 +281,12 @@ a.game-icon-button[data-game-icon="home"]::after { inset-inline: 0 auto; }
   color: #782343;
 }
 .game-window .game-sign-out:hover, .game-club .game-sign-out:hover { background: #f8cce0; }
+.game-window .game-stop-shared, .game-club .game-stop-shared {
+  border-color: #862443;
+  background: #9b3151;
+  color: #fff;
+}
+.game-window .game-stop-shared:hover, .game-club .game-stop-shared:hover { background: #842743; }
 .game-account-panel { display: grid; gap: 12px; }
 .game-account-card {
   min-width: 0;
