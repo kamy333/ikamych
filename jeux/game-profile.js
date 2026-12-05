@@ -8,19 +8,20 @@
   const groupId = new URL(location.href).searchParams.get('groupe');
   const group = /^[1-9]\d{0,9}$/.test(groupId ?? '') ? Number(groupId) : null;
   let current = loadScope(window.ikamyGameConfig);
+  const preferenceScopes = new Map([[game, current]]);
   let switching = false;
   let loadProfileOnRestart = false;
   let status;
   let toast;
 
   function loadScope(config) {
-    const {player, token, preferences, picker, revision = 0} = config;
+    const {game: scopeGame, player, token, preferences, picker, revision = 0} = config;
     const playedWith = player?.played_with ?? null;
     const scoreScope = group ? 'ikamy.games.group.' + group + '.' + encodeURIComponent(playedWith ?? '') + '.'
       : playedWith ? 'ikamy.games.hosted.' + encodeURIComponent(playedWith) + '.' : 'ikamy.games.pending.';
-    const gameKey = revision ? 'r' + revision + '.' + game : game;
+    const gameKey = revision ? 'r' + revision + '.' + scopeGame : scopeGame;
     return {
-      player, token, picker, playedWith, revision,
+      game: scopeGame, player, token, picker, playedWith, revision,
       queuePrefix: player ? scoreScope + player.id + '.' + gameKey + '.' : '',
       settingsPrefix: player ? 'ikamy.games.settings.' + player.id + '.' + gameKey + '.' : '',
       settings: new Map(Object.entries(preferences ?? {})),
@@ -40,7 +41,7 @@
     const response = await fetch('/jeux/enregistrer-jeu.php', {
       method: 'POST',
       headers: {'Content-Type': 'application/json', 'X-Game-CSRF': scope.token},
-      body: JSON.stringify({...payload, game, player: Number(scope.player.id), action, playedWith: scope.playedWith,
+      body: JSON.stringify({...payload, game: scope.game, player: Number(scope.player.id), action, playedWith: scope.playedWith,
         revision: scope.revision, group}),
       keepalive: true
     });
@@ -81,7 +82,8 @@
       }
 
       scope.settingsRequest = null;
-      if (outcome === 'saved' && scope === current && !switching && scope.changes.size) flushSettings(scope);
+      if (outcome === 'saved' && preferenceScopes.get(scope.game) === scope && !switching && scope.changes.size) flushSettings(scope);
+      return outcome;
     })();
     return scope.settingsRequest;
   }
@@ -137,32 +139,72 @@
     flushScores();
   }
 
-  const storage = {
-    getItem(key) {
-      return current.player ? current.settings.get(key) ?? null : localStorage.getItem(key);
-    },
-    setItem(key, value) {
-      if (!current.player) {
-        localStorage.setItem(key, value);
-      } else if (current.settings.get(key) !== String(value)) {
-        const scope = current;
-        scope.settings.set(key, String(value));
-        scope.changes.set(key, String(value));
-        try { localStorage.setItem(scope.settingsPrefix + key, String(value)); } catch {}
-        clearTimeout(scope.timer);
-        scope.timer = setTimeout(() => flushSettings(scope), 180);
+  function getPreference(scope, key) {
+    return scope.player ? scope.settings.get(key) ?? null : localStorage.getItem(key);
+  }
+
+  function setPreference(scope, key, value) {
+    if (!scope.player) {
+      localStorage.setItem(key, value);
+    } else if (scope.settings.get(key) !== String(value)) {
+      scope.settings.set(key, String(value));
+      scope.changes.set(key, String(value));
+      try { localStorage.setItem(scope.settingsPrefix + key, String(value)); } catch {}
+      clearTimeout(scope.timer);
+      scope.timer = setTimeout(() => flushSettings(scope), 180);
+    }
+  }
+
+  async function savePreferences(scope) {
+    if (preferenceScopes.get(scope.game) !== scope || scope.sessionEnded) return false;
+    if (!scope.player) return true;
+    clearTimeout(scope.timer);
+    while (scope.settingsRequest || scope.changes.size) {
+      if (await flushSettings(scope) !== 'saved' || preferenceScopes.get(scope.game) !== scope) return false;
+    }
+    return true;
+  }
+
+  async function preferencesForGame(targetGame) {
+    const owner = current;
+    if (!preferenceScopes.has(targetGame)) {
+      let config = {game: targetGame, player: null};
+      if (owner.player) {
+        const response = await fetch('/jeux/profil-jeu.php?' + new URLSearchParams({jeu: targetGame, format: 'json'}));
+        if (!response.ok) throw new Error('Game preferences unavailable');
+        config = await response.json();
+        if (current !== owner || config.player?.id !== owner.player.id || config.player.played_with !== owner.player.played_with) {
+          throw new Error('Active player changed');
+        }
+      }
+      if (!preferenceScopes.has(targetGame)) {
+        const scope = loadScope(config);
+        preferenceScopes.set(targetGame, scope);
+        restorePending(scope);
       }
     }
-  };
+    const scope = preferenceScopes.get(targetGame);
+    return {
+      getItem(key, type) { return getPreference(scope, type + '.' + key) ?? getPreference(scope, key); },
+      setItem(key, value, type) {
+        if (preferenceScopes.get(targetGame) !== scope || switching) throw new Error('Active player changed');
+        setPreference(scope, type + '.' + key, value);
+      },
+      save: () => savePreferences(scope)
+    };
+  }
 
   window.ikamyGame = {
     get player() { return current.player; },
     get revision() { return current.revision; },
     device,
-    storage,
+    storage: {
+      getItem(key) { return getPreference(current, key); },
+      setItem(key, value) { setPreference(current, key, value); }
+    },
     deviceStorage: {
-      getItem(key) { return storage.getItem(device + '.' + key) ?? storage.getItem(key); },
-      setItem(key, value) { storage.setItem(device + '.' + key, value); }
+      getItem(key, type = device) { return getPreference(current, type + '.' + key) ?? getPreference(current, key); },
+      setItem(key, value, type = device) { setPreference(current, type + '.' + key, value); }
     },
     attempt() {
       if (loadProfileOnRestart) {
@@ -176,7 +218,7 @@
   };
 
   function sync() {
-    return Promise.all([flushSettings(), flushScores()]);
+    return Promise.all([...Array.from(preferenceScopes.values(), scope => flushSettings(scope)), flushScores()]);
   }
 
   window.addEventListener('online', sync);
@@ -191,6 +233,8 @@
 
   function applyProfile(config) {
     current = loadScope(config);
+    preferenceScopes.clear();
+    preferenceScopes.set(game, current);
     loadProfileOnRestart = false;
     restorePending();
     document.dispatchEvent(new Event('game-player-changed'));
@@ -202,6 +246,7 @@
     if (current.playedWith && current.player.id === player?.id
       && current.playedWith === player.played_with && current.revision === revision) {
       Object.assign(current, {player, token, picker, sessionEnded: false});
+      for (const scope of preferenceScopes.values()) scope.token = token;
       sync();
     } else {
       applyProfile(config);
@@ -258,6 +303,15 @@
     const openPanel = window.createGameWindow(game, loadSignedInProfile, {
       group,
       beforeSessionChange: sync,
+      mountPreferences: content => window.mountGameProfile?.(content, {
+        game, device, player: current.player, picker: current.picker, preferencesForGame,
+        selectPlayer: async id => {
+          await selectPlayer(id);
+          renderPlayer();
+          showGroup();
+          openPanel('connexion');
+        }
+      }),
       onSessionChange: async () => {
         const response = await fetch('/jeux/profil-jeu.php?' + new URLSearchParams({jeu: game, format: 'json'}));
         if (!response.ok) throw new Error('Game profile unavailable');
@@ -278,6 +332,10 @@
     const account = document.createElement('button');
     account.type = 'button';
     account.setAttribute('aria-haspopup', 'dialog');
+    const label = document.createElement('span');
+    label.className = 'game-account-label';
+    label.textContent = 'Profil';
+    account.append(label);
     account.addEventListener('click', () => openPanel('connexion'));
     language.after(account);
 
@@ -311,7 +369,7 @@
     }
     function renderPlayer() {
       const {player, picker} = current;
-      window.setGameIcon(account, 'account', player ? 'Profil joueur' : 'Connexion joueur');
+      window.setGameIcon(account, 'account', 'Profil et réglages');
       account.dataset.connected = String(Boolean(player));
       if (picker) {
         const select = playerDisplay.querySelector('select') ?? document.createElement('select');

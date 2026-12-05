@@ -16,8 +16,8 @@ if (!is_string($game) || ($game !== 'solitaire' && !isset(GameScores::games()[$g
     exit;
 }
 
-$config = ['game' => $game, 'player' => null];
-if ($selecting && (!GamePlayers::hasGameSession() || $game === 'solitaire')) {
+$config = ['game' => $game, 'player' => null, 'games' => GameScores::games() + ['solitaire' => 'Solitaire']];
+if ($selecting && !GamePlayers::hasGameSession()) {
     http_response_code(403);
     exit;
 }
@@ -41,7 +41,7 @@ if (GamePlayers::hasGameSession()) {
         $config['revision'] = GameScores::revision((int) $player['id'], $game);
         $config['preferences'] = (object) GameScores::settings((int) $player['id'], $game);
     }
-    if ($game !== 'solitaire' && ($picker = GamePlayers::playerPicker($player))) {
+    if ($picker = GamePlayers::playerPicker($player)) {
         $config['picker'] = $picker;
         $config['token'] = GamePlayers::csrf();
     }
@@ -57,4 +57,5 @@ echo 'window.ikamyGameConfig = ' . json_encode($config, JSON_HEX_TAG | JSON_INVA
 readfile(__DIR__ . '/game-icons.js');
 readfile(__DIR__ . '/connexion-joueur.js');
 readfile(__DIR__ . '/game-window.js');
+readfile(__DIR__ . '/game-preferences.js');
 readfile(__DIR__ . '/game-profile.js');

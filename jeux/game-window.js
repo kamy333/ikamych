@@ -7,7 +7,7 @@
     return language === 'en' ? english : french;
   };
 
-  window.createGameWindow = (game, onSignIn, {group = null, personalLogin = false, beforeSessionChange, onSessionChange} = {}) => {
+  window.createGameWindow = (game, onSignIn, {group = null, personalLogin = false, beforeSessionChange, onSessionChange, mountPreferences} = {}) => {
     const dialog = document.createElement('dialog');
     dialog.className = 'game-dialog game-window';
     dialog.setAttribute('aria-labelledby', 'game-window-title');
@@ -136,6 +136,10 @@
             }
           });
           login.elements.namedItem('nickname').focus({preventScroll: true});
+        }
+        if (panel === 'connexion' && mountPreferences?.(content)) {
+          title.textContent = translate('Player profile', 'Profil joueur');
+          content.scrollTop = 0;
         }
       } catch {
         if (request.signal.aborted) return;
