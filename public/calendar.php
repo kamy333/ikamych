@@ -81,8 +81,41 @@ include(__DIR__ . '/layouts/nav.php');
             <?php if ($calendarGrid) { ?>
                 <section class="ikamy-calendar-board" aria-label="<?php echo ikamy_te('Vue calendrier'); ?>">
                     <div class="ikamy-calendar-board__top">
-                        <span class="ikamy-calendar-board__person ikamy-calendar-board__person--kamy">Kamy</span>
-                        <span class="ikamy-calendar-board__person ikamy-calendar-board__person--mum"><?php echo ikamy_te('Maman'); ?></span>
+                        <div class="ikamy-calendar-board__navigation">
+                            <label for="ikamy-calendar-month"><?php echo ikamy_te('Mois'); ?></label>
+                            <select id="ikamy-calendar-month" class="form-control input-sm"></select>
+                            <div class="ikamy-calendar-board__year-navigation">
+                                <label for="ikamy-calendar-year"><?php echo ikamy_te('Année'); ?></label>
+                                <div class="ikamy-calendar-board__year-picker">
+                                    <button type="button" id="ikamy-calendar-previous-year" class="btn btn-default btn-sm"
+                                            title="<?php echo ikamy_te('Année précédente'); ?>"
+                                            aria-label="<?php echo ikamy_te('Année précédente'); ?>" disabled>
+                                        <i class="fa fa-chevron-left" aria-hidden="true"></i>
+                                    </button>
+                                    <select id="ikamy-calendar-year" class="form-control input-sm"></select>
+                                    <button type="button" id="ikamy-calendar-next-year" class="btn btn-default btn-sm"
+                                            title="<?php echo ikamy_te('Année suivante'); ?>"
+                                            aria-label="<?php echo ikamy_te('Année suivante'); ?>" disabled>
+                                        <i class="fa fa-chevron-right" aria-hidden="true"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <?php if (extension_loaded('calendar')) { ?>
+                                <button type="button" id="ikamy-calendar-yahrzeit" class="btn btn-default btn-sm">
+                                    <?php echo ikamy_te('Voir le Yahrzeit de Papa'); ?>
+                                </button>
+                            <?php } ?>
+                        </div>
+                        <div class="ikamy-calendar-board__legend">
+                            <?php if (extension_loaded('calendar')) { ?>
+                                <label class="ikamy-calendar-board__observances">
+                                    <input type="checkbox" id="ikamy-calendar-jewish-holidays" checked>
+                                    <?php echo ikamy_te('Fêtes juives'); ?>
+                                </label>
+                            <?php } ?>
+                            <span class="ikamy-calendar-board__person ikamy-calendar-board__person--kamy">Kamy</span>
+                            <span class="ikamy-calendar-board__person ikamy-calendar-board__person--mum"><?php echo ikamy_te('Maman'); ?></span>
+                        </div>
                     </div>
                     <?php if ($openRequested && $openEditor === '') { ?>
                         <p class="ikamy-calendar-board__status ikamy-calendar-board__status--error" role="alert"><?php echo ikamy_te('Ce rendez-vous n’est plus disponible.'); ?></p>
@@ -92,6 +125,14 @@ include(__DIR__ . '/layouts/nav.php');
                          data-open-editor="<?php echo h($openEditor); ?>"
                          data-initial-date="<?php echo h($calendarDate ? $calendarDate->format('Y-m-d') : ''); ?>"
                          data-initial-view="<?php echo $calendarWeek ? 'timeGridWeek' : 'dayGridMonth'; ?>"></div>
+                    <dialog id="ikamy-calendar-observance" class="ikamy-calendar-observance" aria-labelledby="ikamy-observance-title">
+                        <h2 id="ikamy-observance-title"></h2>
+                        <p id="ikamy-observance-date"></p>
+                        <p id="ikamy-observance-eve"></p>
+                        <form method="dialog">
+                            <button type="submit" class="btn btn-default"><?php echo ikamy_te('Fermer'); ?></button>
+                        </form>
+                    </dialog>
                 </section>
             <?php } else { ?>
                 <?php echo Calendar::get_message(); ?>

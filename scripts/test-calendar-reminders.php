@@ -214,6 +214,9 @@ verify(CalendarSeries::appointments('2040-02-28', '2040-03-01')[0]->id === $leap
     && CalendarSeries::appointments('2044-02-28', '2044-03-01')[0]->start_date === '2044-02-29',
     'A legacy February 29 series must preserve past dates and the leap-day pattern when split.');
 
+verify(runReminders('2027-01-31 20:00') === [] && runReminders('2026-12-04 20:00') === [],
+    'The new banners should use the desktop feed without adding any e-mail schedule.');
+
 $digestDate = new DateTimeImmutable('+3 days', $tz);
 $originalDay = $digestDate->format('Y-m-d');
 $movedDay = $digestDate->modify('+2 days')->format('Y-m-d');
@@ -252,4 +255,51 @@ verify(count($movedReminder) === 1 && $movedReminder[0]['url'] === 'https://ikam
 CalendarSeries::write($digestSeries, 'occurrence', $originalDay, 'delete', []);
 verify(CalendarSeries::findAppointment($digestSeries, $originalDay) === null, 'A cancelled occurrence must not be opened by a stale e-mail link.');
 
-echo "Calendar reminder tests passed. No e-mail was sent.\n";
+$legacyScript = file_get_contents(__DIR__ . '/../public/email_script/papa_event_reminder.php');
+preg_match_all('/"(\d{4}-\d{2}-\d{2})"\s*=>\s*"(Yahrzeit|Pesach VIII|Shavuot II|Yom Kippur|Shmini Atzeret)"/',
+    $legacyScript, $legacyDates, PREG_SET_ORDER);
+verify(count($legacyDates) === 146, 'The complete legacy holiday and yahrzeit schedule must be compared.');
+$legacyEvents = [
+    'Yahrzeit' => ['papa-yahrzeit', false], 'Pesach VIII' => ['pesach', true], 'Shavuot II' => ['shavuot', true],
+    'Yom Kippur' => ['yom-kippur', false], 'Shmini Atzeret' => ['shemini-atzeret', false],
+];
+foreach ($legacyDates as [, $date, $label]) {
+    $start = new DateTimeImmutable($date, $tz);
+    [$id, $finalDay] = $legacyEvents[$label];
+    $observances = JewishCalendar::between($start, $start->modify('+1 day'));
+    $event = array_column($observances, null, 'id')[$id] ?? null;
+    verify($event !== null && ($finalDay ? $event['end']->modify('-1 day') : $event['start']) == $start,
+        "The $label date should match the legacy reminder for $date.");
+}
+
+$hanukkahStart = new DateTimeImmutable('2026-12-05', $tz);
+$hanukkah = array_column(JewishCalendar::between($hanukkahStart, $hanukkahStart->modify('+1 day')), null, 'id')['hanukkah'];
+verify($hanukkah['hebrewDate'] === '25 Kislev 5787' && $hanukkah['end']->format('Y-m-d') === '2026-12-13',
+    'Hanukkah should span eight days and use Hebrew month names in Latin script.');
+$otherYear = new DateTimeImmutable('2028-01-01', $tz);
+verify(isset(array_column(JewishCalendar::between($otherYear, $otherYear->modify('+1 day')), null, 'id')['hanukkah']),
+    'A multi-day holiday that already started must be visible in a range that begins the next year.');
+$july = new DateTimeImmutable('2029-07-21', $tz);
+$fast = array_column(JewishCalendar::between($july, $july->modify('+2 days')), null, 'id')['tisha-bav'];
+verify($fast['start']->format('Y-m-d') === '2029-07-22', 'Tisha B’Av should move to Sunday when 9 Av is Shabbat.');
+$papaDay = new DateTimeImmutable('2027-02-01', $tz);
+$personal = JewishCalendar::between($papaDay, $papaDay->modify('+1 day'), false);
+verify(count($personal) === 1 && $personal[0]['hebrewDate'] === '24 Chevat 5787',
+    'Hiding holidays should still show the yahrzeit with its Hebrew date.');
+
+$eveAlerts = static fn (string $time): array => array_values(array_filter($desktopAt($time),
+    static fn (array $alert): bool => str_starts_with($alert['keys'][0], 'jewish:')));
+$hanukkahEve = $eveAlerts('2026-12-04 19:00 UTC');
+verify(count($hanukkahEve) === 1 && $hanukkahEve[0]['keys'] === ['jewish:hanukkah:2026-12-05:eve']
+    && $hanukkahEve[0]['headline'] === 'Ce soir' && $hanukkahEve[0]['calendarOnly'],
+    'Hanukkah should trigger a desktop banner at 20:00 Geneva time on the evening of its start.');
+verify($eveAlerts('2026-12-04 19:59') === [] && $eveAlerts('2026-12-04 20:30') === $hanukkahEve
+    && $eveAlerts('2026-12-04 20:31') === [] && $eveAlerts('2026-12-05 20:00') === [],
+    'The banner should use the existing catch-up window and run only on the first evening.');
+$yahrzeitEve = $eveAlerts('2027-01-31 20:00');
+verify(count($yahrzeitEve) === 1 && $yahrzeitEve[0]['keys'] === ['jewish:papa-yahrzeit:2027-02-01:eve']
+    && $yahrzeitEve[0]['when'] === '24 Chevat 5787 · 01.02.2027', 'The yahrzeit needs a separate 20:00 evening banner.');
+$pesachEve = $eveAlerts('2027-04-21 18:00 UTC');
+verify(count($pesachEve) === 1 && $pesachEve[0]['keys'] === ['jewish:pesach:2027-04-22:eve'],
+    'The holiday banner must follow daylight saving time in Geneva.');
+echo "Calendar reminder tests passed, including 146 dates from the legacy Jewish calendar. No e-mail was sent.\n";

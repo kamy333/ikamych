@@ -120,6 +120,14 @@ weekly series retain their start weekday, and existing birthday flags are
 used as yearly rules. Calendar access requires a signed-in Kamy or
 administrator account.
 
+## Jewish calendar
+
+Enable the PHP Calendar extension to show diaspora holidays and Papa’s yahrzeit
+in the calendar grid. The family observance uses 24 Chevat 5785 as its reference
+date. Hebrew dates use Latin script. The Windows feed schedules a banner at
+20:00 Geneva time on the evening each observance begins. The existing family
+e-mail script has its own schedule.
+
 ## Calendar e-mail reminders
 
 Apply the [reminder migration](sql/2026_11_19_calendar_reminders.sql) after the

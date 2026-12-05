@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/JewishCalendar.php';
+
 class CalendarReminderSchedule
 {
     private const LOOKBACK_SECONDS = 30 * 60;
@@ -117,7 +119,7 @@ class CalendarReminderSchedule
     public static function desktopAlerts(DateTimeImmutable $now): array
     {
         [$now, $lookback, $appointments] = self::window($now);
-        $alerts = [];
+        $alerts = self::jewishEveningAlerts($now, $lookback);
         foreach ($appointments as $event) {
             foreach (self::dueGroups($event, $lookback, $now, desktop: true) as $time => $kinds) {
                 $prefix = (int) $event->id . ':' . self::occurrenceKey($event) . ':';
@@ -133,6 +135,35 @@ class CalendarReminderSchedule
             }
         }
         usort($alerts, static fn (array $a, array $b): int => $a['scheduledAt'] <=> $b['scheduledAt']);
+        return $alerts;
+    }
+
+    private static function jewishEveningAlerts(DateTimeImmutable $now, DateTimeImmutable $lookback): array
+    {
+        $due = $now->setTime(20, 0);
+        if ($due < $lookback || $due > $now) {
+            return [];
+        }
+        $tomorrow = $due->modify('+1 day')->setTime(0, 0);
+        $alerts = [];
+        foreach (JewishCalendar::between($tomorrow, $tomorrow->modify('+1 day')) as $event) {
+            if ($event['start'] != $tomorrow) {
+                continue;
+            }
+            $alerts[] = [
+                'keys' => ['jewish:' . $event['id'] . ':' . $tomorrow->format('Y-m-d') . ':eve'],
+                'scheduledAt' => $due->getTimestamp(),
+                'mum' => false,
+                'person' => 'Pour toi',
+                'headline' => 'Ce soir',
+                'title' => $event['title'],
+                'when' => $event['hebrewDate'] . ' · ' . $tomorrow->format('d.m.Y'),
+                'detail' => 'Début au coucher du soleil',
+                'url' => 'https://ikamy.ch/public/calendar.php?view=calendar&date=' . $tomorrow->format('Y-m-d'),
+                'calendarOnly' => true,
+                'replaces' => null,
+            ];
+        }
         return $alerts;
     }
 }

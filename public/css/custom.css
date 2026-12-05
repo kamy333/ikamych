@@ -1327,8 +1327,84 @@ body.crud-modal-body::-webkit-scrollbar {
 .ikamy-calendar-board__top {
     display: flex;
     justify-content: flex-end;
+    align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
     margin-bottom: 16px;
+}
+
+.ikamy-calendar-board__navigation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-inline-end: auto;
+}
+
+.ikamy-calendar-board__navigation label {
+    margin: 0;
+}
+
+.ikamy-calendar-board__navigation select {
+    width: auto;
+}
+
+.ikamy-calendar-board__year-navigation,
+.ikamy-calendar-board__year-picker {
+    display: inline-flex;
+}
+
+.ikamy-calendar-board__year-navigation {
+    align-items: center;
+    gap: 6px;
+}
+
+.ikamy-calendar-board__year-picker .btn {
+    width: 32px;
+    padding-inline: 0;
+    color: #1e293b;
+    border-color: #cbd5e1;
+}
+
+.ikamy-calendar-board__year-picker .btn:first-child {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+
+.ikamy-calendar-board__year-picker .btn:last-child {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+}
+
+.ikamy-calendar-board__year-picker select {
+    margin-inline: -1px;
+    border-radius: 0;
+}
+
+.ikamy-calendar-board__year-picker :focus-visible {
+    position: relative;
+    z-index: 1;
+}
+
+.ikamy-calendar-board__legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ikamy-calendar-board__observances {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    color: #334155;
+    cursor: pointer;
+}
+
+.ikamy-calendar-board__observances input {
+    margin: 0;
+    accent-color: #6b4695;
 }
 
 .ikamy-calendar-board__person {
@@ -1352,6 +1428,37 @@ body.crud-modal-body::-webkit-scrollbar {
     --fc-event-border-color: #b91c1c;
 }
 
+.ikamy-calendar-event--jewish-holiday {
+    --fc-event-bg-color: #ede3fa;
+    --fc-event-border-color: #8262a0;
+}
+
+.ikamy-calendar-event--yahrzeit {
+    --fc-event-bg-color: #f8e6bb;
+    --fc-event-border-color: #997022;
+}
+
+.ikamy-calendar-observance {
+    width: min(34rem, calc(100vw - 2rem));
+    padding: 2rem;
+    color: #0f172a;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+}
+
+.ikamy-calendar-observance::backdrop {
+    background: rgb(15 23 42 / 0.45);
+}
+
+.ikamy-calendar-observance h2 {
+    margin: 0 0 1rem;
+}
+
+.ikamy-calendar-observance form {
+    margin-top: 1.5rem;
+}
+
 .ikamy-calendar-board .fc {
     --fc-event-text-color: #0f172a;
     --fc-button-bg-color: #fff;
@@ -1366,6 +1473,11 @@ body.crud-modal-body::-webkit-scrollbar {
 
 .ikamy-calendar-board .fc .fc-event {
     cursor: pointer;
+}
+
+.ikamy-calendar-board .fc .ikamy-calendar-event--yahrzeit .fc-event-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
 .ikamy-calendar-board .fc .fc-col-header-cell-cushion {

@@ -66,6 +66,7 @@ namespace Ikamy.Reminders
         [DataMember(Name = "detail")] public string Detail { get; set; }
         [DataMember(Name = "url")] public string Url { get; set; }
         [DataMember(Name = "replaces")] public string Replaces { get; set; }
+        [DataMember(Name = "calendarOnly")] public bool CalendarOnly { get; set; }
 
         internal static Reminder Preview(bool mum)
         {
@@ -539,7 +540,7 @@ namespace Ikamy.Reminders
             {
                 var open = new Button
                 {
-                    Name = "OpenAppointment", Text = "Ouvrir le rendez-vous",
+                    Name = "OpenAppointment", Text = reminder.CalendarOnly ? "Ouvrir le calendrier" : "Ouvrir le rendez-vous",
                     Location = layout.Point(22, contentHeight), Size = layout.Size(206, 36),
                     FlatStyle = FlatStyle.Flat, BackColor = ink, ForeColor = Color.White, Cursor = Cursors.Hand
                 };

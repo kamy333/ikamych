@@ -18,6 +18,32 @@ function calendar_response(int $status, array $body): never
     exit;
 }
 
+function calendar_observance_event(array $observance, bool $evening = false): array
+{
+    $yahrzeit = $observance['id'] === 'papa-yahrzeit';
+    $name = ikamy_tr($observance['englishTitle'], $observance['title']);
+    $date = $observance['start']->format('Y-m-d');
+    $eve = $observance['eve']->format('Y-m-d');
+    $title = $yahrzeit ? $name . ' · ' . $observance['hebrewDate'] : $name;
+    return [
+        'id' => 'jewish-' . $observance['id'] . '-' . $date . ($evening ? '-eve' : ''),
+        'title' => $evening ? ikamy_tr('Evening', 'Le soir') . ' · ' . $name : $title,
+        'start' => $evening ? $eve : $date,
+        'end' => $evening ? $date : $observance['end']->format('Y-m-d'),
+        'allDay' => true,
+        'classNames' => [$yahrzeit ? 'ikamy-calendar-event--yahrzeit' : 'ikamy-calendar-event--jewish-holiday'],
+        'extendedProps' => [
+            'observance' => [
+                'name' => $name,
+                'hebrewDate' => $observance['hebrewDate'],
+                'eve' => $eve,
+                'start' => $date,
+                'last' => $observance['end']->modify('-1 day')->format('Y-m-d'),
+            ],
+        ],
+    ];
+}
+
 if (!$session->has_valid_login()) {
     calendar_response(401, ['message' => 'Reconnecte-toi pour accéder au calendrier.']);
 }
@@ -27,6 +53,16 @@ if (!CalendarSeries::canAccess()) {
 
 try {
     if (request_is_get()) {
+        if (isset($_GET['yahrzeit_year'])) {
+            $year = $_GET['yahrzeit_year'];
+            $first = is_string($year) ? CalendarSeries::date($year . '-01-01') : null;
+            if (!$first) {
+                calendar_response(400, ['message' => 'L’année demandée est invalide.']);
+            }
+            require_once LIB_PATH . DS . 'JewishCalendar.php';
+            $yahrzeit = JewishCalendar::between($first, $first->modify('+1 year'), false)[0] ?? null;
+            calendar_response(200, ['observance' => $yahrzeit ? calendar_observance_event($yahrzeit)['extendedProps']['observance'] : null]);
+        }
         $start = CalendarSeries::date($_GET['start'] ?? null);
         $end = CalendarSeries::date($_GET['end'] ?? null);
         if (!$start || !$end || $end <= $start || $start->diff($end)->days > 93) {
@@ -50,6 +86,18 @@ try {
                 'classNames' => ['ikamy-calendar-event--' . strtolower($person)],
                 'extendedProps' => ['editor' => $editor, 'person' => $person],
             ];
+        }
+        if (($_GET['observances'] ?? '') === '1') {
+            require_once LIB_PATH . DS . 'JewishCalendar.php';
+            $observances = JewishCalendar::between($start, $end->modify('+1 day'), ($_GET['holidays'] ?? '') !== '0');
+            foreach ($observances as $observance) {
+                if ($observance['start'] < $end) {
+                    $events[] = calendar_observance_event($observance);
+                }
+                if ($observance['id'] === 'papa-yahrzeit' && $observance['eve'] >= $start && $observance['eve'] < $end) {
+                    $events[] = calendar_observance_event($observance, evening: true);
+                }
+            }
         }
         calendar_response(200, $events);
     }
