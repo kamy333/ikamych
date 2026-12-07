@@ -1,4 +1,16 @@
 .loan-exp-toolbar .loan-exp-filter--person { position: relative; }
+.loan-exp-toolbar .loan-exp-filter--category { position: relative; }
+.loan-exp-category-label { display: block; margin-bottom: 7px; color: #385269; font-size: 12px; font-weight: 700; }
+#loan-category summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; list-style: none; }
+#loan-category summary::-webkit-details-marker { display: none; }
+#loan-category summary::after { content: ""; flex: 0 0 auto; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg); }
+#loan-category-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loan-exp-category-panel { position: absolute; top: 100%; left: 0; z-index: 20; width: max-content; min-width: 100%; max-width: calc(100vw - 64px); margin-top: 5px; padding: 12px; border: 1px solid #cbd8e3; border-radius: 8px; background: #fff; box-shadow: 0 12px 28px rgba(15, 23, 42, .18); }
+.loan-exp-category-panel fieldset { margin: 0 0 8px; padding: 0 0 5px; border: 0; border-bottom: 1px solid #e2e8f0; }
+.loan-exp-category-panel legend { margin: 0; padding: 0; border: 0; }
+.loan-exp-toolbar label.loan-exp-category-group-option, .loan-exp-toolbar label.loan-exp-category-type { display: flex; align-items: center; gap: 8px; margin: 0; padding: 3px 0; font-size: 13px; text-transform: none; cursor: pointer; }
+.loan-exp-toolbar label.loan-exp-category-type { margin-left: 20px; font-weight: 500; }
+.loan-exp-category-panel input { margin: 0; accent-color: #0284c7; }
 .loan-exp-page--public .loan-exp-toolbar { align-items: start; }
 .loan-people-help { margin: 6px 0 0; color: #52677c; font-size: 11px; line-height: 1.4; }
 .loan-people-picker { margin-top: 7px; }
@@ -17,5 +29,33 @@
 .loan-people-picker.has-error .loan-people-picker__list { outline: 1px solid #b91c1c; }
 .loan-people-picker[hidden], .loan-people-help[hidden], .loan-people-picker__error[hidden] { display: none !important; }
 @media (max-width: 767px) {
-    .loan-people-picker__panel { position: static; width: 100%; max-width: none; box-shadow: none; }
+    .loan-people-picker__panel, .loan-exp-category-panel { position: static; width: 100%; max-width: none; box-shadow: none; }
+}
+.expense-sort-heading { display: inline-flex; align-items: center; gap: 6px; }
+.expense-sort-directions { display: inline-flex; flex-direction: column; gap: 2px; }
+.expense-sort-heading a.expense-sort-label,
+.expense-sort-heading a.expense-sort-direction { color: inherit; text-decoration: none; }
+.expense-sort-heading a.expense-sort-direction {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 23px;
+    min-height: 15px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    font-size: 9px;
+    line-height: 1;
+}
+.expense-sort-heading a.expense-sort-direction:hover,
+.expense-sort-heading a.expense-sort-direction:focus-visible { border-color: currentColor; }
+.expense-sort-heading a.expense-sort-direction.is-active { background: #075985; color: #fff; }
+.admin-crud-table__sorted .expense-sort-heading a.expense-sort-direction.is-active { background: #fff; color: #075985; }
+.loan-exp-table .loan-exp-category-cell { width: 1%; white-space: nowrap; }
+.loan-exp-category-short {
+    display: block;
+    overflow: hidden;
+    max-width: 8ch;
+    text-overflow: ellipsis;
+    font-weight: 700;
+    cursor: help;
 }

@@ -45,6 +45,9 @@ if ($view_full_table == 1) {
 <?php $sub_menu = false ?>
 <?php $body_class = "admin-crud-manage-body" ?>
 <?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "header.php") ?>
+<?php if ($class_name === MyExpense::class) { ?>
+    <link rel="stylesheet" href="/public/css/loan_exp_people.css?v=<?php echo filemtime(SITE_ROOT . '/public/css/loan_exp_people.css'); ?>">
+<?php } ?>
 <?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "nav.php") ?>
 <?php echo isset($valid) ? $valid->form_errors() : "" ?>
 

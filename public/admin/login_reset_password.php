@@ -80,75 +80,59 @@ if(request_is_post() && request_is_same_domain()) {
 }
 ?>
 
-<?php $layout_context = "admin"; ?>
-<?php $active_menu="admin" ?>
-<?php $stylesheets="" //custom_form  ?>
-<?php $javascript="form_admin" ?>
-<?php include(SITE_ROOT.DS.'public'.DS.'layouts'.DS."header.php") ?>
-<?php include(SITE_ROOT.DS.'public'.DS.'layouts'.DS."nav.php") ?>
-
-<?php  echo isset($valid)? $valid->form_errors():"" ?>
-<?php echo output_message($message) ; ?>
-
 <?php
-//echo "token:".$token."<br>";
-//echo "<pre>".
-//    print_r($_POST);
-//print_r($_GET);
-//echo "</pre>"
+$layout_context = "admin";
+$active_menu = "admin";
+$fluid_view = true;
+$stylesheets = "password_reset";
+$javascript = "form_admin";
+include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . 'header.php');
+include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . 'nav.php');
 ?>
 
+<main class="password-reset-page">
+    <section class="password-reset-card" aria-labelledby="password-reset-title">
+        <h1 id="password-reset-title" class="text-center"><?php echo ikamy_te('Set your new password'); ?></h1>
+        <p class="reset-intro text-center"><?php echo ikamy_te('Enter a new password and confirm'); ?></p>
 
-<?php $url = "?token=" . u($token); ?>
-<div class="col-md-6 col-md-offset-2  col-lg-6 col-md-offset-2">
+        <?php echo isset($valid) ? $valid->form_errors() : ""; ?>
+        <?php echo output_message($message); ?>
 
-    <div class ="background_light_blue">
+        <form action="<?php echo h($_SERVER['PHP_SELF'] . '?token=' . u($token)); ?>" method="POST">
+            <?php echo csrf_token_tag(); ?>
 
-        <form id="" class="form-horizontal" action="<?php echo h($_SERVER['PHP_SELF'] . $url); ?>" method="POST">
-
-            <fieldset id="login" title="<?php echo ikamy_te('Reset password'); ?>">
-                <legend class="text-center" style="color: #005fbf"><?php echo ikamy_te('Set your new password'); ?></legend>
-
-                <?php echo csrf_token_tag(); ?>
-
-                <p class="help-block col-lg-offset-2 col-md-offset-2"><a style="color:blue-decoration: underline" href="login.php"><?php echo ikamy_te('back to login'); ?></a></p>
-
-
-                <div class="help-block col-lg-offset-2 col-md-offset-2">
-                    <p><?php echo ikamy_te('Enter a new password and confirm'); ?></p>
+            <div class="form-group">
+                <label for="password"><?php echo ikamy_te('Password'); ?></label>
+                <div class="input-group">
+                    <span class="input-group-addon">
+                        <span class="glyphicon glyphicon-lock" aria-hidden="true"></span>
+                    </span>
+                    <input type="password" class="form-control" name="password" id="password" autocomplete="new-password">
                 </div>
-                <div class="form-group">
+            </div>
 
-                    <label class="col-sm-2 control-label" for="password"><?php echo ikamy_te('Password'); ?></label>
-                    <div class="col-sm-10">
-                        <input type="password"  class="form-control" name="password" id="password"  />
-                    </div></div>
-
-                <div class="form-group">
-
-                    <label class="col-sm-2 control-label" for="password_confirm"><?php echo ikamy_te('Confirm Password'); ?></label>
-                    <div class="col-sm-10">
-                        <input type="password"  class="form-control" name="password_confirm" id="password_confirm"  />
-                    </div></div>
-
-
-                <div class="col-sm-offset-2 col-sm-7 col-xs-2">
-                    <button type="submit" name="submit_new_password" class="btn btn-primary"><?php echo ikamy_te('Submit'); ?></button>
+            <div class="form-group">
+                <label for="password_confirm"><?php echo ikamy_te('Confirm Password'); ?></label>
+                <div class="input-group">
+                    <span class="input-group-addon">
+                        <span class="glyphicon glyphicon-lock" aria-hidden="true"></span>
+                    </span>
+                    <input type="password" class="form-control" name="password_confirm" id="password_confirm" autocomplete="new-password">
                 </div>
+            </div>
 
+            <div class="password-reset-submit">
+                <button type="submit" name="submit_new_password" class="btn btn-primary btn-block">
+                    <?php echo ikamy_te('Save password'); ?>
+                </button>
+            </div>
 
-
-
-            </fieldset>
+            <div class="password-reset-actions">
+                <a href="login.php"><?php echo ikamy_te('Back to login'); ?></a>
+            </div>
         </form>
+    </section>
+</main>
 
-
-    </div>
-</div>
-
-
-
-
-
-    <?php include(SITE_ROOT.DS.'public'.DS.'layouts'.DS."footer.php") ?>
+<?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . 'footer.php'); ?>
 

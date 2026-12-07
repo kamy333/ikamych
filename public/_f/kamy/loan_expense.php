@@ -4,6 +4,10 @@
 if (!User::is_caroline() && !User::is_weslley()) {
     redirect_to('/public/index.php');
 }
+if (!User::is_admin()) {
+    $query = http_build_query($_GET);
+    redirect_to('/public/loan_expense.php' . ($query === '' ? '' : '?' . $query));
+}
 ?>
 
 

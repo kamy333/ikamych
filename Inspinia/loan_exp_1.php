@@ -1,9 +1,11 @@
 <?php require_once('../includes/initialize.php');
+require_once __DIR__ . '/../includes/loan_exp_people.php';
 $session->confirmation_protected_page();
 
 if (!User::is_caroline()) {
     redirect_to('../index.php');
 }
+loan_exp_require_mum_access();
 
 ?>
 
@@ -172,35 +174,14 @@ if (!User::is_caroline()) {
 <div class="row">
 
     <?php
-    echo MyExpense::form_select_year();
-    echo "<hr>";
-
-    if (isset($_GET['Yr'])) {
-        $year = (int)$_GET['Yr'];
-    } else {
-        $year = (int)date('Y');
+    if (User::is_admin()) {
+        echo MyExpense::form_select_year();
+        echo "<hr>";
+        $year = (int) ($_GET['Yr'] ?? date('Y'));
+        $kamy_id = [2021 => 19, 2022 => 21, 2023 => 24][$year] ?? 25;
+        $txt = "Prêt-Rbt Mum + kamy $year";
+        echo Table::ibox_table(ReportFinance::Report_YEAR(1, false, $year, $kamy_id), $txt, 3, 0);
     }
-
-
-    if ($year == 2021) {
-        $kamy_id = 19;
-
-    } elseif ($year == 2022) {
-        $kamy_id = 21;
-
-    } elseif ($year == 2023) {
-        $kamy_id = 24;
-
-    } elseif ($year == 2024) {
-        $kamy_id = 25;
-
-    } else {
-        $kamy_id = 25;
-    }
-
-    $txt = "Prêt-Rbt Mum + kamy $year";
-    //    $kamy_id=19;
-    echo Table::ibox_table(ReportFinance::Report_YEAR(1, false, $year, $kamy_id), $txt, 3, 0);
 
 
     $txt = "Prêt-Rbt Mum Year";

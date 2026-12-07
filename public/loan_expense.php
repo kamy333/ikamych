@@ -1,6 +1,8 @@
 <?php require_once('../includes/initialize.php');
 $session->confirmation_protected_page();
 require_once __DIR__ . '/../includes/loan_exp_people.php';
+require_once __DIR__ . '/../includes/loan_exp_categories.php';
+require_once __DIR__ . '/../includes/expense_sort_heading.php';
 
 if (!User::is_caroline() && !User::is_weslley()) {
     redirect_to('/public/index.php');
@@ -12,6 +14,11 @@ $active_menu = "about";
 $fluid_view = true;
 $javascript = "";
 $incl_message_error = true;
+$is_admin = User::is_admin();
+$authorized_people = $is_admin ? [] : loan_exp_authorized_people();
+if (!$is_admin && !$authorized_people) {
+    loan_exp_deny_access();
+}
 
 if (!function_exists('loan_exp_int')) {
     function loan_exp_int($value, $default = 1)
@@ -30,12 +37,15 @@ if (!function_exists('loan_exp_int')) {
         return (float) $value;
     }
 
-    function loan_exp_sql_filters($alias, $category, $amountFilter, $amountMin, $amountMax, $datePeriod, $dateYear, $dateMonth, array &$params, &$types)
+    function loan_exp_sql_filters($alias, array $categoryIds, $amountFilter, $amountMin, $amountMax, $datePeriod, $dateYear, $dateMonth, array &$params, &$types)
     {
         $sql = "";
 
-        if ($category !== "All") {
-            $sql .= " AND {$alias}.expense_type_id IN ($category) ";
+        if ($categoryIds) {
+            $placeholders = implode(',', array_fill(0, count($categoryIds), '?'));
+            $sql .= " AND {$alias}.expense_type_id IN ($placeholders) ";
+            array_push($params, ...$categoryIds);
+            $types .= str_repeat('i', count($categoryIds));
         }
 
         if ($amountFilter === "negative") {
@@ -236,6 +246,7 @@ if (!function_exists('loan_exp_int')) {
             "date" => ["label" => "Date", "sql" => "t1.expense_date"],
             "amount_chf" => ["label" => "Amount CHF", "sql" => "amountCHF"],
             "amount" => ["label" => "Amount CCY", "sql" => "t1.amount"],
+            "rate" => ["label" => "Rate", "sql" => "t1.rate"],
             "comment" => ["label" => "Comment", "sql" => "t1.comment"],
             "currency" => ["label" => "Currency", "sql" => "t4.currency"],
             "cash" => ["label" => "Cash", "sql" => "t1.cash"],
@@ -254,16 +265,11 @@ if (!function_exists('loan_exp_int')) {
     {
         global $order_by, $sort;
 
-        $isActive = $order_by === $key;
-        $nextSort = $isActive && $sort === "ASC" ? "DESC" : "ASC";
-        $icon = "";
-
-        if ($isActive) {
-            $icon = $sort === "ASC" ? " <i class='fa fa-sort-asc' aria-hidden='true'></i>" : " <i class='fa fa-sort-desc' aria-hidden='true'></i>";
+        $urls = [];
+        foreach (["ASC", "DESC"] as $direction) {
+            $urls[$direction] = loan_exp_current_url(["order_by" => $key, "sort" => $direction, "page" => 1, "loan_status" => null]);
         }
-
-        $class = trim("loan-exp-sort-link " . ($isActive ? "loan-exp-sort-link--active" : "") . " " . $align);
-        return "<a class='" . h($class) . "' href='" . h(loan_exp_current_url(["order_by" => $key, "sort" => $nextSort, "page" => 1, "loan_status" => null])) . "'>" . h($label) . $icon . "</a>";
+        return expense_sort_heading($label, $urls, $order_by === $key ? $sort : null, $align);
     }
 
     function loan_exp_fetch_rows($sql, array $params = [], $types = "")
@@ -489,27 +495,18 @@ if (request_is_post() && isset($_POST["loan_exp_action"])) {
     loan_exp_redirect_back($ok ? $action . "_success" : $action . "_error", $_POST["return_to"] ?? null, $actionId ?: null);
 }
 
-$user = isset($_SESSION["user_id"]) ? User::find_by_id($_SESSION['user_id']) : null;
 $p_id = MyExpense::positive_int_or_default($_GET["person_id"] ?? 2, 2);
-$persons = MyExpensePerson::find_all();
-
-foreach (User::is_admin() ? [] : $persons as $person_option) {
-    if ($person_option->authorized_user) {
-        $auth_users = explode(",", $person_option->authorized_user);
-        foreach ($auth_users as $auth_user) {
-            if ($user && $user->username == trim($auth_user)) {
-                $p_id = $person_option->id;
-            }
-        }
-    }
-}
 
 $sort = MyExpense::normalize_sort_direction($_GET["sort"] ?? "DESC");
 $order_by = loan_exp_order_value($_GET["order_by"] ?? "id");
 $order_options = loan_exp_order_options();
 $order_sql = $order_options[$order_by]["sql"];
-$cat = MyExpense::loan_category_filter_from_request();
-$cat_name = MyExpense::get_category_name($cat);
+$expense_types = MyExpenseType::find_by_sql("SELECT * FROM myexpense_type ORDER BY `rank` ASC, expense_type ASC");
+$category_groups = loan_exp_category_groups($expense_types);
+$category_ids = loan_exp_category_ids($_GET["type_category"] ?? "All", $category_groups);
+$cat = $category_ids ? implode(',', $category_ids) : "All";
+$_GET["type_category"] = $cat;
+$cat_name = loan_exp_category_label($category_ids, $category_groups);
 $show_doc = ($_GET["show_hide_doc"] ?? "show_doc") === "show_doc";
 $search = trim((string) ($_GET["q"] ?? ""));
 $amount_filter = (string) ($_GET["amount_filter"] ?? "any");
@@ -535,9 +532,14 @@ $zero_balance_mode = User::is_admin() && $zero_balance_mode === "exclude" ? "exc
 
 $person_balance_params = [];
 $person_balance_types = "";
+$amount_chf_sql = "CASE
+    WHEN t4.id IS NULL THEN NULL
+    WHEN t4.rate_side = 'Multiply' THEN t1.amount * t1.rate
+    ELSE t1.amount / NULLIF(t1.rate, 0)
+END";
 $person_balance_filters = loan_exp_sql_filters(
     "t1",
-    $cat,
+    $category_ids,
     $amount_filter,
     $amount_min,
     $amount_max,
@@ -553,13 +555,7 @@ $person_balances = [];
 if (User::is_admin()) {
     $person_balance_rows = loan_exp_fetch_rows(
         "SELECT t2.id, t2.person_name, t2.`rank`, t2.close_person,
-            COALESCE(SUM(
-                CASE
-                    WHEN t1.id IS NULL THEN 0
-                    WHEN t4.rate_side = 'Multiply' THEN t1.amount * t1.rate
-                    ELSE t1.amount / t1.rate
-                END
-            ), 0) AS balance_chf
+            COALESCE(SUM({$amount_chf_sql}), 0) AS balance_chf
         FROM myexpense_person AS t2
         LEFT JOIN myexpense AS t1 ON t1.person_id = t2.id {$person_balance_filters}
         LEFT JOIN currency AS t4 ON t1.ccy_id = t4.id
@@ -574,7 +570,12 @@ if (User::is_admin()) {
     }
 }
 
-$people_selection = loan_exp_people_selection($_GET, $person_balance_rows, User::is_admin(), $p_id);
+$people_selection = loan_exp_people_selection(
+    $_GET,
+    $is_admin ? $person_balance_rows : $authorized_people,
+    $is_admin,
+    $is_admin ? $p_id : 2
+);
 
 if (User::is_admin() && $people_selection['mode'] === 'single') {
     $currentPersonIsVisible = false;
@@ -594,20 +595,10 @@ if (User::is_admin() && $people_selection['mode'] === 'single') {
             "page" => 1,
         ]));
     }
-
-    if ($zero_balance_mode === "exclude" && round($person_balances[$p_id] ?? 0, 2) == 0.0) {
-        foreach ($person_balance_rows as $person_balance_row) {
-            if ((int) $person_balance_row["close_person"] === 0 && round((float) $person_balance_row["balance_chf"], 2) != 0.0) {
-                redirect_to(loan_exp_current_url([
-                    "person_id" => (int) $person_balance_row["id"],
-                    "page" => 1,
-                ]));
-            }
-        }
-    }
 }
 
 if ($people_selection['mode'] === 'single') {
+    $p_id = $people_selection['ids'][0];
     $myperson = MyExpensePerson::find_by_id($p_id);
     if (!$myperson) {
         $session->message("Requested expense person was not found.");
@@ -633,14 +624,13 @@ $csrf_token_loan_exp = create_csrf_token("loan_exp");
 
 $currencies = Currency::find_by_sql("SELECT * FROM currency ORDER BY `rank` ASC, currency ASC");
 $expense_people = MyExpensePerson::find_by_sql("SELECT * FROM myexpense_person ORDER BY `rank` ASC, person_name ASC");
-$expense_types = MyExpenseType::find_by_sql("SELECT * FROM myexpense_type ORDER BY `rank` ASC, expense_type ASC");
 
 $params = [];
 $types = "";
 $where = loan_exp_people_where($people_selection, $person_balances, $zero_balance_mode === 'exclude', $params, $types);
 $where .= loan_exp_sql_filters(
     "t1",
-    $cat,
+    $category_ids,
     $amount_filter,
     $amount_min,
     $amount_max,
@@ -673,10 +663,8 @@ if ($date_period === "year" && $date_year !== null) {
     $advanced_filter_labels[] = $date_month->format('F Y');
 }
 $advanced_filter_count = count($advanced_filter_labels);
-
-$summary_where = $where;
-$summary_params = $params;
-$summary_types = $types;
+$is_loan_balance = $cat === "1,3" && $search === "" && $advanced_filter_count === 0;
+$total_label = $is_loan_balance ? 'Balance' : 'Matching entries total';
 
 if ($search !== "") {
     $like = "%" . $search . "%";
@@ -702,8 +690,8 @@ if ($search !== "") {
 
 $join = " FROM myexpense AS t1
     INNER JOIN myexpense_person AS t2 ON t1.person_id = t2.id
-    INNER JOIN myexpense_type AS t3 ON t1.expense_type_id = t3.id
-    INNER JOIN currency AS t4 ON t1.ccy_id = t4.id ";
+    LEFT JOIN myexpense_type AS t3 ON t1.expense_type_id = t3.id
+    LEFT JOIN currency AS t4 ON t1.ccy_id = t4.id ";
 
 $total_count = (int) loan_exp_first_value("SELECT COUNT(*) AS total {$join} {$where}", $params, $types, "total");
 $total_pages = max(1, (int) ceil($total_count / $per_page));
@@ -713,9 +701,9 @@ if ($page > $total_pages) {
 }
 
 $sum_value = (float) loan_exp_first_value(
-    "SELECT SUM(CASE WHEN t4.rate_side = 'Multiply' THEN t1.amount * t1.rate ELSE t1.amount / t1.rate END) AS AmountCHF {$join} {$summary_where}",
-    $summary_params,
-    $summary_types,
+    "SELECT SUM({$amount_chf_sql}) AS AmountCHF {$join} {$where}",
+    $params,
+    $types,
     "AmountCHF"
 );
 
@@ -727,7 +715,7 @@ $list_types = $types . "ii";
 $rows = loan_exp_fetch_rows(
     "SELECT t1.id, t1.person_id, t1.ccy_id, t1.document, t1.comment, t1.expense_date, t1.amount, t1.cash, t1.rate,
         t1.expense_type_id, t2.person_name, t3.expense_type, t3.category, t4.currency,
-        CASE WHEN t4.rate_side = 'Multiply' THEN t1.amount * t1.rate ELSE t1.amount / t1.rate END AS amountCHF
+        {$amount_chf_sql} AS amountCHF
         {$join} {$where}
         ORDER BY {$order_sql} {$sort}, t1.id DESC
         LIMIT ? OFFSET ?",
@@ -1061,23 +1049,6 @@ $status_messages = [
         font-size: 12px;
         text-transform: uppercase;
         vertical-align: middle !important;
-    }
-
-    .loan-exp-sort-link {
-        display: inline-block;
-        color: #475569;
-        text-decoration: none;
-    }
-
-    .loan-exp-sort-link:hover,
-    .loan-exp-sort-link:focus,
-    .loan-exp-sort-link--active {
-        color: #075da8;
-        text-decoration: none;
-    }
-
-    .loan-exp-sort-link.text-right {
-        width: 100%;
     }
 
     .loan-exp-table td {
@@ -1890,12 +1861,6 @@ $status_messages = [
         line-height: 1.42;
     }
 
-    .loan-exp-page--public .loan-exp-sort-link--active,
-    .loan-exp-page--public .loan-exp-sort-link:hover,
-    .loan-exp-page--public .loan-exp-sort-link:focus {
-        color: #006aa6;
-    }
-
     .loan-exp-page--public .loan-exp-pagination .pagination > li > a,
     .loan-exp-page--public .loan-exp-pagination .pagination > li > span {
         color: #06356f;
@@ -2001,8 +1966,8 @@ $status_messages = [
             <p class="loan-exp-kicker"><?php echo ikamy_te('Loan expenses'); ?></p>
             <h1 class="loan-exp-title"><?php echo h($loan_people_title); ?> - Kamran</h1>
             <div class="loan-exp-summary">
-                <?php if ($people_selection['mode'] !== 'single') { ?>
-                    <span><strong><?php echo h($cat_name); ?>: Net balance of selected people:</strong></span>
+                <?php if (!$is_loan_balance || $people_selection['mode'] !== 'single') { ?>
+                    <span><strong><?php echo ikamy_te($total_label); ?></strong></span>
                 <?php } elseif ($sum_value < 0) { ?>
                     <span class="loan-exp-negative"><strong><?php echo h($cat_name); ?>: Total Due in favor of <?php echo h($loan_people_title); ?>:</strong></span>
                 <?php } else { ?>
@@ -2012,7 +1977,9 @@ $status_messages = [
             </div>
         </div>
         <div class="loan-exp-header-actions">
-            <a class="btn btn-info" href="/public/loan_expense_1.php"><?php echo ikamy_te('Summary Mum'); ?></a>
+            <?php if ($is_admin || isset($authorized_people[2])) { ?>
+                <a class="btn btn-info" href="/public/loan_expense_1.php"><?php echo ikamy_te('Summary Mum'); ?></a>
+            <?php } ?>
             <?php if (User::is_admin()) { ?>
                 <button class="btn btn-success js-loan-exp-open" type="button" data-loan-exp-target="#loanExpenseCreateModal">
                     <i class="fa fa-plus" aria-hidden="true"></i> <?php echo ikamy_te('Add expense'); ?>
@@ -2023,7 +1990,7 @@ $status_messages = [
 
     <section class="loan-exp-stats" aria-label="<?php echo ikamy_te('Expense overview'); ?>">
         <div class="loan-exp-stat">
-            <span class="loan-exp-stat__label"><?php echo ikamy_te('Balance'); ?></span>
+            <span class="loan-exp-stat__label"><?php echo ikamy_te($total_label); ?></span>
             <strong class="<?php echo $sum_value < 0 ? 'loan-exp-negative' : 'loan-exp-positive'; ?>"><?php echo h("CHF " . number_format($sum_value, 2)); ?></strong>
         </div>
         <div class="loan-exp-stat">
@@ -2041,19 +2008,9 @@ $status_messages = [
     </section>
 
     <form class="loan-exp-toolbar" method="get" action="<?php echo h($_SERVER['PHP_SELF']); ?>">
-        <?php if (User::is_admin()) { ?>
-            <?php include SITE_ROOT . DS . 'includes' . DS . 'loan_exp_people_filter.php'; ?>
-        <?php } ?>
+        <?php include SITE_ROOT . DS . 'includes' . DS . 'loan_exp_people_filter.php'; ?>
 
-        <div class="form-group loan-exp-filter--category">
-            <label for="loan-category"><?php echo ikamy_te('Category'); ?></label>
-            <select id="loan-category" class="form-control" name="type_category">
-                <?php foreach (MyExpense::loan_category_options() as $value => $label) {
-                    $selected = $value === $cat ? " selected" : "";
-                    echo "<option{$selected} value='" . h($value) . "'>" . h($label) . "</option>";
-                } ?>
-            </select>
-        </div>
+        <?php include SITE_ROOT . DS . 'includes' . DS . 'loan_exp_category_filter.php'; ?>
 
         <input type="hidden" name="order_by" value="<?php echo h($order_by); ?>">
         <input type="hidden" name="sort" value="<?php echo h($sort); ?>">
@@ -2121,6 +2078,7 @@ $status_messages = [
                 </button>
                 <a class="btn btn-default" href="<?php echo h(loan_exp_current_url([
                     "q" => null,
+                    "type_category" => "All",
                     "amount_filter" => null,
                     "amount_min" => null,
                     "amount_max" => null,
@@ -2166,17 +2124,17 @@ $status_messages = [
             <table class="table table-striped table-bordered table-hover loan-exp-table">
                 <thead>
                 <tr>
-                    <th class="text-center"><?php echo loan_exp_sort_header("id", "ID"); ?></th>
-                    <th><?php echo loan_exp_sort_header("name", "Name"); ?></th>
-                    <th><?php echo loan_exp_sort_header("comment", "Comment"); ?></th>
-                    <th><?php echo loan_exp_sort_header("date", "Date"); ?></th>
-                    <th><?php echo loan_exp_sort_header("currency", "Ccy"); ?></th>
-                    <th class="text-right"><?php echo loan_exp_sort_header("amount", "Amount CCY", "text-right"); ?></th>
-                    <th class="text-right">Fx</th>
-                    <th class="text-right"><?php echo loan_exp_sort_header("amount_chf", "Amt CHF", "text-right"); ?></th>
-                    <th class="text-center"><?php echo loan_exp_sort_header("cash", "Cash"); ?></th>
-                    <th><?php echo loan_exp_sort_header("type", "Type"); ?></th>
-                    <th><?php echo loan_exp_sort_header("category", "Category"); ?></th>
+                    <?php echo loan_exp_sort_header("id", "ID", "text-center"); ?>
+                    <?php echo loan_exp_sort_header("name", "Name"); ?>
+                    <?php echo loan_exp_sort_header("category", "Category", "loan-exp-category-cell"); ?>
+                    <?php echo loan_exp_sort_header("comment", "Comment"); ?>
+                    <?php echo loan_exp_sort_header("date", "Date"); ?>
+                    <?php echo loan_exp_sort_header("currency", "Ccy"); ?>
+                    <?php echo loan_exp_sort_header("amount", "Amount CCY", "text-right"); ?>
+                    <?php echo loan_exp_sort_header("rate", "Rate", "text-right"); ?>
+                    <?php echo loan_exp_sort_header("amount_chf", "Amt CHF", "text-right"); ?>
+                    <?php echo loan_exp_sort_header("cash", "Cash", "text-center"); ?>
+                    <?php echo loan_exp_sort_header("type", "Type"); ?>
                     <?php if ($show_doc) { ?><th>Doc</th><?php } ?>
                     <?php if (User::is_admin()) { ?><th class="text-center">Actions</th><?php } ?>
                 </tr>
@@ -2186,20 +2144,19 @@ $status_messages = [
                     foreach ($rows as $row) {
                         $date = DateTime::createFromFormat('Y-m-d', substr((string) $row["expense_date"], 0, 10));
                         $displayDate = $date ? $date->format('d-M-Y') : $row["expense_date"];
-                        $amountChf = (float) $row["amountCHF"];
                         ?>
                         <tr id="loan-exp-row-<?php echo h($row["id"]); ?>"<?php echo $status_id === (int) $row["id"] ? " class='loan-exp-row--status'" : ""; ?>>
                             <td class="text-center"><?php echo h($row["id"]); ?></td>
                             <td><?php echo h($row["person_name"]); ?></td>
+                            <td class="loan-exp-category-cell"><?php echo loan_exp_category_short_label($row["category"]); ?></td>
                             <td class="loan-exp-comment"><?php echo h(loan_exp_comment_text($row["comment"])); ?></td>
                             <td class="text-center" style="white-space: nowrap;"><?php echo h($displayDate); ?></td>
-                            <td class="text-center"><?php echo h($row["currency"]); ?></td>
+                            <td class="text-center"><?php echo h($row["currency"] ?? '—'); ?></td>
                             <td class="text-right"><?php echo loan_exp_format_amount($row["amount"]); ?></td>
                             <td class="text-right"><?php echo h($row["rate"]); ?></td>
-                            <td class="text-right"><?php echo loan_exp_format_amount($row["amountCHF"]); ?></td>
+                            <td class="text-right"><?php echo $row["amountCHF"] === null ? '—' : loan_exp_format_amount($row["amountCHF"]); ?></td>
                             <td class="text-center"><?php echo (int) $row["cash"] === 1 ? "<strong><i class='fa fa-check' aria-hidden='true'></i></strong>" : "-"; ?></td>
-                            <td><?php echo h($row["expense_type"]); ?></td>
-                            <td><?php echo h($row["category"]); ?></td>
+                            <td><?php echo ikamy_te($row["expense_type"] ?? '—'); ?></td>
                             <?php if ($show_doc) { ?><td><?php echo loan_exp_document_links($row["document"], $row["id"]); ?></td><?php } ?>
                             <?php if (User::is_admin()) { ?>
                                 <td class="text-center">
@@ -2929,11 +2886,11 @@ $status_messages = [
             }
 
             event.preventDefault();
-            searchForm.requestSubmit();
+            searchForm.requestSubmit(searchSubmit);
         });
 
         searchForm.addEventListener('submit', function(event) {
-            if (searchInput.value.trim().length === 1) {
+            if (event.submitter === searchSubmit && searchInput.value.trim().length === 1) {
                 event.preventDefault();
                 refreshSearchState();
             }

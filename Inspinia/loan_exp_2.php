@@ -2,6 +2,7 @@
 ob_start();
 
 require_once('../includes/initialize.php');
+require_once __DIR__ . '/../includes/loan_exp_people.php';
 require_once(SITE_ROOT . DS . 'includes' . DS . 'functions' . DS . 'xlsx_export_functions.php');
 
 $session->confirmation_protected_page();
@@ -9,6 +10,7 @@ $session->confirmation_protected_page();
 if (!(User::is_caroline() || User::is_weslley())) {
     redirect_to('../index.php');
 }
+loan_exp_require_mum_access();
 
 function loan_exp_export_report($report, $id)
 {

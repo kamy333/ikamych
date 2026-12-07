@@ -1,9 +1,11 @@
-<?php require_once('../includes/initialize.php'); ?>
+<?php require_once('../includes/initialize.php');
+require_once __DIR__ . '/../includes/loan_exp_people.php';
+$session->confirmation_protected_page();
 
-<?php
 if (!(User::is_caroline() || User::is_weslley())) {
     redirect_to('../index.php');
 }
+loan_exp_require_mum_access();
 ?>
 
 <?php $layout_context = "public"; ?>

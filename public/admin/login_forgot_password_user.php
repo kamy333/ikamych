@@ -39,93 +39,10 @@ if (request_is_post() && request_is_same_domain()) {
 <?php $layout_context = "admin"; ?>
 <?php $active_menu = "admin"; ?>
 <?php $fluid_view = true; ?>
-<?php $stylesheets = ""; ?>
+<?php $stylesheets = "password_reset"; ?>
 <?php $javascript = "form_admin"; ?>
 <?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "header.php") ?>
 <?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "nav.php") ?>
-
-<style>
-    .password-reset-page {
-        align-items: center;
-        background: #f6f8fb;
-        display: flex;
-        min-height: calc(100vh - 150px);
-        padding: 3em 1em 5em;
-    }
-
-    .password-reset-card {
-        background: #fff;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        box-shadow: 0 18px 45px rgba(15, 23, 42, 0.08);
-        margin: 0 auto;
-        max-width: 520px;
-        padding: 2.25em;
-        width: 100%;
-    }
-
-    .password-reset-card h1 {
-        color: #1f2937;
-        font-size: 28px;
-        margin: 0 0 0.35em;
-    }
-
-    .password-reset-card .reset-intro {
-        color: #667085;
-        font-size: 16px;
-        line-height: 1.5;
-        margin-bottom: 1.5em;
-    }
-
-    .password-reset-card .form-control {
-        border-color: #cbd5e1;
-        box-shadow: none;
-        height: 44px;
-    }
-
-    .password-reset-card .form-control:focus {
-        border-color: #337ab7;
-        box-shadow: 0 0 0 3px rgba(51, 122, 183, 0.12);
-    }
-
-    .password-reset-card .input-group-addon {
-        background: #f8fafc;
-        border-color: #cbd5e1;
-        color: #64748b;
-    }
-
-    .password-reset-actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.75em;
-        justify-content: space-between;
-        margin-top: 1.25em;
-    }
-
-    .password-reset-actions a {
-        color: #337ab7;
-    }
-
-    .password-reset-submit {
-        margin-top: 1.5em;
-    }
-
-    .password-reset-submit .btn {
-        font-size: 16px;
-        padding: 0.75em 1em;
-    }
-
-    @media (max-width: 767px) {
-        .password-reset-page {
-            align-items: flex-start;
-            padding-top: 2em;
-        }
-
-        .password-reset-card {
-            padding: 1.5em;
-        }
-    }
-</style>
 
 <main class="password-reset-page">
     <section class="password-reset-card" aria-labelledby="password-reset-title">

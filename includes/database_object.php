@@ -1201,11 +1201,18 @@ class DatabaseObject
 
     }
 
+    protected static function manage_order_columns(): array
+    {
+        $fields = static::get_table_field();
+        return array_combine($fields, $fields);
+    }
+
     public static function manage_page_query()
     {
         $table_name = static::get_table_name();
-        $allowed_order_fields = static::get_table_field();
-        $order_name = !empty($_GET["order_name"]) && in_array($_GET["order_name"], $allowed_order_fields, true) ? $_GET["order_name"] : 'id';
+        $order_columns = static::manage_order_columns();
+        $requested_order = $_GET['order_name'] ?? '';
+        $order_name = is_string($requested_order) ? ($order_columns[$requested_order] ?? 'id') : 'id';
         $order_type = !empty($_GET["order_type"]) && strtoupper($_GET["order_type"]) === 'ASC' ? 'ASC' : 'DESC';
 
 
@@ -1226,6 +1233,9 @@ class DatabaseObject
 
         if (isset($order_name)) {
             $sql .= " ORDER BY {$order_name} {$order_type} ";
+            if (static::class === MyExpense::class && $order_name !== 'id') {
+                $sql .= ', id DESC ';
+            }
         }
 
 
@@ -1353,14 +1363,35 @@ class DatabaseObject
             }
         }
 
-        $allowed_order_fields = static::get_table_field();
+        $allowed_order_fields = array_keys(static::manage_order_columns());
         $current_order_name = !empty($_GET['order_name']) && in_array($_GET['order_name'], $allowed_order_fields, true) ? $_GET['order_name'] : '';
         $requested_order_type = !empty($_GET['order_type']) ? strtoupper((string)$_GET['order_type']) : '';
         $current_order_type = in_array($requested_order_type, ['ASC', 'DESC'], true) ? $requested_order_type : '';
+        $expense_sort = static::class === MyExpense::class;
+        if ($expense_sort) {
+            require_once __DIR__ . '/expense_sort_heading.php';
+            $current_order_name = $current_order_name ?: 'id';
+            $current_order_type = $current_order_type ?: 'DESC';
+        }
 
         foreach ($table_field as $fieldname) {
             $alt_fieldname = $fieldname;
             if (property_exists(new static, $fieldname)) {
+                $order_field = $fieldname === 'is_cash' ? 'cash' : $fieldname;
+                if ($expense_sort && in_array($order_field, $allowed_order_fields, true)) {
+                    $urls = [];
+                    foreach (['ASC', 'DESC'] as $direction) {
+                        $urls[$direction] = clean_query_string($_SERVER['PHP_SELF'] . $query_string . http_build_query([
+                            'page' => 1,
+                            'order_name' => $order_field,
+                            'order_type' => $direction,
+                            'class_name' => static::class,
+                        ]));
+                    }
+                    $label = $fieldname === 'amountCHF' ? 'Amount CHF' : ucfirst(str_replace('_', ' ', $fieldname));
+                    $output .= expense_sort_heading($label, $urls, $current_order_name === $order_field ? $current_order_type : null, 'text-center', true);
+                    continue;
+                }
                 if (isset(static::$db_field_exclude_table_display_sort) && in_array($fieldname, static::$db_field_exclude_table_display_sort)) {
                     $fieldname = str_replace("_", " ", $fieldname);
                     $fieldname = ucfirst($fieldname);

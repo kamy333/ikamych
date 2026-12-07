@@ -310,6 +310,28 @@ class MyExpense extends DatabaseObject
     public $Amt_Rbt;
     public $Amt_RbtCHF;
 
+    protected static function manage_order_columns(): array
+    {
+        $columns = parent::manage_order_columns();
+        if (static::class !== self::class) {
+            return $columns;
+        }
+
+        $expenseType = 'FROM myexpense_type WHERE myexpense_type.id = myexpense.expense_type_id';
+        $displayAmount = "CASE SIGN((SELECT side {$expenseType}))
+            WHEN -1 THEN -ABS(amount) WHEN 1 THEN ABS(amount) ELSE amount END";
+        $columns['amount'] = $displayAmount;
+        return $columns + [
+            'amountCHF' => "CASE (SELECT rate_side FROM currency WHERE currency.id = myexpense.ccy_id)
+                WHEN 'Multiply' THEN ({$displayAmount}) * rate
+                ELSE ({$displayAmount}) / NULLIF(rate, 0) END",
+            'person_name' => '(SELECT person_name FROM myexpense_person WHERE myexpense_person.id = myexpense.person_id)',
+            'currency' => '(SELECT currency FROM currency WHERE currency.id = myexpense.ccy_id)',
+            'expense_type' => "(SELECT expense_type {$expenseType})",
+            'category' => "(SELECT category {$expenseType})",
+        ];
+    }
+
 
 //    public function save()
 //    {

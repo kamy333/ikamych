@@ -1,8 +1,30 @@
 document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-loan-category-group]').forEach(function (group) {
+        var toggle = group.querySelector('[data-loan-category-toggle]');
+        var types = Array.from(group.querySelectorAll('input[name="type_category[]"]'));
+
+        function refreshToggle() {
+            var selected = types.filter(function (type) { return type.checked; }).length;
+            toggle.checked = selected === types.length;
+            toggle.indeterminate = selected > 0 && !toggle.checked;
+        }
+
+        toggle.hidden = false;
+        toggle.addEventListener('change', function () {
+            types.forEach(function (type) { type.checked = toggle.checked; });
+        });
+        types.forEach(function (type) { type.addEventListener('change', refreshToggle); });
+        refreshToggle();
+    });
+
     var select = document.getElementById('loan-person');
     if (!select) return;
     var form = select.form;
     var picker = document.getElementById('loan-people-picker');
+    if (!picker) {
+        select.addEventListener('change', function () { form.requestSubmit(); });
+        return;
+    }
     var help = document.getElementById('loan-people-help');
     var error = document.getElementById('loan-people-error');
     var count = document.getElementById('loan-people-count');

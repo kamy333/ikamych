@@ -1,4 +1,17 @@
 <?php
+if (!$is_admin) { ?>
+    <div class="form-group loan-exp-filter--person">
+        <label for="loan-person"><?php echo ikamy_te('People'); ?></label>
+        <select id="loan-person" class="form-control" name="person_id">
+            <?php foreach ($authorized_people as $person) { ?>
+                <option value="<?php echo h($person['id']); ?>"<?php echo $person['id'] === $p_id ? ' selected' : ''; ?>><?php echo h($person['person_name']); ?></option>
+            <?php } ?>
+        </select>
+    </div>
+<?php
+    return;
+}
+
 $picker_ids = $people_selection['mode'] === 'all' ? [] : $people_selection['ids'];
 ?>
 <div class="form-group loan-exp-filter--person">
@@ -19,10 +32,11 @@ $picker_ids = $people_selection['mode'] === 'all' ? [] : $people_selection['ids'
                 continue;
             }
             $person_balance = (float) $person_balance_row['balance_chf'];
-            if ($zero_balance_mode === 'exclude' && round($person_balance, 2) == 0.0) {
+            $is_current_person = $people_selection['mode'] === 'single' && (int) $person_balance_row['id'] === (int) $p_id;
+            if (!$is_current_person && $zero_balance_mode === 'exclude' && round($person_balance, 2) == 0.0) {
                 continue;
             }
-            $selected = $people_selection['mode'] === 'single' && (int) $person_balance_row['id'] === (int) $p_id ? ' selected' : '';
+            $selected = $is_current_person ? ' selected' : '';
             $label = $person_balance_row['person_name'] . ' — CHF ' . number_format($person_balance, 2);
             echo '<option' . $selected . ' value="' . h($person_balance_row['id']) . '">' . h($label) . '</option>';
         } ?>

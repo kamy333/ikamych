@@ -1,5 +1,40 @@
 <?php
 
+function loan_exp_account_authorizes_user(?string $authorizedUsers, string $username): bool
+{
+    return $username !== '' && in_array($username, array_map('trim', explode(',', $authorizedUsers ?? '')), true);
+}
+
+function loan_exp_authorized_people(): array
+{
+    $user = isset($_SESSION['user_id']) ? User::find_by_id($_SESSION['user_id']) : null;
+    if (!$user) {
+        return [];
+    }
+
+    $people = [];
+    foreach (MyExpensePerson::find_by_sql('SELECT id, person_name, authorized_user FROM myexpense_person ORDER BY `rank`, person_name') as $person) {
+        if (loan_exp_account_authorizes_user($person->authorized_user, $user->username)) {
+            $people[(int) $person->id] = ['id' => (int) $person->id, 'person_name' => $person->person_name];
+        }
+    }
+    return $people;
+}
+
+function loan_exp_deny_access(): void
+{
+    http_response_code(403);
+    header('Content-Type: text/plain; charset=UTF-8');
+    exit(ikamy_tr('Access denied.', 'Accès refusé.'));
+}
+
+function loan_exp_require_mum_access(): void
+{
+    if (!User::is_admin() && !isset(loan_exp_authorized_people()[2])) {
+        loan_exp_deny_access();
+    }
+}
+
 /** Resolve the table scope independently of the legacy single-person default. */
 function loan_exp_people_selection(array $request, array $people, $isAdmin, $defaultPersonId)
 {
@@ -11,7 +46,10 @@ function loan_exp_people_selection(array $request, array $people, $isAdmin, $def
         $known[(int) $person['id']] = $person;
     }
 
-    if (!$isAdmin || $mode === 'single') {
+    if (!$isAdmin) {
+        $id = $known[$value]['id'] ?? $known[$defaultPersonId]['id'] ?? array_key_first($known);
+        $ids = $id === null ? [] : [(int) $id];
+    } elseif ($mode === 'single') {
         $ids = [(int) $defaultPersonId];
     } elseif ($mode === 'all') {
         $ids = array_keys($known);
@@ -36,7 +74,7 @@ function loan_exp_people_selection(array $request, array $people, $isAdmin, $def
 
     return [
         'mode' => $mode,
-        'value' => $mode === 'single' ? (string) $defaultPersonId : $mode,
+        'value' => $mode === 'single' ? (string) ($ids[0] ?? '') : $mode,
         'ids' => $ids,
         'title' => $mode === 'all' ? 'All people' : (count($names) > 3 ? count($names) . ' selected people' : implode(' + ', $names)),
         'invalid' => $mode === 'selected' && !$ids,
@@ -47,7 +85,7 @@ function loan_exp_people_selection(array $request, array $people, $isAdmin, $def
 function loan_exp_people_where(array $selection, array $balances, $excludeZero, array &$params, &$types)
 {
     $ids = $selection['ids'];
-    if ($excludeZero) {
+    if ($excludeZero && $selection['mode'] !== 'single') {
         $ids = array_values(array_filter($ids, function ($id) use ($balances) {
             return round($balances[$id] ?? 0, 2) != 0.0;
         }));

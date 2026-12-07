@@ -2,6 +2,9 @@
 $session->confirmation_protected_page();
 
 if (!User::is_caroline()) { redirect_to('../index.php');}
+if (!User::is_admin()) {
+    redirect_to('/Inspinia/loan_exp_1.php');
+}
 
 ?>
 
