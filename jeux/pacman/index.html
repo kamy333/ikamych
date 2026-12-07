@@ -815,8 +815,8 @@
   <link rel="stylesheet" href="/jeux/game-language.css?v=2">
   <link rel="stylesheet" href="/jeux/game-profile.css?v=9">
   <script src="/jeux/profil-jeu.php?jeu=pacman"></script>
-  <script src="/jeux/game-translations.js?v=21" defer></script>
-  <script src="/jeux/game-language.js?v=10" defer></script>
+  <script src="/jeux/game-translations.js?v=22" defer></script>
+  <script src="/jeux/game-language.js?v=11" defer></script>
 </head>
 <body data-steering-mode="mouse" data-arrow-layout="keypad" data-arrow-side="right">
   <header class="topbar">
@@ -916,7 +916,7 @@
         </div>
         <div id="mouse-controls">
           <h2>Mouse controls</h2>
-          <p class="instructions" id="mouse-steering-help">Move over the maze or pad to steer. Click either to stop. You can also use the keyboard arrows.</p>
+          <p class="instructions" id="mouse-steering-help">Move over the maze or pad to steer. Click to stop Pacman. Double-click to pause. You can also use the keyboard arrows.</p>
           <button class="plain-button mouse-toggle" id="mouse-capture" type="button" aria-pressed="true" aria-describedby="mouse-steering-help">
             <span>Capture mouse while playing</span><span class="mouse-toggle-state" id="mouse-capture-state" aria-hidden="true">On</span>
           </button>
@@ -1108,7 +1108,7 @@
     const RECENTER_MOVE_DISTANCE = 2;
     const EXPANDED_EDGE_DISTANCE = 10;
     const DEFAULT_MOUSE_CONTINUE_AT_EDGE = true;
-    const CAPTURE_MOUSE_HELP = "Move the mouse to steer beyond the edges. Click or press Esc to pause and release the cursor.";
+    const CAPTURE_MOUSE_HELP = "Move the mouse to steer beyond the edges. Click to stop Pacman. Double-click or press Esc to pause and release the cursor.";
     const WIDTH = COLS * TILE;
     const HEIGHT = ROWS * TILE;
     const MOVES = {
@@ -1627,7 +1627,7 @@
       $("mouse-capture").hidden = !maze.requestPointerLock || !finePointer.matches;
       $("mouse-steering-help").textContent = canCaptureMouse()
         ? CAPTURE_MOUSE_HELP
-        : "Move over the maze or pad to steer. Click either to stop. You can also use the keyboard arrows.";
+        : "Move over the maze or pad to steer. Click to stop Pacman. Double-click to pause. You can also use the keyboard arrows.";
       updateMouseCaptureNotice();
       updateOverlay();
     }
@@ -2015,7 +2015,7 @@
     function updateMouseCaptureNotice() {
       const labels = {
         pending: "Capturing the mouse…",
-        locked: "Mouse captured · Click or press Esc to release",
+        locked: "Mouse captured · Double-click or press Esc to release",
         failed: "Mouse free · Steering is limited to the game window"
       };
       const label = labels[mouseCaptureState];
@@ -2187,9 +2187,13 @@
       return target instanceof Element && target.closest("button, a, input, select");
     }
 
+    function isMousePlayArea(target) {
+      return gameExpanded || mouseAreas.some((area) => area.contains(target));
+    }
+
     function stopMouseWithClick(event) {
       if (mouseCaptureState === "locked" || !canDriveWithMouse(event) || event.button !== 0 || isMouseControl(event.target)) return;
-      if (gameExpanded || mouseAreas.some((area) => area.contains(event.target))) {
+      if (isMousePlayArea(event.target)) {
         stopMouseAt({ x: event.clientX, y: event.clientY });
       } else {
         setPhase("paused");
@@ -2888,6 +2892,13 @@
     maze.addEventListener("mousemove", driveWithCapturedMouse);
     maze.addEventListener("mousedown", (event) => {
       if (mouseCaptureState === "locked" && mousePlayIsActive() && event.button === 0) {
+        event.preventDefault();
+        stopMouseAt(mousePosition);
+      }
+    });
+    document.addEventListener("dblclick", (event) => {
+      if (mousePlayIsActive() && event.button === 0 && !event.sourceCapabilities?.firesTouchEvents &&
+          !isMouseControl(event.target) && isMousePlayArea(event.target)) {
         event.preventDefault();
         setPhase("paused");
       }
