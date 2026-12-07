@@ -176,6 +176,19 @@
       font-weight: 800;
     }
     .primary:hover { background: #ffec9c; }
+    .start-view-choice {
+      width: min(380px, calc(100% - 28px));
+      padding: 18px;
+      border: 1px solid #617ba6;
+      border-radius: 14px;
+      background: #141f35;
+      color: var(--ink);
+      box-shadow: 0 14px 42px #03050dbb;
+    }
+    .start-view-choice::backdrop { background: #070b16b3; }
+    .start-view-choice h2 { margin: 0 0 14px; font-size: 21px; line-height: 1.2; }
+    .start-view-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .start-view-actions button { flex: 1 1 125px; min-height: 44px; margin: 0; }
     .board-footer {
       min-height: 49px;
       display: flex;
@@ -365,7 +378,7 @@
     .settings-status[data-error="true"] { color: #ffc6ac; }
     .expanded-actions {
       position: relative;
-      z-index: 10;
+      z-index: 21;
       min-height: 52px;
       display: flex;
       flex-wrap: wrap;
@@ -380,6 +393,10 @@
     .expanded-actions .compact-action-icon { display: none; }
     #continue-at-edge[aria-pressed="true"] { color: #a7f1f6; border-color: #4f879e; }
     #continue-at-edge-state { font: 700 10px var(--mono); }
+    .mouse-capture-notice { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; color: var(--muted); font-size: 12px; }
+    .mouse-capture-notice[data-state="locked"] { color: var(--cyan); }
+    .mouse-capture-notice[data-state="failed"] { color: #ffc6ac; }
+    .expanded-actions .mouse-capture-notice { max-width: 320px; }
     :fullscreen { background: #090d19; }
     body[data-game-expanded="true"] {
       height: 100vh;
@@ -798,8 +815,8 @@
   <link rel="stylesheet" href="/jeux/game-language.css?v=2">
   <link rel="stylesheet" href="/jeux/game-profile.css?v=9">
   <script src="/jeux/profil-jeu.php?jeu=pacman"></script>
-  <script src="/jeux/game-translations.js?v=18" defer></script>
-  <script src="/jeux/game-language.js?v=7" defer></script>
+  <script src="/jeux/game-translations.js?v=21" defer></script>
+  <script src="/jeux/game-language.js?v=10" defer></script>
 </head>
 <body data-steering-mode="mouse" data-arrow-layout="keypad" data-arrow-side="right">
   <header class="topbar">
@@ -900,6 +917,13 @@
         <div id="mouse-controls">
           <h2>Mouse controls</h2>
           <p class="instructions" id="mouse-steering-help">Move over the maze or pad to steer. Click either to stop. You can also use the keyboard arrows.</p>
+          <button class="plain-button mouse-toggle" id="mouse-capture" type="button" aria-pressed="true" aria-describedby="mouse-steering-help">
+            <span>Capture mouse while playing</span><span class="mouse-toggle-state" id="mouse-capture-state" aria-hidden="true">On</span>
+          </button>
+          <div class="mouse-capture-notice" id="mouse-capture-notice" hidden>
+            <span id="mouse-capture-message" role="status"></span>
+            <button class="plain-button" id="retry-mouse-capture" type="button" hidden>Retry mouse capture</button>
+          </div>
           <button class="plain-button mouse-toggle" id="mouse-practice" type="button" aria-pressed="false">
             <span>Practice mode</span><span class="mouse-toggle-state" id="practice-sentries" aria-hidden="true">Sentries on</span>
           </button>
@@ -1050,6 +1074,14 @@
   </main>
 
   <script src="/jeux/fullscreen-exit.js?v=2"></script>
+  <dialog class="start-view-choice" id="start-view-choice" aria-labelledby="start-view-title">
+    <h2 id="start-view-title">Agrandir la zone de jeu ?</h2>
+    <div class="start-view-actions">
+      <button id="start-expanded" class="primary" type="button">Agrandir</button>
+      <button id="start-current-size" class="plain-button" type="button" autofocus>Garder cette taille</button>
+    </div>
+  </dialog>
+
   <script>
     "use strict";
 
@@ -1076,6 +1108,7 @@
     const RECENTER_MOVE_DISTANCE = 2;
     const EXPANDED_EDGE_DISTANCE = 10;
     const DEFAULT_MOUSE_CONTINUE_AT_EDGE = true;
+    const CAPTURE_MOUSE_HELP = "Move the mouse to steer beyond the edges. Click or press Esc to pause and release the cursor.";
     const WIDTH = COLS * TILE;
     const HEIGHT = ROWS * TILE;
     const MOVES = {
@@ -1132,11 +1165,13 @@
     const controlModes = [...document.querySelectorAll("[data-control-mode]")];
     const compactLayout = matchMedia("(max-width: 600px), (orientation: landscape) and (max-height: 540px) and (max-width: 1024px)");
     const narrowPortrait = matchMedia("(max-width: 360px) and (orientation: portrait)");
+    const finePointer = matchMedia("(any-pointer: fine)");
     const touchSteering = playerProfile?.device ? playerProfile.device !== "desktop" : matchMedia("(pointer: coarse)").matches;
     const steeringPreference = touchSteering ? "touch-steering" : "steering";
     const touchControlSizes = ["compact", "standard", "large"];
     const mazeStage = maze.closest(".maze-stage");
     const pause = $("pause");
+    const startViewChoice = $("start-view-choice");
     const languageSlot = document.querySelector(".top-actions .game-language-slot");
     const mousePracticeButton = $("mouse-practice");
     const mouseRecenterButton = $("mouse-recenter");
@@ -1151,6 +1186,10 @@
     const mouseRunnerSpeedInput = $("mouse-runner-speed");
     const mouseSentrySpeedInput = $("mouse-sentry-speed");
     const mouseAreas = [...document.querySelectorAll("[data-mouse-area]")];
+    const mouseEdgeButtons = [$("continue-at-edge"), $("mouse-capture")];
+    const mouseCaptureNotice = $("mouse-capture-notice");
+    const mouseCaptureMessage = $("mouse-capture-message");
+    const retryMouseCapture = $("retry-mouse-capture");
     const paceButtons = [...document.querySelectorAll("[data-pace]")];
     const settingsTransfer = $("settings-transfer");
     const importSettingsButton = $("import-settings");
@@ -1158,7 +1197,10 @@
     const settingsLinkField = $("settings-link");
 
     let phase = "ready";
+    let phaseBeforePause = "running";
     let gameExpanded = false;
+    let initialViewChosen = false;
+    let afterStartViewChoice;
     let nativeGameFullscreen = false;
     let steeringMode = readPreference(steeringPreference, touchSteering ? "arrows" : "mouse") === "arrows" ? "arrows" : "mouse";
     let arrowLayout = readPreference("arrow-layout", "");
@@ -1207,6 +1249,7 @@
     let mouseRecenterStartedAt = null;
     let mouseRecenterOrigin = null;
     let mouseRecenterTimer = null;
+    let mouseCaptureState = "idle";
 
     function box(x, y, w, h) {
       return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
@@ -1328,6 +1371,7 @@
 
     function setPhase(next) {
       const directionWasHeld = heldDirection !== null;
+      if (next === "paused" && phase !== "paused") phaseBeforePause = phase === "armed" ? "armed" : "running";
       phase = next;
       if (phase === "running" && !competitionStarted) {
         competitionStarted = true;
@@ -1336,6 +1380,9 @@
       }
       if (phase === "lost") finishCompetition();
       if (phase !== "running") clearSteering();
+      if (!mousePlayIsActive() && document.pointerLockElement === maze) document.exitPointerLock();
+      if (phase === "ready" && mouseCaptureState !== "locked") mouseCaptureState = "idle";
+      updateMouseCaptureNotice();
       updateOverlay();
       updateControls();
       refreshSteering();
@@ -1349,7 +1396,8 @@
       if (copy) {
         const [title, description, action] = copy;
         $("overlay-title").textContent = title;
-        const mouseHelp = gameExpanded ? "Move your mouse anywhere in the play area to steer." : "Steer with your mouse over the maze or pad.";
+        const mouseHelp = canCaptureMouse() ? CAPTURE_MOUSE_HELP
+          : gameExpanded ? "Move your mouse anywhere in the play area to steer." : "Steer with your mouse over the maze or pad.";
         $("overlay-description").textContent = next === "ready" && steeringMode === "mouse"
           ? mouseHelp
           : description;
@@ -1441,13 +1489,14 @@
       if (mouse && settingsTransfer.parentElement !== $("mouse-controls")) $("mouse-steering-help").after(settingsTransfer);
       if (!mouse && settingsTransfer.parentElement !== $("game-controls")) $("game-controls").append(settingsTransfer);
       for (const button of controlModes) button.setAttribute("aria-pressed", button.dataset.controlMode === mode);
-      if (changed && phase === "running") setPhase("paused");
+      if (changed && (phase === "running" || mouseCaptureState === "locked")) setPhase("paused");
       else {
         if (changed) clearSteering();
         updateOverlay();
         updateControls();
         refreshSteering();
       }
+      updateMouseCaptureNotice();
       refreshSentries(sentriesWereEnabled);
       writePreference(steeringPreference, mode);
     }
@@ -1498,6 +1547,8 @@
       document.body.dataset.gameExpanded = expanded;
       setFullscreenExit?.(expanded);
       $("expanded-actions").hidden = !expanded;
+      if (expanded) $("expanded-pause").before(mouseCaptureNotice);
+      else $("mouse-capture").after(mouseCaptureNotice);
       updateOverlay();
       resizeBoard();
       $(expanded ? "reduce-game" : "expand-game").focus({ preventScroll: true });
@@ -1563,10 +1614,22 @@
 
     function setMouseContinueAtEdge(enabled) {
       mouseContinueAtEdge = enabled;
-      $("continue-at-edge").setAttribute("aria-pressed", enabled);
+      for (const button of mouseEdgeButtons) button.setAttribute("aria-pressed", enabled);
       $("continue-at-edge-state").textContent = enabled ? "Oui" : "Non";
+      $("mouse-capture-state").textContent = enabled ? "On" : "Off";
       if (!enabled && gameExpanded && mouseRecenterStartedAt !== null) stopMouseAt(mousePosition);
+      if (!enabled && mouseCaptureState === "locked") setPhase("paused");
+      updateMouseHelp();
       writePreference("mouse-continue-at-edge", enabled);
+    }
+
+    function updateMouseHelp() {
+      $("mouse-capture").hidden = !maze.requestPointerLock || !finePointer.matches;
+      $("mouse-steering-help").textContent = canCaptureMouse()
+        ? CAPTURE_MOUSE_HELP
+        : "Move over the maze or pad to steer. Click either to stop. You can also use the keyboard arrows.";
+      updateMouseCaptureNotice();
+      updateOverlay();
     }
 
     function setMouseRecenterDelay(value) {
@@ -1941,9 +2004,66 @@
       draw();
     }
 
+    function mousePlayIsActive() {
+      return steeringMode === "mouse" && (phase === "armed" || phase === "running");
+    }
+
+    function canCaptureMouse() {
+      return mouseContinueAtEdge && finePointer.matches && typeof maze.requestPointerLock === "function";
+    }
+
+    function updateMouseCaptureNotice() {
+      const labels = {
+        pending: "Capturing the mouse…",
+        locked: "Mouse captured · Click or press Esc to release",
+        failed: "Mouse free · Steering is limited to the game window"
+      };
+      const label = labels[mouseCaptureState];
+      mouseCaptureNotice.hidden = !label || steeringMode !== "mouse" || !mouseContinueAtEdge || !finePointer.matches;
+      mouseCaptureNotice.dataset.state = mouseCaptureState;
+      retryMouseCapture.hidden = mouseCaptureState !== "failed" || !mousePlayIsActive() || !canCaptureMouse();
+      if (window.gameLanguage) window.gameLanguage.write(mouseCaptureMessage, label ?? "");
+      else mouseCaptureMessage.textContent = label ?? "";
+    }
+
+    function failMouseCapture() {
+      if (mouseCaptureState !== "pending") return;
+      mouseCaptureState = "failed";
+      updateMouseCaptureNotice();
+    }
+
+    function captureMouse() {
+      if (!mouseContinueAtEdge || !finePointer.matches || !mousePlayIsActive() || document.pointerLockElement === maze || mouseCaptureState === "pending") return;
+      mouseCaptureState = "pending";
+      updateMouseCaptureNotice();
+      if (!canCaptureMouse()) {
+        failMouseCapture();
+        return;
+      }
+      try { maze.requestPointerLock()?.catch(failMouseCapture); }
+      catch { failMouseCapture(); }
+    }
+
+    function syncMouseCapture() {
+      if (document.pointerLockElement === maze) {
+        if (!canCaptureMouse() || !mousePlayIsActive()) {
+          mouseCaptureState = "idle";
+          updateMouseCaptureNotice();
+          document.exitPointerLock();
+          return;
+        }
+        mouseCaptureState = "locked";
+        updateMouseCaptureNotice();
+        releaseSteering();
+      } else if (mouseCaptureState === "locked") {
+        mouseCaptureState = "idle";
+        updateMouseCaptureNotice();
+        if (mousePlayIsActive()) setPhase("paused");
+      }
+    }
+
     function canDriveWithMouse(event) {
-      return steeringMode === "mouse" && !heldArrows.size && !finishArrowStep &&
-        event.pointerType !== "touch" && (phase === "armed" || phase === "running");
+      return mousePlayIsActive() && !heldArrows.size && !finishArrowStep && event.pointerType !== "touch";
     }
 
     function stopMouseAt(point) {
@@ -1960,7 +2080,7 @@
     }
 
     function leaveMouseArea(event) {
-      if (!canDriveWithMouse(event)) return;
+      if (mouseCaptureState === "locked" || !canDriveWithMouse(event)) return;
       const next = event.relatedTarget;
       if (!gameExpanded && next instanceof Node && mouseAreas.some((surface) => surface.contains(next))) return;
       if (!heldDirection || (!mouseRecenter && !(gameExpanded && mouseContinueAtEdge))) {
@@ -2011,15 +2131,27 @@
     }
 
     function driveWithMouse(event) {
-      if (!canDriveWithMouse(event)) return;
+      if (mouseCaptureState === "locked" || !canDriveWithMouse(event)) return;
       const point = { x: event.clientX, y: event.clientY };
       if (mouseRecenterStartedAt !== null) {
         if (isAtExpandedEdge(point)) beginMouseRecenter();
         else settleMouseAfterReturning(point);
         return;
       }
+      steerFromMousePoint(point, event.buttons);
+      if (heldDirection && isAtExpandedEdge(point)) beginMouseRecenter();
+    }
+
+    function driveWithCapturedMouse(event) {
+      if (mouseCaptureState !== "locked" || !canDriveWithMouse(event) || (!event.movementX && !event.movementY)) return;
+      mouseOrigin ??= { x: 0, y: 0 };
+      const previous = mousePosition ?? mouseOrigin;
+      steerFromMousePoint({ x: previous.x + event.movementX, y: previous.y + event.movementY }, event.buttons);
+    }
+
+    function steerFromMousePoint(point, buttons) {
       mousePosition = point;
-      if (!mouseOrigin || event.buttons) {
+      if (!mouseOrigin || buttons) {
         mouseOrigin = point;
         return;
       }
@@ -2033,7 +2165,6 @@
       }
 
       updateMouseStopTimer(point);
-      if (heldDirection && isAtExpandedEdge(point)) beginMouseRecenter();
     }
 
     function updateMouseStopTimer(point) {
@@ -2057,13 +2188,16 @@
     }
 
     function stopMouseWithClick(event) {
-      if (canDriveWithMouse(event) && event.button === 0 && !isMouseControl(event.target)) {
+      if (mouseCaptureState === "locked" || !canDriveWithMouse(event) || event.button !== 0 || isMouseControl(event.target)) return;
+      if (gameExpanded || mouseAreas.some((area) => area.contains(event.target))) {
         stopMouseAt({ x: event.clientX, y: event.clientY });
+      } else {
+        setPhase("paused");
       }
     }
 
     function returnMouseToArea(event) {
-      if (!canDriveWithMouse(event) || mouseRecenterStartedAt === null || isMouseControl(event.target)) return;
+      if (mouseCaptureState === "locked" || !canDriveWithMouse(event) || mouseRecenterStartedAt === null || isMouseControl(event.target)) return;
       const point = { x: event.clientX, y: event.clientY };
       if (!isAtExpandedEdge(point)) settleMouseAfterReturning(point);
     }
@@ -2552,14 +2686,20 @@
     $("reset-mouse-settings").addEventListener("click", resetMouseSettings);
     $("expand-game").addEventListener("click", expandGame);
     $("reduce-game").addEventListener("click", reduceGame);
-    $("continue-at-edge").addEventListener("click", () => setMouseContinueAtEdge(!mouseContinueAtEdge));
+    for (const button of mouseEdgeButtons) button.addEventListener("click", () => {
+      setMouseContinueAtEdge(!mouseContinueAtEdge);
+      if (mouseContinueAtEdge) captureMouse();
+    });
+    retryMouseCapture.addEventListener("click", captureMouse);
     document.addEventListener("fullscreenchange", syncGameFullscreen);
+    document.addEventListener("pointerlockchange", syncMouseCapture);
+    document.addEventListener("pointerlockerror", failMouseCapture);
     settingsLinkField.addEventListener("click", () => settingsLinkField.select());
     window.addEventListener("hashchange", importSettingsLink);
-    $("overlay-action").addEventListener("click", () => {
+    function playFromOverlay() {
       if (phase === "paused") {
-        setPhase("running");
-        $(gameExpanded ? "expanded-pause" : "pause").focus();
+        resumeGame();
+        $(gameExpanded ? "expanded-pause" : "pause").focus({ preventScroll: true });
         return;
       }
       if (phase === "lost") newGame();
@@ -2569,6 +2709,7 @@
         newLevel();
       }
       setPhase("armed");
+      captureMouse();
       draw();
       // Keep keyboard focus in the controls when the overlay is dismissed.
       if (document.activeElement === document.body || document.activeElement === $("overlay-action")) {
@@ -2576,10 +2717,41 @@
         const target = steeringMode === "mouse" ? mouseTarget : steering.querySelector('[data-dir="right"]');
         target.focus({ preventScroll: true });
       }
-    });
+    }
+
+    function chooseStartView(play) {
+      if (gameExpanded || (initialViewChosen && phase !== "paused")) {
+        initialViewChosen = true;
+        play();
+      } else if (!startViewChoice.open) {
+        afterStartViewChoice = play;
+        startViewChoice.showModal();
+      }
+    }
+
+    function confirmStartView(expanded) {
+      const play = afterStartViewChoice;
+      afterStartViewChoice = null;
+      initialViewChosen = true;
+      startViewChoice.close();
+      // Request mouse capture before fullscreen consumes the click's activation.
+      play?.();
+      if (expanded) expandGame();
+    }
+
+    $("overlay-action").addEventListener("click", () => chooseStartView(playFromOverlay));
+    $("start-expanded").addEventListener("click", () => confirmStartView(true));
+    $("start-current-size").addEventListener("click", () => confirmStartView(false));
+    startViewChoice.addEventListener("cancel", () => { afterStartViewChoice = null; });
+    startViewChoice.addEventListener("keydown", event => event.stopPropagation());
+    function resumeGame() {
+      setPhase(phaseBeforePause);
+      captureMouse();
+    }
+
     function togglePause() {
       if (phase === "running") setPhase("paused");
-      else if (phase === "paused") setPhase("running");
+      else if (phase === "paused") chooseStartView(resumeGame);
     }
     pause.addEventListener("click", togglePause);
     $("expanded-pause").addEventListener("click", togglePause);
@@ -2642,6 +2814,11 @@
       return true;
     }
     window.addEventListener("keydown", (event) => {
+      if (mouseCaptureState === "locked" && event.key === "Escape") {
+        event.preventDefault();
+        setPhase("paused");
+        return;
+      }
       if (gameExpanded && event.key === "Escape" && !event.defaultPrevented) {
         event.preventDefault();
         reduceGame();
@@ -2654,7 +2831,13 @@
       event.preventDefault();
       if (event.repeat || heldArrows.has(event.key)) return;
 
-      if (phase === "paused") setPhase("armed");
+      if (phase === "paused") {
+        if (!gameExpanded) {
+          chooseStartView(() => setPhase("armed"));
+          return;
+        }
+        setPhase("armed");
+      }
       if (steeringMode === "mouse" && !heldArrows.size && !finishArrowStep) {
         if (heldDirection) releaseSteering();
         else clearSteering();
@@ -2684,24 +2867,31 @@
       if (heldKey !== null) releaseSteering();
     });
     window.addEventListener("blur", () => {
-      if (heldDirection) releaseSteering();
+      if (mousePlayIsActive()) setPhase("paused");
+      else if (heldDirection) releaseSteering();
       else clearSteering();
     });
     for (const area of mouseAreas) {
       area.addEventListener("pointermove", (event) => { if (!gameExpanded) driveWithMouse(event); });
-      area.addEventListener("pointerdown", (event) => { if (!gameExpanded) stopMouseWithClick(event); });
       area.addEventListener("pointerenter", (event) => { if (!gameExpanded) returnMouseToArea(event); });
       area.addEventListener("pointerleave", (event) => { if (!gameExpanded) leaveMouseArea(event); });
     }
     document.addEventListener("pointermove", (event) => {
-      if (!gameExpanded || !canDriveWithMouse(event)) return;
+      if (mouseCaptureState === "locked" || !gameExpanded || !canDriveWithMouse(event)) return;
       if (isMouseControl(event.target)) {
         if (mouseRecenterOrigin) beginMouseRecenter();
         return;
       }
       driveWithMouse(event);
     });
-    document.addEventListener("pointerdown", (event) => { if (gameExpanded) stopMouseWithClick(event); });
+    document.addEventListener("pointerdown", stopMouseWithClick);
+    maze.addEventListener("mousemove", driveWithCapturedMouse);
+    maze.addEventListener("mousedown", (event) => {
+      if (mouseCaptureState === "locked" && mousePlayIsActive() && event.button === 0) {
+        event.preventDefault();
+        setPhase("paused");
+      }
+    });
     document.documentElement.addEventListener("pointerenter", (event) => { if (gameExpanded) returnMouseToArea(event); });
     document.documentElement.addEventListener("pointerleave", (event) => { if (gameExpanded) leaveMouseArea(event); });
     for (const button of controlModes) button.addEventListener("click", () => setSteeringMode(button.dataset.controlMode));
@@ -2739,15 +2929,16 @@
     });
     for (const button of paceButtons) button.addEventListener("click", () => setPace(button.dataset.pace));
     document.addEventListener("game-window-open", () => {
-      if (phase === "running") setPhase("paused");
+      if (phase === "running" || mousePlayIsActive()) setPhase("paused");
     });
     document.addEventListener("game-login-reload", (event) => {
       if (competitionStarted && phase !== "lost") event.preventDefault();
     });
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden && phase === "running") setPhase("paused");
+      if (document.hidden && (phase === "running" || mousePlayIsActive())) setPhase("paused");
     });
 
+    finePointer.addEventListener("change", updateMouseHelp);
     compactLayout.addEventListener("change", syncCompactControls);
     narrowPortrait.addEventListener("change", syncCompactControls);
     syncCompactControls();
