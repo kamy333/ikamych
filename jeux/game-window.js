@@ -7,7 +7,7 @@
     return language === 'en' ? english : french;
   };
 
-  window.createGameWindow = (game, onSignIn, {group = null, personalLogin = false, beforeSessionChange, onSessionChange, mountPreferences} = {}) => {
+  window.createGameWindow = (game, onSignIn, {group = null, personalLogin = false, beforeSessionChange, beforeLeaderboard, onSessionChange, mountPreferences} = {}) => {
     const dialog = document.createElement('dialog');
     dialog.className = 'game-dialog game-window';
     dialog.setAttribute('aria-labelledby', 'game-window-title');
@@ -92,7 +92,17 @@
       target.setAttribute('aria-busy', 'true');
       target.textContent = translate('Loading…', 'Chargement…');
       try {
-        const response = await fetch(url, {signal: request.signal});
+        if (panel === 'classement' && beforeLeaderboard) {
+          target.textContent = translate('Syncing scores…', 'Synchronisation des scores…');
+          const ready = await beforeLeaderboard(request.signal);
+          if (request.signal.aborted) return;
+          if (!ready) {
+            target.textContent = translate('Score pending. Check your player profile and reopen the leaderboard.',
+              'Score en attente. Vérifie ton profil joueur puis rouvre le classement.');
+            return;
+          }
+        }
+        const response = await fetch(url, {signal: request.signal, cache: 'no-store'});
         if (!response.ok) throw new Error('Panel unavailable');
         const html = await response.text();
         if (request.signal.aborted) return;
