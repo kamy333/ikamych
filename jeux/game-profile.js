@@ -43,7 +43,8 @@
       headers: {'Content-Type': 'application/json', 'X-Game-CSRF': scope.token},
       body: JSON.stringify({...payload, game: scope.game, player: Number(scope.player.id), action, playedWith: scope.playedWith,
         revision: scope.revision, group}),
-      keepalive: true
+      keepalive: true,
+      signal: AbortSignal.timeout(12000)
     });
     if (response.status === 403) {
       scope.sessionEnded = true;
@@ -53,7 +54,8 @@
       scope.sessionEnded = true;
       announce('Ce jeu a été remis à zéro. Recharge la page pour jouer.', scope);
     }
-    return response.ok ? 'saved' : response.status === 422 ? 'invalid' : 'retry';
+    if (response.ok) return (await response.json()).saved === true ? 'saved' : 'retry';
+    return response.status === 422 ? 'invalid' : 'retry';
   }
 
   function flushSettings(scope = current) {
@@ -111,6 +113,7 @@
 
   function flushScores(scope = current) {
     if (!scope.player || scope.sessionEnded || scope.scoresRequest || !scope.scores.size) return scope.scoresRequest;
+    clearTimeout(scope.scoreRetry);
     scope.scoresRequest = (async () => {
       try {
         for (const [key, result] of scope.scores) {
@@ -124,10 +127,50 @@
         // Pending results stay attached to this profile and game.
       } finally {
         scope.scoresRequest = null;
-        if (scope.scores.size && !scope.sessionEnded) announce('Scores en attente de synchronisation.', scope);
+        if (scope === current && scope.scores.size && !scope.sessionEnded) {
+          announce('Scores en attente de synchronisation.', scope);
+          const delay = scope.retryDelay ?? 1000;
+          scope.retryDelay = Math.min(30000, delay * 2);
+          scope.scoreRetry = setTimeout(() => flushScores(scope), delay);
+        } else {
+          scope.retryDelay = 1000;
+        }
+        document.dispatchEvent(new Event('game-scores-updated'));
       }
     })();
     return scope.scoresRequest;
+  }
+
+  async function beforeLeaderboard(signal) {
+    const scope = current;
+    if (!scope.scores.size) return true;
+    await flushScores(scope);
+    if (scope.sessionEnded && scope === current && !signal.aborted) {
+      // Refresh an expired token only for the same player and score revision.
+      const response = await fetch('/jeux/profil-jeu.php?' + new URLSearchParams({jeu: game, format: 'json'}),
+        {signal, cache: 'no-store'});
+      if (response.ok) {
+        const profile = await response.json();
+        if (scope === current && scope.player.id === profile.player?.id
+          && scope.playedWith === (profile.player.played_with ?? null) && scope.revision === profile.revision) {
+          scope.token = profile.token;
+          scope.sessionEnded = false;
+          await flushScores(scope);
+        }
+      }
+    }
+    while (scope === current && scope.scores.size && !scope.sessionEnded && !signal.aborted) {
+      await new Promise(resolve => {
+        const wake = () => {
+          document.removeEventListener('game-scores-updated', wake);
+          signal.removeEventListener('abort', wake);
+          resolve();
+        };
+        document.addEventListener('game-scores-updated', wake);
+        signal.addEventListener('abort', wake);
+      });
+    }
+    return scope === current && !scope.scores.size;
   }
 
   function record(attempt, board, score, total = null) {
@@ -232,7 +275,9 @@
   sync();
 
   function applyProfile(config) {
+    clearTimeout(current.scoreRetry);
     current = loadScope(config);
+    document.dispatchEvent(new Event('game-scores-updated'));
     preferenceScopes.clear();
     preferenceScopes.set(game, current);
     loadProfileOnRestart = false;
@@ -303,6 +348,7 @@
     const openPanel = window.createGameWindow(game, loadSignedInProfile, {
       group,
       beforeSessionChange: sync,
+      beforeLeaderboard,
       mountPreferences: content => window.mountGameProfile?.(content, {
         game, device, player: current.player, picker: current.picker, preferencesForGame,
         selectPlayer: async id => {
