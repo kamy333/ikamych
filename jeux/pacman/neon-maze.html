@@ -1,0 +1,2266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d19">
+  <title>Neon Maze</title>
+  <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAiklEQVR42u2XSw6AIAwFexO9BBfy2h4Gd24whMA8HlFJuiQzfNtGPIx9S1kRURsqaJPMbHgh8W0BF/yWGJmcz6MaUgECLhOQHwEF7xKgtl4iIH8FNBwV6BULJ7xZQAWXCaB3QAnHc4E1GU3PhpZ/gF49ImArSAj4UDpeoiR7h8DfFywhYG9One35BTS6f0t+oYvLAAAAAElFTkSuQmCC">
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f1f4ff;
+      --muted: #a6b0c9;
+      --subtle: #8995b3;
+      --line: #26324e;
+      --card: #11182a;
+      --gold: #ffdb62;
+      --cyan: #69e6ee;
+      --violet: #a497ff;
+      --mono: "Cascadia Mono", Consolas, monospace;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      min-width: 280px;
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 85% 0%, #15234caa, transparent 53%),
+        radial-gradient(ellipse at 8% 88%, #21164080, transparent 48%),
+        linear-gradient(#5867b00d 1px, transparent 1px),
+        linear-gradient(90deg, #5867b00d 1px, transparent 1px),
+        #090d19;
+      background-size: auto, auto, 32px 32px, 32px 32px, auto;
+    }
+    button { color: inherit; font: inherit; cursor: pointer; touch-action: manipulation; }
+    button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 4px; }
+    button:disabled { cursor: default; }
+    .shell { width: min(1168px, calc(100% - 64px)); margin-inline: auto; }
+    .topbar { border-bottom: 1px solid #283350ba; background: #090d18b5; }
+    .topbar-inner { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 11px; font: 700 13px var(--mono); letter-spacing: .13em; white-space: nowrap; }
+    .brand-mark {
+      width: 33px;
+      height: 33px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #6b593a;
+      border-radius: 9px;
+      background: #272334;
+    }
+    .brand-mark::after {
+      content: "";
+      width: 15px;
+      height: 16px;
+      background: var(--gold);
+      clip-path: polygon(48% 0, 95% 0, 64% 37%, 100% 37%, 38% 100%, 47% 57%, 5% 57%);
+      filter: drop-shadow(0 0 3px #ffcf69);
+    }
+    .top-actions { display: flex; align-items: center; gap: 9px; }
+    .view-actions { display: flex; align-items: center; gap: 9px; }
+    .plain-button {
+      min-height: 39px;
+      padding: 7px 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #161e32;
+      border: 1px solid #2d3957;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 650;
+      white-space: nowrap;
+      transition: background-color 120ms, border-color 120ms;
+    }
+    .plain-button:not(:disabled):hover { background: #202d49; border-color: #526389; }
+    .plain-button:disabled { color: #9ca6bf; background: #141b2d; }
+    .icon { position: relative; display: inline-block; flex: none; width: 15px; height: 15px; }
+    .icon-sound::before {
+      content: "";
+      position: absolute;
+      inset: 1px 5px 1px 0;
+      background: currentColor;
+      clip-path: polygon(0 32%, 32% 32%, 82% 2%, 82% 98%, 32% 68%, 0 68%);
+    }
+    .icon-sound::after { content: "×"; position: absolute; right: -1px; top: 0; font: 700 13px/14px var(--mono); }
+    [aria-pressed="true"] .icon-sound::after { content: ""; inset: 3px 0 3px 6px; border: 1px solid transparent; border-right-color: currentColor; border-radius: 50%; }
+    .icon-reset { width: 13px; height: 13px; border: 1.5px solid currentColor; border-top-color: transparent; border-radius: 50%; }
+    .icon-reset::after { content: ""; position: absolute; top: -2px; right: -2px; border: 3px solid transparent; border-left-color: currentColor; transform: rotate(36deg); }
+    .icon-pause::before { content: ""; position: absolute; inset: 2px 3px; border-inline: 3px solid currentColor; }
+    .icon-play::before { content: ""; position: absolute; inset: 2px 1px 2px 4px; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+    main.shell { padding-block: 31px 30px; }
+    .hero { margin-bottom: 24px; }
+    .hero h1 {
+      margin: 0;
+      font-family: "Arial Black", "Segoe UI", system-ui, sans-serif;
+      font-size: clamp(39px, 5.3vw, 65px);
+      font-weight: 900;
+      letter-spacing: -.078em;
+      line-height: .96;
+    }
+    .hero strong { color: var(--gold); font-weight: inherit; }
+    .hero p { margin: 12px 0 0; color: var(--muted); font-size: 15px; }
+    [data-steering-mode="mouse"] main.shell { padding-top: 18px; }
+    [data-steering-mode="mouse"] .hero {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .game-layout { display: grid; grid-template-columns: minmax(0, 1fr) 316px; align-items: start; gap: 20px; }
+    .card { min-width: 0; border: 1px solid var(--line); border-radius: 17px; background: var(--card); box-shadow: 0 14px 40px #0004; }
+    .playfield { overflow: hidden; }
+    .scoreboard { display: grid; grid-template-columns: 1.1fr 1.1fr 1fr .6fr; margin: 0; padding: 0 4px; background: #151e32; }
+    .scoreboard > div { padding: 12px 17px 11px; min-width: 0; }
+    [data-steering-mode="mouse"] .scoreboard > div { padding-block: 7px; }
+    .scoreboard > div + div { border-left: 1px solid var(--line); }
+    .scoreboard dt, .micro-label { color: var(--muted); font: 700 11px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .11em; }
+    .scoreboard dd { margin: 4px 0 0; font: 700 clamp(17px, 2vw, 24px)/1.2 var(--mono); letter-spacing: .035em; white-space: nowrap; }
+    #score, #level { color: var(--gold); }
+    #lives { color: #ff80ab; letter-spacing: .12em; }
+    #lives .lost { color: #68738f; }
+    .maze-window { position: relative; padding: 8px; background: #080c18; border-block: 1px solid var(--line); }
+    #maze { display: block; width: 100%; height: auto; aspect-ratio: 27 / 17; }
+    [data-steering-mode="mouse"] [data-mouse-area] { user-select: none; cursor: crosshair; }
+    .mouse-pad {
+      min-height: clamp(94px, 14vh, 126px);
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      border-bottom: 1px solid var(--line);
+      background:
+        radial-gradient(circle, #708fbf48 1px, transparent 1.5px) center / 18px 18px,
+        linear-gradient(135deg, #13233d, #11182a);
+    }
+    .mouse-pad span {
+      padding: 6px 10px;
+      border-radius: 6px;
+      color: #c4d5ed;
+      background: #111c32;
+      font: 700 11px/1.3 var(--mono);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .overlay { position: absolute; inset: 9px; display: grid; align-items: center; justify-items: center; pointer-events: none; }
+    .overlay-card {
+      pointer-events: auto;
+      width: min(320px, calc(100% - 36px));
+      padding: 20px 24px 21px;
+      background: #11182aee;
+      border: 1px solid #5b6590;
+      border-radius: 14px;
+      box-shadow: 0 0 0 4px #080c18ae, 0 10px 37px #03050ddd, inset 0 1px #b4bfff15;
+      text-align: center;
+    }
+    .overlay-label { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--cyan); }
+    .overlay-label::before, .overlay-label::after { content: ""; width: 15px; height: 1px; background: #68dcea7a; }
+    .overlay h2 { margin: 6px 0 4px; font-size: 29px; line-height: 1.14; letter-spacing: -.045em; }
+    .overlay p { margin: 0; color: var(--muted); font-size: 13px; }
+    .fullscreen-prompt { color: var(--ink); }
+    .fullscreen-prompt h2 { margin: 0; font-size: 22px; line-height: 1.2; }
+    .fullscreen-prompt::backdrop { background: #050812ba; }
+    .fullscreen-options { display: flex; justify-content: center; gap: 12px; margin-top: 16px; }
+    .fullscreen-options button { min-width: 80px; margin: 0; }
+    .primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 41px;
+      padding: 8px 16px;
+      margin-top: 15px;
+      border: 1px solid #ffe99b;
+      border-radius: 8px;
+      color: #191626;
+      background: var(--gold);
+      box-shadow: 0 2px 0 #967338;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .primary:hover { background: #ffec9c; }
+    .board-footer {
+      min-height: 49px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px 16px;
+      padding: 7px 18px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .legend, .legend-item { display: flex; align-items: center; }
+    .legend { gap: clamp(11px, 1.7vw, 24px); }
+    .legend-item { gap: 7px; white-space: nowrap; }
+    .symbol { display: inline-block; flex: none; border-radius: 50%; }
+    .symbol-dot { width: 6px; height: 6px; background: #efb398; }
+    .symbol-power { width: 10px; height: 10px; border: 2px solid var(--gold); box-shadow: 0 0 8px #ffbc5977; }
+    .symbol-sentry { width: 9px; height: 9px; border-radius: 2px; background: #ff729e; transform: rotate(45deg); }
+    #remaining { text-align: right; white-space: nowrap; }
+    #remaining.power { color: var(--gold); }
+    .controls { padding: 20px; background: linear-gradient(165deg, #172139, #11182a 205px); }
+    .controls h2 { margin: 0; font-size: 23px; letter-spacing: -.04em; line-height: 1.15; }
+    .instructions { margin: 7px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
+    .dpad {
+      --key-size: 52px;
+      display: grid;
+      place-items: center;
+      min-height: 154px;
+      margin: 18px 0 14px;
+      touch-action: none;
+      user-select: none;
+    }
+    .dpad-keys {
+      display: grid;
+      grid-template-columns: repeat(2, var(--key-size));
+      grid-template-rows: repeat(2, var(--key-size));
+      grid-template-areas: "up right" "left down";
+      gap: 3px;
+      transform: rotate(45deg);
+    }
+    .direction {
+      --hit-outside: -10px;
+      --hit-between: -2px;
+      position: relative;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      font: 700 10px/1 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: .095em;
+      touch-action: none;
+    }
+    /* The surface follows the full clickable area, including the extra room at the outer edges. */
+    .direction::after {
+      content: "";
+      position: absolute;
+      border: 1px solid #657dac;
+      border-radius: 12px;
+      background: linear-gradient(#2b3d63, #202e50);
+      box-shadow: inset 0 1px #879ac34d;
+    }
+    .direction-face {
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transform: rotate(-45deg);
+    }
+    .direction[data-dir="up"] { grid-area: up; }
+    .direction[data-dir="left"] { grid-area: left; }
+    .direction[data-dir="right"] { grid-area: right; }
+    .direction[data-dir="down"] { grid-area: down; }
+    .direction[data-dir="up"]::after { inset: var(--hit-outside) var(--hit-between) var(--hit-between) var(--hit-outside); }
+    .direction[data-dir="left"]::after { inset: var(--hit-between) var(--hit-between) var(--hit-outside) var(--hit-outside); }
+    .direction[data-dir="right"]::after { inset: var(--hit-outside) var(--hit-outside) var(--hit-between) var(--hit-between); }
+    .direction[data-dir="down"]::after { inset: var(--hit-between) var(--hit-outside) var(--hit-outside) var(--hit-between); }
+    @media (any-hover: hover) {
+      .direction:not(:disabled):not([data-current="true"]):hover { color: #221b28; }
+      .direction:not(:disabled):not([data-current="true"]):hover::after {
+        border-color: #fff3bb;
+        background: linear-gradient(#fff0a9, var(--gold));
+        box-shadow: inset 0 1px #fff9df, 0 0 12px #ffdb6252;
+      }
+    }
+    .direction:focus-visible { z-index: 2; outline: none; }
+    .direction:focus-visible::after { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    .direction:disabled { color: #a1abc6; }
+    .direction[data-current="true"]:not(:disabled) { color: #a2f8ff; }
+    .direction[data-current="true"]:not(:disabled)::after { border-color: #62dce9; background: #1d4a63; }
+    .direction[data-dir="left"] .arrow { transform: rotate(-90deg); }
+    .direction[data-dir="right"] .arrow { transform: rotate(90deg); }
+    .direction[data-dir="down"] .arrow { transform: rotate(180deg); }
+    .arrow { width: 21px; height: 21px; background: currentColor; clip-path: polygon(50% 0, 98% 47%, 83% 62%, 60% 39%, 60% 100%, 40% 100%, 40% 39%, 17% 62%, 2% 47%); }
+    .drive-status { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; color: #d0e3ef; min-height: 17px; font: 600 12px/1.25 var(--mono); }
+    .drive-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 9px #57e7ed88; }
+    .drive-status[data-tone="wait"]::before { background: var(--gold); box-shadow: 0 0 9px #ffdb6277; }
+    #pause { width: 100%; margin-top: 17px; min-height: 42px; }
+    .pace { margin: 17px 0 0; padding: 13px 0 0; border-top: 1px solid var(--line); }
+    .pace-head { display: flex; align-items: baseline; justify-content: space-between; gap: 7px; margin-bottom: 9px; }
+    .pace-head p { margin: 0; color: var(--muted); font-size: 11px; }
+    .pace-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #0b1121; padding: 4px; border: 1px solid #28354f; border-radius: 9px; }
+    .pace-button { min-height: 34px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 700; }
+    .pace-button:hover { color: var(--ink); }
+    .pace-button[aria-pressed="true"] { color: #a7f1f6; background: #1c3450; border-color: #355878; }
+    .steering-modes { flex: none; }
+    .steering-modes .pace-button { padding-inline: 10px; white-space: nowrap; }
+    .mouse-toggle { width: 100%; min-height: 42px; margin-top: 11px; justify-content: space-between; }
+    .mouse-toggle-state { color: var(--muted); font: 700 11px/1.3 var(--mono); }
+    .plain-button.mouse-toggle[aria-pressed="true"] { color: #a7f1f6; background: #1c3450; border-color: #4f879e; }
+    .mouse-toggle[aria-pressed="true"] .mouse-toggle-state { color: inherit; }
+    .mouse-stop { margin: 15px 0; }
+    .mouse-stop .pace-buttons { margin-top: 7px; }
+    .mouse-slider { margin: 15px 0; }
+    .pace .mouse-slider { margin: 12px 0 0; }
+    .slider-heading, .slider-endpoints { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .mouse-slider input { display: block; width: 100%; height: 42px; margin: 0; cursor: pointer; accent-color: var(--cyan); }
+    .mouse-slider input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; border-radius: 6px; }
+    .slider-heading output { color: var(--cyan); font: 700 11px/1.3 var(--mono); white-space: nowrap; }
+    .slider-endpoints { color: var(--muted); font-size: 11px; }
+    .mouse-color-setting {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 15px 0;
+      padding: 4px 7px 4px 10px;
+      border: 1px solid #28354f;
+      border-radius: 9px;
+      background: #0b1121;
+      cursor: pointer;
+    }
+    .mouse-color-setting:hover { border-color: #526389; }
+    .mouse-color-setting input {
+      flex: none;
+      width: 76px;
+      height: 34px;
+      padding: 3px;
+      border: 1px solid #425578;
+      border-radius: 6px;
+      background: #161e32;
+      cursor: pointer;
+    }
+    .mouse-color-setting input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    .mouse-color-setting input::-webkit-color-swatch-wrapper { padding: 0; }
+    .mouse-color-setting input::-webkit-color-swatch { border: 1px solid #a3b3d3; border-radius: 3px; }
+    .mouse-color-setting input::-moz-color-swatch { border: 1px solid #a3b3d3; border-radius: 3px; }
+    .control-note { margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .control-note strong { color: #e1e7fa; }
+    .settings-transfer { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .settings-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    .settings-actions button { min-height: 44px; padding-inline: 7px; line-height: 1.25; white-space: normal; }
+    #copy-settings-link, #reset-mouse-settings { grid-column: 1 / -1; }
+    #reset-mouse-settings { color: #ffc6ac; }
+    .settings-link-field {
+      width: 100%;
+      min-height: 40px;
+      margin-top: 8px;
+      padding: 6px 8px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #0b1121;
+      color: var(--ink);
+      font: 12px var(--mono);
+    }
+    .settings-link-field:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+    .settings-status { margin: 0; color: var(--cyan); font-size: 12px; line-height: 1.45; }
+    .settings-status:not(:empty) { margin-top: 8px; }
+    .settings-status[data-error="true"] { color: #ffc6ac; }
+    .expanded-actions {
+      position: absolute;
+      z-index: 10;
+      inset: 0 0 auto;
+      min-height: 52px;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      pointer-events: none;
+    }
+    .expanded-actions button { min-height: 40px; pointer-events: auto; }
+    #reduce-game { min-width: 44px; padding-inline: 0; font-size: 24px; line-height: 1; }
+    #continue-at-edge[aria-pressed="true"] { color: #a7f1f6; border-color: #4f879e; }
+    #continue-at-edge-state { font: 700 10px var(--mono); }
+    :fullscreen { background: #090d19; }
+    body[data-game-expanded="true"] { min-width: 0; min-height: 0; overflow: hidden; }
+    body[data-game-expanded="true"] .topbar,
+    body[data-game-expanded="true"] .hero,
+    body[data-game-expanded="true"] .mouse-pad,
+    body[data-game-expanded="true"] .board-footer { display: none; }
+    body[data-game-expanded="true"] main.shell { width: 100%; height: 100vh; height: 100dvh; padding: 52px 0 0; }
+    body[data-game-expanded="true"] .game-layout {
+      height: 100%;
+      gap: 0;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr);
+      align-items: stretch;
+    }
+    body[data-game-expanded="true"][data-steering-mode="arrows"] .game-layout {
+      grid-template-columns: minmax(0, 1fr) 166px;
+    }
+    body[data-game-expanded="true"][data-steering-mode="mouse"] .controls,
+    body[data-game-expanded="true"] .controls > :not(.dpad) { display: none; }
+    body[data-game-expanded="true"] .controls {
+      display: grid;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      place-items: center;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    body[data-game-expanded="true"] .dpad { grid-area: 1 / 1; margin: 0; }
+    body[data-game-expanded="true"] .playfield {
+      container-type: size;
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 0 7px 7px;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    body[data-game-expanded="true"] .scoreboard,
+    body[data-game-expanded="true"] .maze-window { flex: none; width: min(100%, max(0px, (100cqh - 54px) * 27 / 17)); }
+    body[data-game-expanded="true"] .scoreboard { height: 52px; align-items: center; }
+    body[data-game-expanded="true"] .scoreboard > div { padding-block: 4px; }
+    body[data-game-expanded="true"] .maze-window { padding: 0; }
+    body[data-game-expanded="true"][data-steering-mode="mouse"] { cursor: crosshair; user-select: none; }
+
+    @media (max-width: 930px) {
+      .shell { width: calc(100% - 40px); }
+      .game-layout { grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; }
+      .controls { padding: 15px; }
+      .scoreboard > div { padding-inline: 11px; }
+    }
+    @media (max-width: 740px) {
+      main.shell { padding-top: 19px; }
+      .hero { margin-bottom: 15px; }
+      .hero p { margin-top: 7px; }
+      .game-layout { grid-template-columns: 1fr; gap: 12px; }
+      .topbar-inner { min-height: 54px; }
+      .controls { display: grid; grid-template-columns: 1fr minmax(180px, .85fr); align-items: start; column-gap: 16px; }
+      [data-steering-mode="mouse"] .controls { display: block; }
+      .control-head, #drive-status, #pause, .pace, .control-note { grid-column: 1; }
+      .settings-transfer { grid-column: 1 / -1; }
+      .dpad { grid-column: 2; grid-row: 1 / span 5; margin: 2px 0 0; }
+      .drive-status { justify-content: flex-start; margin: 9px 0 0; }
+      #pause, .pace { margin-top: 10px; }
+      body[data-game-expanded="true"][data-steering-mode="arrows"] .game-layout {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) 184px;
+      }
+    }
+    @media (max-width: 720px) {
+      .topbar-inner { display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; padding-block: 7px; }
+      .top-actions { grid-area: 1 / 2; }
+      .view-actions { grid-area: 2 / 1 / 3 / -1; justify-content: space-between; gap: 4px; }
+      .steering-modes .pace-button { min-height: 30px; padding-inline: 6px; font-size: 11px; }
+      #expand-game { min-height: 36px; padding-inline: 8px; }
+      .expanded-actions { gap: 4px; padding-inline: 5px; }
+      .expanded-actions button { padding-inline: 6px; gap: 4px; font-size: 11px; }
+    }
+    @media (max-width: 440px) {
+      .shell { width: calc(100% - 24px); }
+      .brand { gap: 6px; font-size: 11px; letter-spacing: .06em; }
+      .brand-mark { width: 27px; height: 27px; }
+      .top-actions { gap: 5px; }
+      .top-actions .plain-button { padding: 6px 8px; min-height: 34px; font-size: 11px; gap: 4px; }
+      .hero h1 { font-size: 39px; }
+      .hero p { font-size: 12px; }
+      .scoreboard { padding: 0; }
+      .scoreboard > div { padding: 8px 7px; }
+      .scoreboard dt, .micro-label { font-size: 9px; letter-spacing: .07em; }
+      .scoreboard dd { font-size: 16px; }
+      .maze-window { padding: 4px; }
+      .overlay-card { padding: 12px; width: min(245px, calc(100% - 30px)); }
+      .overlay h2 { font-size: 22px; }
+      .overlay p { font-size: 11px; }
+      .primary { margin-top: 9px; min-height: 35px; font-size: 12px; }
+      .board-footer { min-height: 38px; padding-inline: 8px; font-size: 10px; }
+      .legend { gap: 8px; }
+      .legend-item { gap: 4px; }
+      .controls { grid-template-columns: minmax(0, 1fr) minmax(145px, 1.1fr); gap: 0 10px; padding: 11px; }
+      .controls h2 { font-size: 18px; }
+      .instructions, .control-note { font-size: 11px; }
+      .drive-status { font-size: 10px; }
+      .dpad { --key-size: 50px; min-height: 148px; }
+      .direction { letter-spacing: .02em; }
+      .pace-head p { display: none; }
+      .control-note { grid-column: 1 / -1; margin-top: 9px; }
+    }
+    @media (max-width: 340px) {
+      .top-actions .icon { display: none; }
+    }
+    @media (min-width: 941px) and (max-height: 880px) {
+      .shell { width: min(1168px, calc(100% - 64px), max(800px, calc(159svh - 230px))); }
+    }
+    @media (min-width: 741px) and (max-height: 780px) {
+      main.shell { padding-top: 24px; }
+      .hero { margin-bottom: 18px; }
+      .dpad { margin-block: 14px 11px; }
+      #pause { margin-top: 13px; }
+      .pace { margin-top: 13px; padding-top: 11px; }
+      .control-note { margin-top: 11px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; }
+    }
+  </style>
+</head>
+<body data-steering-mode="arrows">
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"></span> NEON MAZE</div>
+      <div class="view-actions">
+        <div class="pace-buttons steering-modes" role="group" aria-label="Steering mode">
+          <button class="pace-button" data-control-mode="arrows" type="button" aria-pressed="true">Arrow mode</button>
+          <button class="pace-button" data-control-mode="mouse" type="button" aria-pressed="false">Mouse mode</button>
+        </div>
+        <button id="expand-game" class="plain-button" type="button" lang="fr" title="Agrandir dans la fenêtre">Agrandir</button>
+      </div>
+      <div class="top-actions">
+        <button id="sound" class="plain-button" type="button" aria-label="Sound" aria-pressed="false">
+          <span class="icon icon-sound" aria-hidden="true"></span><span id="sound-label">Sound off</span>
+        </button>
+        <button id="new-game" class="plain-button" type="button">
+          <span class="icon icon-reset" aria-hidden="true"></span> New game
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="expanded-actions" class="expanded-actions" role="group" aria-label="Commandes de l’écran agrandi" lang="fr" hidden>
+    <button id="continue-at-edge" class="plain-button" type="button" aria-pressed="true" hidden>
+      <span>Continuer au bord</span><span id="continue-at-edge-state" aria-hidden="true">Oui</span>
+    </button>
+    <button id="expanded-pause" class="plain-button" type="button" disabled>Pause</button>
+    <button id="reduce-game" class="plain-button" type="button" aria-label="Quitter l’affichage agrandi">×</button>
+  </div>
+
+  <dialog id="fullscreen-prompt" class="overlay-card fullscreen-prompt" aria-labelledby="fullscreen-question" lang="fr">
+    <h2 id="fullscreen-question">Veux-tu jouer en plein écran ?</h2>
+    <div class="fullscreen-options">
+      <button id="fullscreen-yes" class="primary" type="button">Oui</button>
+      <button id="fullscreen-no" class="plain-button" type="button" autofocus>Non</button>
+    </div>
+  </dialog>
+
+  <main class="shell">
+    <div class="hero">
+      <h1>NEON <strong>MAZE</strong></h1>
+      <p>Collect every dot. Keep clear of the sentries.</p>
+    </div>
+
+    <div class="game-layout">
+      <section class="card playfield" aria-label="Maze and score">
+        <dl class="scoreboard">
+          <div><dt>Score</dt><dd id="score">00000</dd></div>
+          <div><dt>Best</dt><dd id="best">00000</dd></div>
+          <div><dt>Lives</dt><dd id="lives" aria-label="3 lives left">♥♥♥</dd></div>
+          <div><dt>Level</dt><dd id="level">01</dd></div>
+        </dl>
+        <div class="maze-window" data-mouse-area>
+          <canvas id="maze" width="810" height="510" role="img" tabindex="-1"
+            aria-label="Neon maze with blue walls, collectible dots, a golden runner and colorful sentries">
+            Neon Maze needs a browser that supports HTML canvas.
+          </canvas>
+          <div class="overlay" id="overlay">
+            <div class="overlay-card">
+              <div class="overlay-label micro-label" id="overlay-label">Level 01</div>
+              <h2 id="overlay-title">Ready to run?</h2>
+              <p id="overlay-description">Play with the on-screen controls.</p>
+              <button id="overlay-action" class="primary" type="button">
+                <span class="icon icon-play" aria-hidden="true"></span><span id="action-label">Play game</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="mouse-pad" id="mouse-pad" data-mouse-area role="region" aria-label="Mouse steering pad" tabindex="-1" hidden>
+          <span>Mouse pad</span>
+        </div>
+        <div class="board-footer">
+          <div class="legend" aria-label="Maze symbols">
+            <span class="legend-item"><i class="symbol symbol-dot" aria-hidden="true"></i> Dot</span>
+            <span class="legend-item" id="power-legend" title="Makes sentries vulnerable for a few seconds"><i class="symbol symbol-power" aria-hidden="true"></i> Power dot</span>
+            <span class="legend-item" id="sentry-legend"><i class="symbol symbol-sentry" aria-hidden="true"></i> Sentry</span>
+          </div>
+          <span id="remaining"></span>
+        </div>
+      </section>
+
+      <section class="card controls" id="game-controls" aria-label="Game controls">
+        <div class="control-head" id="arrow-help">
+          <h2>Controls</h2>
+          <p class="instructions" id="steering-help">Hold an arrow to move. Release to stop.</p>
+        </div>
+        <div class="dpad" id="steering" role="group" aria-label="Steering" aria-describedby="steering-help">
+          <div class="dpad-keys">
+            <button class="direction" data-dir="up" type="button"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Up</span></button>
+            <button class="direction" data-dir="left" type="button"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Left</span></button>
+            <button class="direction" data-dir="right" type="button"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Right</span></button>
+            <button class="direction" data-dir="down" type="button"><span class="direction-face"><span class="arrow" aria-hidden="true"></span>Down</span></button>
+          </div>
+        </div>
+        <div id="mouse-controls" hidden>
+          <h2>Mouse controls</h2>
+          <p class="instructions" id="mouse-steering-help">Move over the maze or pad to steer. Click either to stop.</p>
+          <button class="plain-button mouse-toggle" id="mouse-practice" type="button" aria-pressed="false">
+            <span>Practice mode</span><span class="mouse-toggle-state" id="practice-sentries" aria-hidden="true">Sentries on</span>
+          </button>
+          <button class="plain-button mouse-toggle" id="mouse-recenter" type="button" aria-pressed="false" aria-describedby="mouse-recenter-help">
+            <span>Recenter mouse at edges</span><span class="mouse-toggle-state" id="mouse-recenter-state" aria-hidden="true">Off</span>
+          </button>
+          <p class="instructions" id="mouse-recenter-help" hidden>Bring the pointer back inside and let it rest briefly to steer again.</p>
+          <div class="mouse-slider" id="mouse-recenter-delay-setting" hidden>
+            <div class="slider-heading">
+              <label class="micro-label" for="mouse-recenter-delay">Recenter delay</label>
+              <output id="mouse-recenter-delay-value" for="mouse-recenter-delay" aria-hidden="true">0.2 s</output>
+            </div>
+            <input id="mouse-recenter-delay" type="range" min="50" max="1500" step="50" value="200" aria-valuetext="0.2 seconds before steering resumes">
+            <div class="slider-endpoints" aria-hidden="true">
+              <span>Steer sooner</span><span>Steer later</span>
+            </div>
+          </div>
+          <div class="mouse-slider" id="mouse-countdown-size-setting" hidden>
+            <div class="slider-heading">
+              <label class="micro-label" for="mouse-countdown-size">Countdown size</label>
+              <output id="mouse-countdown-size-value" for="mouse-countdown-size" aria-hidden="true">100%</output>
+            </div>
+            <input id="mouse-countdown-size" type="range" min="100" max="200" step="10" value="100" aria-valuetext="100 percent of standard countdown size">
+            <div class="slider-endpoints" aria-hidden="true">
+              <span>Standard</span><span>Larger</span>
+            </div>
+          </div>
+          <label class="mouse-color-setting" id="mouse-countdown-color-setting" hidden>
+            <span class="micro-label">Countdown color</span>
+            <input id="mouse-countdown-color" type="color" value="#f1f6ff">
+          </label>
+          <div class="mouse-stop">
+            <div id="mouse-stop-label" class="micro-label">When the mouse rests</div>
+            <div class="pace-buttons" role="group" aria-labelledby="mouse-stop-label">
+              <button class="pace-button" data-mouse-stop="click" type="button" aria-pressed="true">Keep moving</button>
+              <button class="pace-button" data-mouse-stop="rest" type="button" aria-pressed="false">Stop when still</button>
+            </div>
+            <div class="mouse-slider" id="mouse-rest-delay-setting" hidden>
+              <div class="slider-heading">
+                <label class="micro-label" for="mouse-rest-delay">Stop delay</label>
+                <output id="mouse-rest-delay-value" for="mouse-rest-delay" aria-hidden="true">0.18 s</output>
+              </div>
+              <input id="mouse-rest-delay" type="range" min="60" max="1000" step="20" value="180" aria-valuetext="0.18 seconds of stillness">
+              <div class="slider-endpoints" aria-hidden="true">
+                <span>Stops sooner</span><span>Stops later</span>
+              </div>
+            </div>
+          </div>
+          <div class="mouse-slider">
+            <div class="slider-heading">
+              <label class="micro-label" for="mouse-sensitivity">Mouse sensitivity</label>
+              <output id="mouse-sensitivity-value" for="mouse-sensitivity" aria-hidden="true">5 px to turn</output>
+            </div>
+            <input id="mouse-sensitivity" type="range" min="2" max="20" value="5" aria-valuetext="5 pixels of movement to turn">
+            <div class="slider-endpoints" aria-hidden="true">
+              <span>Less movement</span><span>More movement</span>
+            </div>
+          </div>
+          <div class="mouse-slider">
+            <div class="slider-heading">
+              <label class="micro-label" for="mouse-arrow-size">Direction arrow size</label>
+              <output id="mouse-arrow-size-value" for="mouse-arrow-size" aria-hidden="true">100%</output>
+            </div>
+            <input id="mouse-arrow-size" type="range" min="100" max="200" step="10" value="100" aria-valuetext="100 percent of standard arrow size">
+            <div class="slider-endpoints" aria-hidden="true">
+              <span>Standard</span><span>Larger</span>
+            </div>
+          </div>
+          <label class="mouse-color-setting">
+            <span class="micro-label">Direction arrow color</span>
+            <input id="mouse-arrow-color" type="color" value="#a4fbff">
+          </label>
+        </div>
+        <p id="drive-status" class="drive-status" role="status">Ready to play</p>
+        <button id="pause" class="plain-button" type="button" disabled>
+          <span class="icon icon-pause" aria-hidden="true"></span><span id="pause-label">Pause game</span>
+        </button>
+        <div class="pace">
+          <div class="pace-head">
+            <span id="pace-label" class="micro-label">Game pace</span>
+            <p id="pace-detail">More time to turn</p>
+          </div>
+          <div class="pace-buttons" role="group" aria-labelledby="pace-label" aria-describedby="pace-detail">
+            <button class="pace-button" data-pace="relaxed" type="button" aria-pressed="true">Relaxed</button>
+            <button class="pace-button" data-pace="arcade" type="button" aria-pressed="false">Arcade</button>
+          </div>
+          <div id="mouse-speed-settings" hidden>
+            <div class="mouse-slider">
+              <div class="slider-heading">
+                <label class="micro-label" for="mouse-runner-speed">Runner speed</label>
+                <output id="mouse-runner-speed-value" for="mouse-runner-speed" aria-hidden="true">100% of game pace</output>
+              </div>
+              <input id="mouse-runner-speed" type="range" min="25" max="100" step="5" value="100" aria-valuetext="100 percent of game pace">
+              <div class="slider-endpoints" aria-hidden="true">
+                <span>Slower</span><span>Full pace</span>
+              </div>
+            </div>
+            <div class="mouse-slider">
+              <div class="slider-heading">
+                <label class="micro-label" for="mouse-sentry-speed">Sentry speed</label>
+                <output id="mouse-sentry-speed-value" for="mouse-sentry-speed" aria-hidden="true">100% of game pace</output>
+              </div>
+              <input id="mouse-sentry-speed" type="range" min="25" max="100" step="5" value="100" aria-valuetext="100 percent of game pace">
+              <div class="slider-endpoints" aria-hidden="true">
+                <span>Slower</span><span>Full pace</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="control-note" id="arrow-note">Keep holding and slide to another arrow to turn. <strong>Pause</strong> freezes the sentries too.</p>
+        <div class="settings-transfer" id="settings-transfer" role="group" aria-label="Share game settings">
+          <div class="settings-actions">
+            <button class="plain-button" id="export-settings" type="button">Export settings</button>
+            <button class="plain-button" id="import-settings" type="button">Import settings</button>
+            <button class="plain-button" id="copy-settings-link" type="button">Copy settings link</button>
+            <button class="plain-button" id="reset-mouse-settings" type="button" hidden>Reset mouse settings</button>
+          </div>
+          <input id="settings-file" type="file" accept=".json,application/json" hidden>
+          <input class="settings-link-field" id="settings-link" type="url" aria-label="Settings link" readonly hidden>
+          <p class="settings-status" id="settings-status" role="status"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    "use strict";
+
+    const COLS = 27;
+    const ROWS = 17;
+    const TUNNEL = 8;
+    const TILE = 30;
+    const TURN_ASSIST = .55;
+    const DEFAULT_MOUSE_STEER_DISTANCE = 5;
+    const DEFAULT_MOUSE_REST_DELAY = 180;
+    const DEFAULT_MOUSE_SPEED_PERCENT = 100;
+    const DEFAULT_MOUSE_ARROW_SIZE_PERCENT = 100;
+    const DEFAULT_MOUSE_ARROW_COLOR = "#a4fbff";
+    const DEFAULT_MOUSE_RECENTER_DELAY = 200;
+    const DEFAULT_MOUSE_COUNTDOWN_SIZE_PERCENT = 100;
+    const DEFAULT_MOUSE_COUNTDOWN_COLOR = "#f1f6ff";
+    const SETTINGS_FILE_FORMAT = "pacman-settings";
+    const SETTINGS_FILE_VERSION = 1;
+    const MAX_SETTINGS_FILE_BYTES = 64 * 1024;
+    const PUBLIC_GAME_URL = "https://ikamy.ch/jeux/pacman/";
+    const SETTINGS_LINK_PARAM = "reglages";
+    const RECENTER_MOVE_DISTANCE = 2;
+    const EXPANDED_EDGE_DISTANCE = 10;
+    const DEFAULT_MOUSE_CONTINUE_AT_EDGE = true;
+    const MAX_GAME_STEP = .05;
+    const MAX_BACKGROUND_CATCH_UP = 2;
+    const WIDTH = COLS * TILE;
+    const HEIGHT = ROWS * TILE;
+    const MOVES = {
+      up: { x: 0, y: -1, back: "down", angle: -Math.PI / 2 },
+      left: { x: -1, y: 0, back: "right", angle: Math.PI },
+      down: { x: 0, y: 1, back: "up", angle: Math.PI / 2 },
+      right: { x: 1, y: 0, back: "left", angle: 0 }
+    };
+    const DIRECTIONS = Object.keys(MOVES);
+    const STEERING_ARROW = polygon([[-11, -3.5], [0, -3.5], [0, -9], [11, 0], [0, 9], [0, 3.5], [-11, 3.5]]);
+    const PACES = {
+      relaxed: { runner: 3.45, sentry: 2.1, power: 8, delays: [2.5, 7, 11], detail: "More time to turn" },
+      arcade: { runner: 5.45, sentry: 4.05, power: 6, delays: [1.6, 4, 7], detail: "Faster movement" }
+    };
+    const SHAPES = [
+      box(2, 2, 4, 2), box(7, 2, 5, 1), box(13, 2, 3, 1),
+      box(17, 2, 3, 2), box(21, 2, 4, 2),
+      box(2, 5, 3, 2), [[7, 4], [9, 4], [9, 5], [12, 5], [12, 7], [7, 7]],
+      [[13, 4], [15, 4], [15, 5], [14, 5], [14, 6], [13, 6]],
+      box(16, 5, 3, 2), box(21, 5, 4, 2),
+      [[6, 8], [9, 8], [9, 9], [7, 9], [7, 12], [6, 12]],
+      box(10, 8, 7, 3),
+      [[18, 8], [21, 8], [21, 12], [20, 12], [20, 9], [18, 9]],
+      box(2, 10, 3, 1), box(22, 10, 3, 1),
+      box(3, 12, 2, 2), box(8, 12, 4, 2),
+      [[13, 12], [14, 12], [14, 13], [17, 13], [17, 14], [13, 14]],
+      box(18, 12, 1, 2), box(22, 12, 3, 2)
+    ];
+    const SENTRY_TYPES = [
+      { x: 24, y: 4, color: "#ff729e", patrol: { x: 25, y: 1 } },
+      { x: 2, y: 13, color: "#61e3ed", patrol: { x: 1, y: 15 } },
+      { x: 23, y: 14, color: "#ac90ff", patrol: { x: 25, y: 15 } }
+    ];
+    const overlayCopy = {
+      ready: ["Ready to run?", "Play with the on-screen controls.", "Play game"],
+      paused: ["Game paused", "Continue whenever you’re ready.", "Resume game"],
+      retry: ["Caught by a sentry", "Your collected dots and score carry over.", "Keep going"],
+      lost: ["Game over", "You’re out of lives.", "Play again"],
+      cleared: ["Maze cleared!", "The next level is ready.", "Next level"]
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const maze = $("maze");
+    const context = maze.getContext("2d");
+    const backdrop = document.createElement("canvas");
+    const walls = backdrop.getContext("2d");
+    const steering = $("steering");
+    const directionButtons = [...steering.querySelectorAll("[data-dir]")];
+    const controlModes = [...document.querySelectorAll("[data-control-mode]")];
+    const mousePracticeButton = $("mouse-practice");
+    const mouseRecenterButton = $("mouse-recenter");
+    const mouseRecenterDelayInput = $("mouse-recenter-delay");
+    const mouseCountdownSizeInput = $("mouse-countdown-size");
+    const mouseCountdownColorInput = $("mouse-countdown-color");
+    const mouseStopButtons = [...document.querySelectorAll("[data-mouse-stop]")];
+    const mouseRestDelayInput = $("mouse-rest-delay");
+    const mouseSensitivity = $("mouse-sensitivity");
+    const mouseArrowSizeInput = $("mouse-arrow-size");
+    const mouseArrowColorInput = $("mouse-arrow-color");
+    const mouseRunnerSpeedInput = $("mouse-runner-speed");
+    const mouseSentrySpeedInput = $("mouse-sentry-speed");
+    const mouseAreas = [...document.querySelectorAll("[data-mouse-area]")];
+    const paceButtons = [...document.querySelectorAll("[data-pace]")];
+    const settingsTransfer = $("settings-transfer");
+    const importSettingsButton = $("import-settings");
+    const settingsFileInput = $("settings-file");
+    const settingsLinkField = $("settings-link");
+    const fullscreenPrompt = $("fullscreen-prompt");
+
+    let phase = "ready";
+    let gameExpanded = false;
+    let steeringMode = readPreference("steering", "arrows") === "mouse" ? "mouse" : "arrows";
+    let mousePractice = readPreference("mouse-practice", "false") === "true";
+    let mouseRecenter = readPreference("mouse-recenter", "false") === "true";
+    let mouseContinueAtEdge = readPreference("mouse-continue-at-edge", String(DEFAULT_MOUSE_CONTINUE_AT_EDGE)) === "true";
+    let mouseRecenterDelay = DEFAULT_MOUSE_RECENTER_DELAY;
+    let mouseCountdownSizePercent = DEFAULT_MOUSE_COUNTDOWN_SIZE_PERCENT;
+    let mouseCountdownColor = DEFAULT_MOUSE_COUNTDOWN_COLOR;
+    let mouseCountdownBackground = "#10192c";
+    let mouseStopMode = readPreference("mouse-stop", "click") === "rest" ? "rest" : "click";
+    let mouseRestDelay = DEFAULT_MOUSE_REST_DELAY;
+    let mouseSteerDistance = DEFAULT_MOUSE_STEER_DISTANCE;
+    let mouseArrowSizePercent = DEFAULT_MOUSE_ARROW_SIZE_PERCENT;
+    let mouseArrowColor = DEFAULT_MOUSE_ARROW_COLOR;
+    let mouseArrowOutline = "#080c18";
+    let mouseRunnerSpeedPercent = DEFAULT_MOUSE_SPEED_PERCENT;
+    let mouseSentrySpeedPercent = DEFAULT_MOUSE_SPEED_PERCENT;
+    let pace = readPreference("pace", "relaxed") === "arcade" ? "arcade" : "relaxed";
+    let best = Math.max(0, Number(readPreference("best", "0")) || 0);
+    let sound = false;
+    let audio;
+    let silentDots = false;
+    let score, lives, level, dots, open, mirrored, runner, sentries, elapsed, poweredUntil;
+    let sentryReleaseStart = 0;
+    let renderScale = 1;
+    let boardScale = 1;
+    let lastFrame;
+    let backgroundTimer = null;
+    let shownDirection = null;
+    let heldDirection = null;
+    let heldPointer = null;
+    let heldKey = null;
+    let mouseOrigin = null;
+    let mousePosition = null;
+    let mouseRestOrigin = null;
+    let mouseStopTimer = null;
+    let mouseRecenterStartedAt = null;
+    let mouseRecenterOrigin = null;
+    let mouseRecenterTimer = null;
+
+    function box(x, y, w, h) {
+      return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+    }
+
+    function readPreference(key, fallback) {
+      try { return localStorage.getItem("neon-maze-" + key) ?? fallback; }
+      catch { return fallback; }
+    }
+
+    function writePreference(key, value) {
+      try { localStorage.setItem("neon-maze-" + key, String(value)); }
+      catch { /* The game still works when browser storage is unavailable. */ }
+    }
+
+    function actor(x, y, facing = "right") {
+      return { x, y, facing, direction: null, next: null, step: 0 };
+    }
+
+    function mirror(x) {
+      return mirrored ? COLS - 1 - x : x;
+    }
+
+    function resetActors() {
+      runner = { ...actor(mirror(13), 15), blocked: false };
+      elapsed = 0;
+      poweredUntil = 0;
+      resetSentries();
+    }
+
+    function resetSentries() {
+      sentryReleaseStart = elapsed;
+      sentries = SENTRY_TYPES.map((type, index) => ({
+        ...actor(mirror(type.x), type.y, index === 1 ? "right" : "left"),
+        color: type.color,
+        index,
+        home: { x: mirror(type.x), y: type.y },
+        patrol: { x: mirror(type.patrol.x), y: type.patrol.y },
+        respawn: 0,
+        released: false
+      }));
+    }
+
+    function newLevel() {
+      mirrored = level % 2 === 0;
+      const shapes = SHAPES.map((vertices) => vertices.map(([x, y]) => [mirrored ? COLS - x : x, y]));
+      const solid = shapes.map((vertices) => polygon(vertices));
+      context.save();
+      context.resetTransform();
+      open = Array.from({ length: ROWS }, (_, y) => Array.from({ length: COLS }, (_, x) => {
+        if (x === 0 || x === COLS - 1) return y === TUNNEL;
+        if (y === 0 || y === ROWS - 1) return false;
+        return !solid.some((shape) => context.isPointInPath(shape, x + .5, y + .5));
+      }));
+      context.restore();
+      dots = new Map();
+      for (let y = 1; y < ROWS - 1; y++) {
+        for (let x = 1; x < COLS - 1; x++) {
+          if (!open[y][x] || (x === 13 && y === 15)) continue;
+          const corner = (x === 1 || x === COLS - 2) && (y === 1 || y === ROWS - 2);
+          dots.set(y * COLS + x, corner ? 50 : 10);
+        }
+      }
+      resetActors();
+      paintWalls();
+      updateScoreboard();
+    }
+
+    function newGame() {
+      score = 0;
+      level = 1;
+      lives = 3;
+      newLevel();
+      setPhase("ready");
+    }
+
+    function setPhase(next) {
+      const directionWasHeld = heldDirection !== null;
+      phase = next;
+      if (phase !== "running") {
+        clearSteering();
+        clearInterval(backgroundTimer);
+        backgroundTimer = null;
+      }
+      updateOverlay();
+      updateControls();
+      refreshSteering();
+      if (directionWasHeld && phase !== "running") draw();
+    }
+
+    function updateOverlay() {
+      const next = phase;
+      const copy = overlayCopy[next];
+      $("overlay").hidden = !copy;
+      if (copy) {
+        const [title, description, action] = copy;
+        $("overlay-title").textContent = title;
+        const mouseHelp = gameExpanded ? "Move your mouse anywhere in the play area to steer." : "Steer with your mouse over the maze or pad.";
+        $("overlay-description").textContent = next === "ready" && steeringMode === "mouse"
+          ? mouseHelp
+          : description;
+        $("action-label").textContent = action;
+        $("overlay-label").textContent = "Level " + digits(level, 2);
+      }
+    }
+
+    function digits(value, length) {
+      return String(value).padStart(length, "0");
+    }
+
+    function updateScoreboard() {
+      $("score").textContent = digits(score, 5);
+      $("best").textContent = digits(best, 5);
+      $("level").textContent = digits(level, 2);
+      $("lives").setAttribute("aria-label", lives + (lives === 1 ? " life left" : " lives left"));
+      const lost = document.createElement("span");
+      lost.className = "lost";
+      lost.textContent = "♡".repeat(3 - lives);
+      $("lives").replaceChildren("♥".repeat(lives), lost);
+      updateRemaining();
+    }
+
+    function updateRemaining() {
+      const power = sentriesEnabled() ? Math.max(0, Math.ceil(poweredUntil - elapsed)) : 0;
+      const remaining = $("remaining");
+      const label = power ? "Power · " + power + "s" : dots.size + (dots.size === 1 ? " dot left" : " dots left");
+      if (remaining.textContent !== label) {
+        remaining.textContent = label;
+        remaining.classList.toggle("power", power > 0);
+      }
+    }
+
+    function canSteer() {
+      return phase === "ready" || phase === "armed" || phase === "running";
+    }
+
+    function updateControls() {
+      const enabled = steeringMode === "arrows" && canSteer();
+      for (const button of directionButtons) button.disabled = !enabled;
+      const pause = $("pause");
+      pause.disabled = phase !== "paused" && phase !== "running";
+      $("expanded-pause").disabled = pause.disabled;
+      $("expanded-pause").textContent = phase === "paused" ? "Reprendre" : "Pause";
+      $("pause-label").textContent = phase === "paused" ? "Resume game" : "Pause game";
+      pause.firstElementChild.className = "icon " + (phase === "paused" ? "icon-play" : "icon-pause");
+    }
+
+    function refreshSteering() {
+      if (heldDirection !== shownDirection) {
+        for (const button of directionButtons) {
+          button.dataset.current = heldDirection === button.dataset.dir;
+        }
+        shownDirection = heldDirection;
+      }
+
+      const statuses = {
+        ready: "Ready to play", armed: steeringMode === "mouse" ? "Move your mouse" : "Hold an arrow", paused: "Paused",
+        retry: "Life lost", lost: "Game over", cleared: "Maze cleared"
+      };
+      let label = statuses[phase];
+      if (phase === "running") {
+        if (!heldDirection) label = "Stopped";
+        else if (mouseRecenterStartedAt !== null) label = "Recentering mouse";
+        else label = runner.blocked ? "Wall ahead" : "Moving " + heldDirection;
+      }
+      const status = $("drive-status");
+      const tone = phase === "running" && heldDirection && !runner.blocked ? "go" : "wait";
+      if (status.textContent !== label) status.textContent = label;
+      if (status.dataset.tone !== tone) status.dataset.tone = tone;
+    }
+
+    function setSteeringMode(mode) {
+      const sentriesWereEnabled = sentriesEnabled();
+      const changed = mode !== steeringMode;
+      steeringMode = mode;
+      document.body.dataset.steeringMode = mode;
+      const mouse = mode === "mouse";
+      $("arrow-help").hidden = steering.hidden = $("arrow-note").hidden = mouse;
+      $("mouse-controls").hidden = $("mouse-pad").hidden = $("mouse-speed-settings").hidden = !mouse;
+      $("reset-mouse-settings").hidden = !mouse;
+      $("continue-at-edge").hidden = !mouse;
+      if (mouse && settingsTransfer.parentElement !== $("mouse-controls")) $("mouse-steering-help").after(settingsTransfer);
+      if (!mouse && settingsTransfer.parentElement !== $("game-controls")) $("game-controls").append(settingsTransfer);
+      for (const button of controlModes) button.setAttribute("aria-pressed", button.dataset.controlMode === mode);
+      if (changed && phase === "running") setPhase("paused");
+      else {
+        if (changed) clearSteering();
+        updateOverlay();
+        updateControls();
+        refreshSteering();
+      }
+      refreshSentries(sentriesWereEnabled);
+      writePreference("steering", mode);
+    }
+
+    function sentriesEnabled() {
+      return steeringMode !== "mouse" || !mousePractice;
+    }
+
+    function setGameExpanded(expanded) {
+      if (gameExpanded === expanded) return;
+      if (heldDirection) releaseSteering();
+      else clearSteering();
+      gameExpanded = expanded;
+      document.body.dataset.gameExpanded = expanded;
+      $("expanded-actions").hidden = !expanded;
+      updateOverlay();
+      resizeBoard();
+      $(expanded ? "reduce-game" : "expand-game").focus({ preventScroll: true });
+    }
+
+    function confirmGameFullscreen() {
+      if (document.fullscreenElement || matchMedia("(display-mode: fullscreen)").matches) {
+        setGameExpanded(true);
+        return true;
+      }
+      if (!fullscreenPrompt.open) fullscreenPrompt.showModal();
+      return false;
+    }
+
+    async function enterGameFullscreen() {
+      setGameExpanded(true);
+      try {
+        await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+        if (!gameExpanded) await document.exitFullscreen();
+      } catch {
+        // Keep the enlarged layout if the browser declines fullscreen.
+      }
+    }
+
+    function reduceGame() {
+      setGameExpanded(false);
+      if (document.fullscreenElement === document.documentElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function refreshSentries(wereEnabled) {
+      const enabled = sentriesEnabled();
+      $("sentry-legend").hidden = !enabled;
+      $("power-legend").title = enabled ? "Makes sentries vulnerable for a few seconds" : "Worth 50 points";
+      maze.setAttribute("aria-label", enabled
+        ? "Neon maze with blue walls, collectible dots, a golden runner and colorful sentries"
+        : "Neon practice maze with blue walls, collectible dots and a golden runner");
+      if (enabled === wereEnabled) return;
+      if (enabled) resetSentries();
+      updateRemaining();
+      draw();
+    }
+
+    function setMousePractice(enabled) {
+      const sentriesWereEnabled = sentriesEnabled();
+      mousePractice = enabled;
+      mousePracticeButton.setAttribute("aria-pressed", enabled);
+      $("practice-sentries").textContent = enabled ? "Sentries off" : "Sentries on";
+      refreshSentries(sentriesWereEnabled);
+      writePreference("mouse-practice", enabled);
+    }
+
+    function setMouseRecenter(enabled) {
+      mouseRecenter = enabled;
+      mouseRecenterButton.setAttribute("aria-pressed", enabled);
+      $("mouse-recenter-state").textContent = enabled ? "On" : "Off";
+      $("mouse-recenter-help").hidden = !enabled;
+      $("mouse-recenter-delay-setting").hidden = !enabled;
+      $("mouse-countdown-size-setting").hidden = !enabled;
+      $("mouse-countdown-color-setting").hidden = !enabled;
+      if (!enabled && mouseRecenterStartedAt !== null) stopMouseAt(mousePosition);
+      writePreference("mouse-recenter", enabled);
+    }
+
+    function setMouseContinueAtEdge(enabled) {
+      mouseContinueAtEdge = enabled;
+      $("continue-at-edge").setAttribute("aria-pressed", enabled);
+      $("continue-at-edge-state").textContent = enabled ? "Oui" : "Non";
+      if (!enabled && gameExpanded && mouseRecenterStartedAt !== null) stopMouseAt(mousePosition);
+      writePreference("mouse-continue-at-edge", enabled);
+    }
+
+    function setMouseRecenterDelay(value) {
+      const delay = Number(value);
+      mouseRecenterDelayInput.value = Number.isFinite(delay) ? delay : DEFAULT_MOUSE_RECENTER_DELAY;
+      mouseRecenterDelay = mouseRecenterDelayInput.valueAsNumber;
+      const seconds = mouseRecenterDelay / 1000;
+      $("mouse-recenter-delay-value").value = seconds + " s";
+      mouseRecenterDelayInput.setAttribute("aria-valuetext", seconds + (seconds === 1 ? " second" : " seconds") + " before steering resumes");
+      writePreference("mouse-recenter-delay", mouseRecenterDelay);
+      if (mouseRecenterOrigin) scheduleMouseRecenter();
+    }
+
+    function setMouseCountdownSize(value) {
+      const percent = Number(value);
+      mouseCountdownSizeInput.value = Number.isFinite(percent) ? percent : DEFAULT_MOUSE_COUNTDOWN_SIZE_PERCENT;
+      mouseCountdownSizePercent = mouseCountdownSizeInput.valueAsNumber;
+      $("mouse-countdown-size-value").value = mouseCountdownSizePercent + "%";
+      mouseCountdownSizeInput.setAttribute("aria-valuetext", mouseCountdownSizePercent + " percent of standard countdown size");
+      writePreference("mouse-countdown-size", mouseCountdownSizePercent);
+      if (mouseRecenterOrigin) draw();
+    }
+
+    function setMouseCountdownColor(value) {
+      mouseCountdownColorInput.value = /^#[0-9a-f]{6}$/i.test(value) ? value : DEFAULT_MOUSE_COUNTDOWN_COLOR;
+      mouseCountdownColor = mouseCountdownColorInput.value;
+      mouseCountdownBackground = "#10192c";
+      if (mouseCountdownColor !== DEFAULT_MOUSE_COUNTDOWN_COLOR) {
+        mouseCountdownBackground = colorLuminance(mouseCountdownColor) < .179 ? "#ffffff" : "#000000";
+      }
+      writePreference("mouse-countdown-color", mouseCountdownColor);
+      if (mouseRecenterOrigin) draw();
+    }
+
+    function setMouseStop(mode) {
+      if (mode !== mouseStopMode && steeringMode === "mouse" && heldDirection) stopMouseAt(mousePosition);
+      mouseStopMode = mode;
+      $("mouse-rest-delay-setting").hidden = mode !== "rest";
+      for (const button of mouseStopButtons) button.setAttribute("aria-pressed", button.dataset.mouseStop === mode);
+      writePreference("mouse-stop", mode);
+    }
+
+    function setMouseRestDelay(value) {
+      const delay = Number(value);
+      mouseRestDelayInput.value = Number.isFinite(delay) ? delay : DEFAULT_MOUSE_REST_DELAY;
+      mouseRestDelay = mouseRestDelayInput.valueAsNumber;
+      const seconds = mouseRestDelay / 1000;
+      $("mouse-rest-delay-value").value = seconds + " s";
+      mouseRestDelayInput.setAttribute("aria-valuetext", seconds + (seconds === 1 ? " second" : " seconds") + " of stillness");
+      writePreference("mouse-rest-delay", mouseRestDelay);
+      if (mouseRestOrigin) scheduleMouseStop();
+    }
+
+    function setMouseSensitivity(value) {
+      const distance = Number(value);
+      mouseSensitivity.value = Number.isFinite(distance) ? distance : DEFAULT_MOUSE_STEER_DISTANCE;
+      mouseSteerDistance = mouseSensitivity.valueAsNumber;
+      mouseOrigin = mousePosition;
+      $("mouse-sensitivity-value").value = mouseSteerDistance + " px to turn";
+      mouseSensitivity.setAttribute("aria-valuetext", mouseSteerDistance + " pixels of movement to turn");
+      writePreference("mouse-distance", mouseSteerDistance);
+    }
+
+    function setMouseArrowSize(value) {
+      const percent = Number(value);
+      mouseArrowSizeInput.value = Number.isFinite(percent) ? percent : DEFAULT_MOUSE_ARROW_SIZE_PERCENT;
+      mouseArrowSizePercent = mouseArrowSizeInput.valueAsNumber;
+      $("mouse-arrow-size-value").value = mouseArrowSizePercent + "%";
+      mouseArrowSizeInput.setAttribute("aria-valuetext", mouseArrowSizePercent + " percent of standard arrow size");
+      writePreference("mouse-arrow-size", mouseArrowSizePercent);
+      if (steeringMode === "mouse" && heldDirection) draw();
+    }
+
+    function colorLuminance(color) {
+      const [red, green, blue] = [1, 3, 5].map((start) => {
+        const channel = parseInt(color.slice(start, start + 2), 16) / 255;
+        return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+      });
+      return .2126 * red + .7152 * green + .0722 * blue;
+    }
+
+    function setMouseArrowColor(value) {
+      mouseArrowColorInput.value = /^#[0-9a-f]{6}$/i.test(value) ? value : DEFAULT_MOUSE_ARROW_COLOR;
+      mouseArrowColor = mouseArrowColorInput.value;
+      mouseArrowOutline = colorLuminance(mouseArrowColor) < .18 ? "#f1f6ff" : "#080c18";
+      writePreference("mouse-arrow-color", mouseArrowColor);
+      if (steeringMode === "mouse" && heldDirection) draw();
+    }
+
+    function setMouseSpeed(input, value) {
+      const percent = Number(value);
+      input.value = Number.isFinite(percent) ? percent : DEFAULT_MOUSE_SPEED_PERCENT;
+      const selected = input.valueAsNumber;
+      $(input.id + "-value").value = selected + "% of game pace";
+      input.setAttribute("aria-valuetext", selected + " percent of game pace");
+      writePreference(input.id, selected);
+      return selected;
+    }
+
+    function setPace(next) {
+      pace = next;
+      for (const button of paceButtons) button.setAttribute("aria-pressed", button.dataset.pace === pace);
+      $("pace-detail").textContent = PACES[pace].detail;
+      writePreference("pace", pace);
+    }
+
+    function settingsData() {
+      const settings = {
+        mode: steeringMode, pace, practice: mousePractice,
+        recenter: mouseRecenter, recenterDelay: mouseRecenterDelay, continueAtEdge: mouseContinueAtEdge,
+        countdownSize: mouseCountdownSizePercent, countdownColor: mouseCountdownColor,
+        stopMode: mouseStopMode, stopDelay: mouseRestDelay, sensitivity: mouseSteerDistance,
+        arrowSize: mouseArrowSizePercent, arrowColor: mouseArrowColor,
+        runnerSpeed: mouseRunnerSpeedPercent, sentrySpeed: mouseSentrySpeedPercent
+      };
+      return { format: SETTINGS_FILE_FORMAT, version: SETTINGS_FILE_VERSION, settings };
+    }
+
+    function exportSettings() {
+      const blob = new Blob([JSON.stringify(settingsData(), null, 2) + "\n"], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "pacman-reglages.json";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showSettingsStatus("Settings file exported.");
+    }
+
+    function buildSettingsLink() {
+      const url = new URL(PUBLIC_GAME_URL);
+      if (window.location.protocol === "https:" && [url.hostname, "www." + url.hostname].includes(window.location.hostname)) {
+        url.hostname = window.location.hostname;
+      }
+      url.hash = new URLSearchParams({ [SETTINGS_LINK_PARAM]: JSON.stringify(settingsData()) }).toString();
+      return url.href;
+    }
+
+    async function copySettingsLink() {
+      const link = buildSettingsLink();
+      if (navigator.clipboard?.writeText) {
+        try {
+          await navigator.clipboard.writeText(link);
+          settingsLinkField.hidden = true;
+          showSettingsStatus("Settings link copied.");
+          return;
+        } catch {
+          // The selectable field is available when the browser denies clipboard access.
+        }
+      }
+      settingsLinkField.value = link;
+      settingsLinkField.hidden = false;
+      settingsLinkField.focus({ preventScroll: true });
+      settingsLinkField.select();
+      try {
+        if (document.execCommand("copy")) {
+          settingsLinkField.hidden = true;
+          $("copy-settings-link").focus({ preventScroll: true });
+          showSettingsStatus("Settings link copied.");
+          return;
+        }
+      } catch {
+        // Leave the link selected for copying from the field.
+      }
+      showSettingsStatus("Copy the selected link from the field.");
+    }
+
+    function validSettingsFile(data) {
+      const settings = data?.settings;
+      if (data?.format !== SETTINGS_FILE_FORMAT || data.version !== SETTINGS_FILE_VERSION || !settings || typeof settings !== "object") return false;
+      if (!["arrows", "mouse"].includes(settings.mode) || typeof settings.pace !== "string" || !Object.hasOwn(PACES, settings.pace)) return false;
+      if (typeof settings.practice !== "boolean" || typeof settings.recenter !== "boolean") return false;
+      if (Object.hasOwn(settings, "continueAtEdge") && typeof settings.continueAtEdge !== "boolean") return false;
+      if (!["click", "rest"].includes(settings.stopMode)) return false;
+      const colors = [settings.arrowColor, settings.countdownColor];
+      if (!colors.every(color => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color))) return false;
+
+      const ranges = [
+        [mouseRecenterDelayInput, settings.recenterDelay],
+        [mouseCountdownSizeInput, settings.countdownSize],
+        [mouseRestDelayInput, settings.stopDelay],
+        [mouseSensitivity, settings.sensitivity],
+        [mouseArrowSizeInput, settings.arrowSize],
+        [mouseRunnerSpeedInput, settings.runnerSpeed],
+        [mouseSentrySpeedInput, settings.sentrySpeed]
+      ];
+      return ranges.every(([input, value]) => {
+        const min = Number(input.min);
+        return Number.isInteger(value) && value >= min && value <= Number(input.max)
+          && (value - min) % Number(input.step || 1) === 0;
+      });
+    }
+
+    function applySettings(settings) {
+      if (phase === "running") setPhase("paused");
+      settingsLinkField.hidden = true;
+      setPace(settings.pace);
+      setMousePractice(settings.practice);
+      setMouseRecenter(settings.recenter);
+      if (typeof settings.continueAtEdge === "boolean") setMouseContinueAtEdge(settings.continueAtEdge);
+      setMouseRecenterDelay(settings.recenterDelay);
+      setMouseCountdownSize(settings.countdownSize);
+      setMouseCountdownColor(settings.countdownColor);
+      setMouseStop(settings.stopMode);
+      setMouseRestDelay(settings.stopDelay);
+      setMouseSensitivity(settings.sensitivity);
+      setMouseArrowSize(settings.arrowSize);
+      setMouseArrowColor(settings.arrowColor);
+      mouseRunnerSpeedPercent = setMouseSpeed(mouseRunnerSpeedInput, settings.runnerSpeed);
+      mouseSentrySpeedPercent = setMouseSpeed(mouseSentrySpeedInput, settings.sentrySpeed);
+      setSteeringMode(settings.mode);
+    }
+
+    function resetMouseSettings() {
+      applySettings({
+        mode: steeringMode,
+        pace,
+        practice: false,
+        recenter: false,
+        continueAtEdge: DEFAULT_MOUSE_CONTINUE_AT_EDGE,
+        recenterDelay: DEFAULT_MOUSE_RECENTER_DELAY,
+        countdownSize: DEFAULT_MOUSE_COUNTDOWN_SIZE_PERCENT,
+        countdownColor: DEFAULT_MOUSE_COUNTDOWN_COLOR,
+        stopMode: "click",
+        stopDelay: DEFAULT_MOUSE_REST_DELAY,
+        sensitivity: DEFAULT_MOUSE_STEER_DISTANCE,
+        arrowSize: DEFAULT_MOUSE_ARROW_SIZE_PERCENT,
+        arrowColor: DEFAULT_MOUSE_ARROW_COLOR,
+        runnerSpeed: DEFAULT_MOUSE_SPEED_PERCENT,
+        sentrySpeed: DEFAULT_MOUSE_SPEED_PERCENT
+      });
+      showSettingsStatus("Mouse settings reset to defaults.");
+    }
+
+    function showSettingsStatus(message, error = false) {
+      const status = $("settings-status");
+      status.dataset.error = error;
+      status.textContent = message;
+    }
+
+    async function importSettings() {
+      const file = settingsFileInput.files[0];
+      settingsFileInput.value = "";
+      if (!file) return;
+      importSettingsButton.disabled = true;
+      const restoreFocus = document.activeElement === importSettingsButton || document.activeElement === document.body;
+      try {
+        if (file.size > MAX_SETTINGS_FILE_BYTES) throw new Error("Settings file is too large");
+        const data = JSON.parse(await file.text());
+        if (!validSettingsFile(data)) throw new Error("Invalid settings file");
+        applySettings(data.settings);
+        showSettingsStatus("Settings imported.");
+      } catch {
+        showSettingsStatus("Could not import this file. Choose a settings file exported from Pacman.", true);
+      } finally {
+        importSettingsButton.disabled = false;
+        if (restoreFocus && document.activeElement === document.body) importSettingsButton.focus({ preventScroll: true });
+      }
+    }
+
+    function importSettingsLink() {
+      const fragment = window.location.hash;
+      if (!fragment.startsWith("#" + SETTINGS_LINK_PARAM + "=")) return;
+      try {
+        if (fragment.length > MAX_SETTINGS_FILE_BYTES) throw new Error("Settings link is too long");
+        const raw = new URLSearchParams(fragment.slice(1)).get(SETTINGS_LINK_PARAM);
+        const data = JSON.parse(raw);
+        if (!validSettingsFile(data)) throw new Error("Invalid settings link");
+        applySettings(data.settings);
+        showSettingsStatus("Settings loaded from the link.");
+      } catch {
+        showSettingsStatus("Could not load settings from this link.", true);
+      }
+
+      // Consume the fragment once so later changes are kept when the page is refreshed.
+      const url = new URL(window.location.href);
+      url.hash = "";
+      try { window.history.replaceState(window.history.state, "", url); }
+      catch { /* Loading settings still works in browsers that restrict history updates. */ }
+    }
+
+    function neighbor(x, y, direction) {
+      const move = MOVES[direction];
+      const nextX = (x + move.x + COLS) % COLS;
+      const nextY = y + move.y;
+      return open[nextY]?.[nextX] ? { x: nextX, y: nextY } : null;
+    }
+
+    function aimRunner(direction) {
+      if (!runner.next) {
+        if (!neighbor(runner.x, runner.y, direction)) return false;
+        runner.facing = direction;
+        return true;
+      }
+      if (runner.direction === direction) return true;
+      if (direction === MOVES[runner.direction].back) {
+        const previous = { x: runner.x, y: runner.y };
+        runner.x = runner.next.x;
+        runner.y = runner.next.y;
+        runner.next = previous;
+        runner.step = 1 - runner.step;
+        runner.direction = direction;
+        runner.facing = direction;
+        return true;
+      }
+
+      // Align to the nearest open junction within reach of this turn.
+      const from = { x: runner.x, y: runner.y, distance: runner.step };
+      const to = { ...runner.next, distance: 1 - runner.step };
+      const ends = from.distance <= to.distance ? [from, to] : [to, from];
+      const corner = ends.find(({ x, y, distance }) => distance <= TURN_ASSIST && neighbor(x, y, direction));
+      if (!corner) return false;
+      runner.x = corner.x;
+      runner.y = corner.y;
+      runner.next = null;
+      runner.step = 0;
+      runner.facing = direction;
+      return collect();
+    }
+
+    function steer(direction) {
+      if (!canSteer() || direction === heldDirection) return;
+      const now = performance.now();
+      if (phase === "running") tick(now);
+      if (!canSteer()) {
+        draw();
+        return;
+      }
+      heldDirection = direction;
+      runner.blocked = false;
+      if (phase !== "running") {
+        lastFrame = now;
+        setPhase("running");
+      }
+      runner.blocked = !aimRunner(direction);
+      refreshSteering();
+      draw();
+    }
+
+    function clearSteering() {
+      const pointer = heldPointer;
+      heldDirection = null;
+      heldPointer = null;
+      heldKey = null;
+      clearTimeout(mouseStopTimer);
+      mouseStopTimer = null;
+      mouseOrigin = mousePosition = mouseRestOrigin = null;
+      clearTimeout(mouseRecenterTimer);
+      mouseRecenterTimer = null;
+      mouseRecenterStartedAt = mouseRecenterOrigin = null;
+      if (pointer !== null && steering.hasPointerCapture(pointer)) steering.releasePointerCapture(pointer);
+    }
+
+    function releaseSteering() {
+      if (phase === "running") tick(performance.now());
+      clearSteering();
+      refreshSteering();
+      draw();
+    }
+
+    function canDriveWithMouse(event) {
+      return steeringMode === "mouse" && event.pointerType !== "touch" && (phase === "armed" || phase === "running");
+    }
+
+    function keepsMovingOutsideGame() {
+      return gameExpanded && steeringMode === "mouse" && mouseContinueAtEdge;
+    }
+
+    function stopMouseAt(point) {
+      if (heldDirection) releaseSteering();
+      mouseOrigin = mousePosition = point;
+    }
+
+    function scheduleMouseStop() {
+      if (mouseRecenterStartedAt !== null) return;
+      clearTimeout(mouseStopTimer);
+      const remaining = mouseRestDelay - (performance.now() - mouseRestOrigin.time);
+      if (remaining <= 0) stopMouseAt(mousePosition);
+      else mouseStopTimer = setTimeout(() => stopMouseAt(mousePosition), remaining);
+    }
+
+    function leaveMouseArea(event) {
+      if (!canDriveWithMouse(event)) return;
+      const next = event.relatedTarget;
+      if (!gameExpanded && next instanceof Node && mouseAreas.some((surface) => surface.contains(next))) return;
+      if (!heldDirection || (!mouseRecenter && !keepsMovingOutsideGame())) {
+        stopMouseAt(null);
+        return;
+      }
+      beginMouseRecenter();
+    }
+
+    function beginMouseRecenter() {
+      mouseRecenterStartedAt ??= performance.now();
+      clearTimeout(mouseStopTimer);
+      clearTimeout(mouseRecenterTimer);
+      mouseStopTimer = mouseRecenterTimer = null;
+      mouseOrigin = mousePosition = mouseRecenterOrigin = null;
+      refreshSteering();
+    }
+
+    function settleMouseAfterReturning(point) {
+      mousePosition = point;
+      if (!mouseRecenter) {
+        finishMouseRecenter();
+        return;
+      }
+      if (mouseRecenterOrigin && Math.max(Math.abs(point.x - mouseRecenterOrigin.x), Math.abs(point.y - mouseRecenterOrigin.y)) < RECENTER_MOVE_DISTANCE) return;
+      mouseRecenterOrigin = { ...point, time: performance.now() };
+      scheduleMouseRecenter();
+    }
+
+    function scheduleMouseRecenter() {
+      clearTimeout(mouseRecenterTimer);
+      const remaining = mouseRecenterTimeLeft();
+      if (remaining <= 0) finishMouseRecenter();
+      else mouseRecenterTimer = setTimeout(finishMouseRecenter, remaining);
+    }
+
+    function mouseRecenterTimeLeft() {
+      return mouseRecenterDelay - (performance.now() - mouseRecenterOrigin.time);
+    }
+
+    function finishMouseRecenter() {
+      const pause = performance.now() - mouseRecenterStartedAt;
+      mouseRecenterStartedAt = mouseRecenterOrigin = mouseRecenterTimer = null;
+      mouseOrigin = mousePosition;
+      if (mouseRestOrigin) {
+        // Resume the stop delay with the time that was left at the edge.
+        mouseRestOrigin = { ...mousePosition, time: mouseRestOrigin.time + pause };
+        scheduleMouseStop();
+      }
+      refreshSteering();
+      draw();
+    }
+
+    function driveWithMouse(event) {
+      if (!canDriveWithMouse(event)) return;
+      const point = { x: event.clientX, y: event.clientY };
+      if (mouseRecenterStartedAt !== null) {
+        if (isAtExpandedEdge(point)) beginMouseRecenter();
+        else settleMouseAfterReturning(point);
+        return;
+      }
+      mousePosition = point;
+      if (!mouseOrigin || event.buttons) {
+        mouseOrigin = point;
+        return;
+      }
+
+      const dx = point.x - mouseOrigin.x;
+      const dy = point.y - mouseOrigin.y;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) >= mouseSteerDistance) {
+        mouseOrigin = point;
+        const horizontal = Math.abs(dx) >= Math.abs(dy);
+        steer(horizontal ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
+      }
+
+      if (heldDirection && isAtExpandedEdge(point)) beginMouseRecenter();
+      else updateMouseStopTimer(point);
+    }
+
+    function updateMouseStopTimer(point) {
+      if (mouseStopMode !== "rest" || !heldDirection) return;
+      const restDistance = Math.min(mouseSteerDistance, DEFAULT_MOUSE_STEER_DISTANCE);
+      if (mouseRestOrigin && Math.max(Math.abs(point.x - mouseRestOrigin.x), Math.abs(point.y - mouseRestOrigin.y)) < restDistance) return;
+      mouseRestOrigin = { ...point, time: performance.now() };
+      scheduleMouseStop();
+    }
+
+    function isAtExpandedEdge(point) {
+      if (!keepsMovingOutsideGame()) return false;
+      const right = window.innerWidth - EXPANDED_EDGE_DISTANCE - 1;
+      const bottom = window.innerHeight - EXPANDED_EDGE_DISTANCE - 1;
+      return point.x <= EXPANDED_EDGE_DISTANCE || point.x >= right
+        || point.y <= EXPANDED_EDGE_DISTANCE || point.y >= bottom;
+    }
+
+    function isMouseControl(target) {
+      return target instanceof Element && target.closest("button, a, input");
+    }
+
+    function stopMouseWithClick(event) {
+      if (canDriveWithMouse(event) && event.button === 0 && !isMouseControl(event.target)) {
+        stopMouseAt({ x: event.clientX, y: event.clientY });
+      }
+    }
+
+    function returnMouseToArea(event) {
+      if (!canDriveWithMouse(event) || mouseRecenterStartedAt === null || isMouseControl(event.target)) return;
+      const point = { x: event.clientX, y: event.clientY };
+      if (!isAtExpandedEdge(point)) settleMouseAfterReturning(point);
+    }
+
+    function chooseRunnerMove() {
+      if (neighbor(runner.x, runner.y, heldDirection)) return heldDirection;
+      runner.blocked = true;
+      return null;
+    }
+
+    function advance(unit, distance, choose, arrive) {
+      while (distance > 0.000001) {
+        if (!unit.next) {
+          const direction = choose(unit);
+          if (!direction) return;
+          unit.next = neighbor(unit.x, unit.y, direction);
+          unit.direction = direction;
+          unit.facing = direction;
+        }
+        const move = Math.min(distance, 1 - unit.step);
+        distance -= move;
+        unit.step += move;
+        if (unit.step < 1) return;
+        unit.x = unit.next.x;
+        unit.y = unit.next.y;
+        unit.next = null;
+        unit.step = 0;
+        if (arrive && !arrive()) return;
+      }
+    }
+
+    function addScore(points) {
+      score += points;
+      if (score > best) {
+        best = score;
+        writePreference("best", best);
+      }
+      updateScoreboard();
+    }
+
+    function collect() {
+      const key = runner.y * COLS + runner.x;
+      const points = dots.get(key);
+      if (!points) return true;
+      dots.delete(key);
+      if (points === 50) {
+        poweredUntil = elapsed + PACES[pace].power;
+        tone(560, .16, "triangle", 880);
+      } else {
+        silentDots = !silentDots;
+        if (!silentDots) tone(280, .07, "triangle", 430);
+      }
+      addScore(points);
+      if (dots.size === 0) {
+        tone(480, .36, "triangle", 960);
+        setPhase("cleared");
+        return false;
+      }
+      return true;
+    }
+
+    function distancesFrom(point) {
+      const distances = new Int16Array(COLS * ROWS).fill(-1);
+      distances[point.y * COLS + point.x] = 0;
+      const queue = [point];
+      for (let i = 0; i < queue.length; i++) {
+        const { x, y } = queue[i];
+        for (const direction of DIRECTIONS) {
+          const next = neighbor(x, y, direction);
+          if (!next) continue;
+          const key = next.y * COLS + next.x;
+          if (distances[key] !== -1) continue;
+          distances[key] = distances[y * COLS + x] + 1;
+          queue.push(next);
+        }
+      }
+      return distances;
+    }
+
+    function chooseSentryMove(unit) {
+      const opposite = MOVES[unit.direction]?.back;
+      const exits = DIRECTIONS.filter((direction) => neighbor(unit.x, unit.y, direction));
+      if (exits.length === 1) return exits[0];
+      const frightened = elapsed < poweredUntil;
+      const chasing = pace === "arcade" || unit.index === 0 || (elapsed + unit.index * 3) % 11 > 6;
+      const playerTile = runner.step >= .5 ? runner.next : runner;
+      const target = frightened || chasing ? playerTile : unit.patrol;
+      const distances = distancesFrom(target);
+      let preferred = null;
+      let rating = Infinity;
+      for (const direction of exits) {
+        if (direction === opposite) continue;
+        const next = neighbor(unit.x, unit.y, direction);
+        const distance = distances[next.y * COLS + next.x];
+        const cost = frightened ? -distance : distance;
+        if (cost < rating) {
+          rating = cost;
+          preferred = direction;
+        }
+      }
+      return preferred;
+    }
+
+    function position(unit) {
+      const move = MOVES[unit.direction];
+      return {
+        x: (unit.x + .5 + (move ? move.x * unit.step : 0) + COLS) % COLS,
+        y: unit.y + .5 + (move ? move.y * unit.step : 0)
+      };
+    }
+
+    function collide(unit) {
+      const player = position(runner);
+      const sentry = position(unit);
+      const deltaX = Math.abs(player.x - sentry.x);
+      if (Math.hypot(Math.min(deltaX, COLS - deltaX), player.y - sentry.y) >= .63) return;
+      if (elapsed < poweredUntil) {
+        Object.assign(unit, actor(unit.home.x, unit.home.y), { respawn: elapsed + 3.5 });
+        tone(330, .23, "triangle", 920);
+        addScore(200);
+      } else {
+        lives--;
+        tone(270, .3, "sine", 90);
+        updateScoreboard();
+        setPhase(lives ? "retry" : "lost");
+      }
+    }
+
+    function update(dt) {
+      elapsed += dt;
+      const rules = PACES[pace];
+      const boost = Math.min((level - 1) * .09, .8);
+      const mouse = steeringMode === "mouse";
+      if (heldDirection && !runner.blocked) {
+        const scale = mouse ? mouseRunnerSpeedPercent / 100 : 1;
+        advance(runner, dt * (rules.runner + boost) * scale, chooseRunnerMove, collect);
+      }
+      if (sentriesEnabled()) {
+        const sentryScale = mouse ? mouseSentrySpeedPercent / 100 : 1;
+        for (const sentry of sentries) {
+          if (phase !== "running") break;
+          if (elapsed < sentry.respawn) continue;
+          if (!sentry.released) {
+            if (elapsed - sentryReleaseStart < rules.delays[sentry.index]) continue;
+            sentry.released = true;
+          }
+          const speed = elapsed < poweredUntil ? rules.sentry * .73 : rules.sentry + boost;
+          advance(sentry, dt * speed * sentryScale, chooseSentryMove);
+          collide(sentry);
+        }
+      }
+      updateRemaining();
+      refreshSteering();
+    }
+
+    function polygon(vertices) {
+      const path = new Path2D();
+      path.moveTo(...vertices[0]);
+      for (const vertex of vertices.slice(1)) path.lineTo(...vertex);
+      path.closePath();
+      return path;
+    }
+
+    function softPolygon(vertices, corner) {
+      const path = new Path2D();
+      const final = vertices.at(-1);
+      const first = vertices[0];
+      path.moveTo((final[0] + first[0]) / 2, (final[1] + first[1]) / 2);
+      for (let i = 0; i < vertices.length; i++) {
+        const [x, y] = vertices[i];
+        const [nextX, nextY] = vertices[(i + 1) % vertices.length];
+        path.arcTo(x, y, (x + nextX) / 2, (y + nextY) / 2, corner);
+      }
+      path.closePath();
+      return path;
+    }
+
+    function paintWalls() {
+      walls.setTransform(renderScale, 0, 0, renderScale, 0, 0);
+      const background = walls.createLinearGradient(0, 0, WIDTH, HEIGHT);
+      background.addColorStop(0, "#0c1327");
+      background.addColorStop(.54, "#090e20");
+      background.addColorStop(1, "#100f28");
+      walls.fillStyle = background;
+      walls.fillRect(0, 0, WIDTH, HEIGHT);
+
+      for (let i = 0; i < SHAPES.length; i++) {
+        const shape = SHAPES[i].map(([x, y]) => [(mirrored ? COLS - x : x) * TILE, y * TILE]);
+        const path = softPolygon(shape, 10);
+        const violet = [3, 6, 11, 17].includes(i);
+        walls.fillStyle = violet ? "#1b1c3a" : "#151e3f";
+        walls.strokeStyle = violet ? "#554392" : "#263d87";
+        walls.lineWidth = 7;
+        walls.stroke(path);
+        walls.fill(path);
+        walls.strokeStyle = violet ? "#9e80ee" : "#6381eb";
+        walls.lineWidth = 1.45;
+        walls.stroke(path);
+      }
+
+      const frame = new Path2D();
+      const topGate = (TUNNEL + .5) * TILE - 20;
+      const bottomGate = topGate + 40;
+      frame.moveTo(0, topGate);
+      frame.lineTo(12, topGate);
+      frame.arcTo(14, topGate, 14, 14, 4);
+      frame.arcTo(14, 14, WIDTH - 14, 14, 17);
+      frame.arcTo(WIDTH - 14, 14, WIDTH - 14, topGate, 17);
+      frame.arcTo(WIDTH - 14, topGate, WIDTH, topGate, 4);
+      frame.lineTo(WIDTH, topGate);
+      frame.moveTo(0, bottomGate);
+      frame.lineTo(12, bottomGate);
+      frame.arcTo(14, bottomGate, 14, HEIGHT - 14, 4);
+      frame.arcTo(14, HEIGHT - 14, WIDTH - 14, HEIGHT - 14, 17);
+      frame.arcTo(WIDTH - 14, HEIGHT - 14, WIDTH - 14, bottomGate, 17);
+      frame.arcTo(WIDTH - 14, bottomGate, WIDTH, bottomGate, 4);
+      frame.lineTo(WIDTH, bottomGate);
+      walls.lineWidth = 8;
+      walls.strokeStyle = "#263976";
+      walls.stroke(frame);
+      walls.lineWidth = 2;
+      walls.strokeStyle = "#7796ff";
+      walls.stroke(frame);
+
+      walls.strokeStyle = "#78b9ed60";
+      walls.lineWidth = 1.4;
+      for (const x of [11, 22, WIDTH - 11, WIDTH - 22]) {
+        const center = (TUNNEL + .5) * TILE;
+        const offset = x < WIDTH / 2 ? -4 : 4;
+        walls.beginPath();
+        walls.moveTo(x, center - 5);
+        walls.lineTo(x + offset, center);
+        walls.lineTo(x, center + 5);
+        walls.stroke();
+      }
+
+      walls.fillStyle = "#8077bd70";
+      for (const offset of [-25, 0, 25]) {
+        const x = WIDTH / 2 + offset;
+        walls.fill(polygon([[x, 277], [x + 6, 285], [x, 293], [x - 6, 285]]));
+      }
+    }
+
+    function drawDots() {
+      for (const [key, value] of dots) {
+        const x = (key % COLS + .5) * TILE;
+        const y = (Math.floor(key / COLS) + .5) * TILE;
+        context.beginPath();
+        context.arc(x, y, value === 50 ? 6.2 : 2.2, 0, Math.PI * 2);
+        context.fillStyle = value === 50 ? "#ffe38a" : "#eab79e";
+        if (value === 50) {
+          context.shadowColor = "#ffbb5d";
+          context.shadowBlur = 11;
+        }
+        context.fill();
+        context.shadowBlur = 0;
+      }
+    }
+
+    function drawWrapped(unit, paint) {
+      const { x, y } = position(unit);
+      for (const shift of [0, -COLS, COLS]) {
+        const left = (x + shift) * TILE;
+        if (left < -18 || left > WIDTH + 18) continue;
+        context.save();
+        context.translate(left, y * TILE);
+        paint(unit);
+        context.restore();
+      }
+    }
+
+    function drawRunner(unit) {
+      context.rotate(MOVES[unit.facing].angle);
+      const shell = softPolygon([[-11, -7], [-5, -11], [6, -11], [12, -5], [12, 5], [6, 11], [-5, 11], [-11, 7]], 2.3);
+      context.shadowColor = "#ffd661";
+      context.shadowBlur = 11;
+      context.fillStyle = "#ffda62";
+      context.fill(shell);
+      context.shadowBlur = 0;
+      context.fillStyle = "#fff0ad";
+      context.fill(polygon([[-8, -6], [-4, -9], [5, -9], [8, -6]]));
+      context.fillStyle = "#2a2030";
+      const visor = softPolygon([[1, -7], [9, -5], [9, 5], [1, 7]], 2);
+      context.fill(visor);
+      context.fillStyle = "#fff1a2";
+      context.fillRect(5, -4, 2, 3);
+      context.fillRect(5, 1, 2, 3);
+      context.fillStyle = "#ad652f";
+      context.fillRect(-9, -2, 3, 4);
+    }
+
+    function drawMouseSteering() {
+      if (steeringMode !== "mouse" || !heldDirection) return;
+      const move = MOVES[heldDirection];
+      const { x, y } = position(runner);
+      const playerX = x * TILE;
+      const playerY = y * TILE;
+      const scale = mouseArrowSizePercent / 100;
+      const margin = 13 * scale;
+      const offset = 14 + margin;
+      const axis = move.x ? playerX : playerY;
+      const limit = move.x ? WIDTH : HEIGHT;
+      const ahead = axis + (move.x || move.y) * offset;
+      // Put the marker behind the runner when the leading edge would clip it.
+      const distance = ahead < margin || ahead > limit - margin ? -offset : offset;
+      const markerX = Math.max(margin, Math.min(WIDTH - margin, playerX + move.x * distance));
+      const markerY = Math.max(margin, Math.min(HEIGHT - margin, playerY + move.y * distance));
+
+      context.save();
+      context.translate(markerX, markerY);
+      context.rotate(move.angle);
+      context.scale(scale, scale);
+      context.lineJoin = "round";
+      context.lineWidth = 4;
+      context.strokeStyle = mouseArrowOutline;
+      context.stroke(STEERING_ARROW);
+      if (runner.blocked) {
+        context.lineWidth = 2.5;
+        context.strokeStyle = "#ffb766";
+        context.stroke(STEERING_ARROW);
+      }
+      context.fillStyle = mouseArrowColor;
+      context.fill(STEERING_ARROW);
+      context.restore();
+      if (mouseRecenterOrigin) drawRecenterCountdown(playerX, playerY, move.x !== 0, markerX, margin);
+    }
+
+    function drawRecenterCountdown(playerX, playerY, horizontal, markerX, arrowMargin) {
+      const baseScale = Math.max(1, Math.min(2, .85 / boardScale));
+      const scale = baseScale * mouseCountdownSizePercent / 100;
+      const halfWidth = 28 * scale;
+      const halfHeight = 12 * scale;
+      const gap = Math.max(16, arrowMargin + 3);
+      let x = playerX;
+      let y = playerY;
+      // Put the countdown beside the runner, clear of the direction arrow.
+      if (horizontal) {
+        const above = playerY - gap - halfHeight;
+        y = above >= halfHeight + 1 ? above : playerY + gap + halfHeight;
+      } else {
+        const right = Math.max(playerX, markerX) + gap + halfWidth;
+        x = right <= WIDTH - halfWidth - 1 ? right : Math.min(playerX, markerX) - gap - halfWidth;
+      }
+
+      const tenths = Math.max(1, Math.ceil(mouseRecenterTimeLeft() / 100));
+      const milliseconds = Math.min(mouseRecenterDelay, tenths * 100);
+      context.save();
+      context.translate(
+        Math.max(halfWidth + 1, Math.min(WIDTH - halfWidth - 1, x)),
+        Math.max(halfHeight + 1, Math.min(HEIGHT - halfHeight - 1, y))
+      );
+      context.scale(scale, scale);
+      context.beginPath();
+      context.roundRect(-28, -12, 56, 24, 7);
+      context.fillStyle = mouseCountdownBackground;
+      context.fill();
+      context.lineWidth = 1.5;
+      context.strokeStyle = "#69e6ee";
+      context.stroke();
+      context.fillStyle = mouseCountdownColor;
+      context.font = '700 16px "Cascadia Mono", Consolas, monospace';
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(milliseconds / 1000 + "s", 0, 0);
+      context.restore();
+    }
+
+    function drawSentry(unit) {
+      const frightened = elapsed < poweredUntil;
+      const dormant = elapsed < unit.respawn;
+      context.globalAlpha = dormant ? .3 : 1;
+      const shell = softPolygon([[-12, -4], [-6, -11], [6, -11], [12, -4], [12, 6], [8, 10], [-8, 10], [-12, 6]], 3);
+      const color = frightened ? "#8eb1ff" : unit.color;
+      context.shadowColor = color;
+      context.shadowBlur = 10;
+      context.fillStyle = color;
+      context.fill(shell);
+      context.shadowBlur = 0;
+      context.fillStyle = "#20203b";
+      context.fill(softPolygon([[-9, -3], [9, -3], [9, 4], [-9, 4]], 2.5));
+      const glance = MOVES[unit.facing].x * 2;
+      context.fillStyle = "#f4f4ff";
+      context.fillRect(-5 + glance, -1, 2.4, 3);
+      context.fillRect(3 + glance, -1, 2.4, 3);
+      context.fillStyle = "#ffffffa0";
+      context.fillRect(-4, -8, 8, 1.5);
+    }
+
+    function draw() {
+      context.setTransform(renderScale, 0, 0, renderScale, 0, 0);
+      context.drawImage(backdrop, 0, 0, WIDTH, HEIGHT);
+      drawDots();
+      if (sentriesEnabled()) {
+        for (const unit of sentries) drawWrapped(unit, drawSentry);
+      }
+      drawWrapped(runner, drawRunner);
+      drawMouseSteering();
+    }
+
+    function resizeBoard() {
+      const width = maze.getBoundingClientRect().width;
+      boardScale = width / WIDTH;
+      const scale = Math.min(window.devicePixelRatio || 1, 2) * boardScale;
+      const pixels = Math.max(1, Math.round(WIDTH * scale));
+      if (maze.width === pixels && backdrop.width === pixels) return;
+      renderScale = pixels / WIDTH;
+      maze.width = backdrop.width = pixels;
+      maze.height = backdrop.height = Math.max(1, Math.ceil(HEIGHT * renderScale));
+      paintWalls();
+      draw();
+    }
+
+    function tick(now, maxTime = MAX_GAME_STEP) {
+      if (lastFrame !== undefined && now <= lastFrame) return false;
+      let remaining = Math.min((now - (lastFrame ?? now)) / 1000, maxTime);
+      lastFrame = now;
+      if (phase !== "running") return false;
+      // Keep collision checks at the normal step size even when background timers run late.
+      while (phase === "running" && remaining > MAX_GAME_STEP) {
+        update(MAX_GAME_STEP);
+        remaining -= MAX_GAME_STEP;
+      }
+      if (phase === "running") update(remaining);
+      return true;
+    }
+
+    function frame(now) {
+      if (!document.hidden && tick(now)) draw();
+      requestAnimationFrame(frame);
+    }
+
+    function tone(start, length, shape, end) {
+      if (!sound || !audio || audio.state !== "running") return;
+      const at = audio.currentTime;
+      const voice = audio.createOscillator();
+      const volume = audio.createGain();
+      voice.type = shape;
+      voice.frequency.setValueAtTime(start, at);
+      voice.frequency.exponentialRampToValueAtTime(end, at + length);
+      volume.gain.setValueAtTime(.0001, at);
+      volume.gain.exponentialRampToValueAtTime(.05, at + .015);
+      volume.gain.exponentialRampToValueAtTime(.0001, at + length);
+      voice.connect(volume);
+      volume.connect(audio.destination);
+      voice.start(at);
+      voice.stop(at + length);
+    }
+
+    $("sound").addEventListener("click", async () => {
+      if (!audio) {
+        const AudioEngine = window.AudioContext || window.webkitAudioContext;
+        if (!AudioEngine) return;
+        audio = new AudioEngine();
+      }
+      sound = !sound;
+      $("sound").setAttribute("aria-pressed", sound);
+      $("sound-label").textContent = sound ? "Sound on" : "Sound off";
+      if (sound) {
+        await audio.resume().catch(() => {});
+        tone(440, .14, "triangle", 660);
+      }
+    });
+    $("new-game").addEventListener("click", () => {
+      newGame();
+      draw();
+    });
+    $("export-settings").addEventListener("click", exportSettings);
+    importSettingsButton.addEventListener("click", () => settingsFileInput.click());
+    settingsFileInput.addEventListener("change", importSettings);
+    $("copy-settings-link").addEventListener("click", copySettingsLink);
+    $("reset-mouse-settings").addEventListener("click", resetMouseSettings);
+    $("expand-game").addEventListener("click", () => setGameExpanded(true));
+    $("reduce-game").addEventListener("click", reduceGame);
+    $("continue-at-edge").addEventListener("click", () => setMouseContinueAtEdge(!mouseContinueAtEdge));
+    settingsLinkField.addEventListener("click", () => settingsLinkField.select());
+    window.addEventListener("hashchange", importSettingsLink);
+    function playRound() {
+      if (phase === "paused") {
+        setPhase("running");
+        $(gameExpanded ? "expanded-pause" : "pause").focus();
+        return;
+      }
+      if (phase === "lost") newGame();
+      else if (phase === "retry") resetActors();
+      else if (phase === "cleared") {
+        level++;
+        newLevel();
+      }
+      setPhase("armed");
+      draw();
+      // Keep keyboard focus in the controls when the overlay is dismissed.
+      if (document.activeElement === document.body || document.activeElement === $("overlay-action") || gameExpanded) {
+        const mouseTarget = gameExpanded ? maze : $("mouse-pad");
+        const target = steeringMode === "mouse" ? mouseTarget : steering.querySelector('[data-dir="right"]');
+        target.focus({ preventScroll: true });
+      }
+    }
+    $("overlay-action").addEventListener("click", () => {
+      if ((phase === "ready" || phase === "lost") && !confirmGameFullscreen()) return;
+      playRound();
+    });
+    $("fullscreen-yes").addEventListener("click", () => {
+      fullscreenPrompt.close();
+      enterGameFullscreen();
+      playRound();
+    });
+    $("fullscreen-no").addEventListener("click", () => {
+      fullscreenPrompt.close();
+      playRound();
+    });
+    function togglePause() {
+      if (phase === "running") setPhase("paused");
+      else if (phase === "paused") setPhase("running");
+    }
+    $("pause").addEventListener("click", togglePause);
+    $("expanded-pause").addEventListener("click", togglePause);
+    steering.addEventListener("pointerdown", (event) => {
+      const button = event.target.closest("[data-dir]");
+      if (!button || button.disabled || event.button !== 0 || heldPointer !== null || heldKey !== null) return;
+      if (phase === "ready" && !confirmGameFullscreen()) {
+        event.preventDefault();
+        return;
+      }
+      heldPointer = event.pointerId;
+      steering.setPointerCapture(event.pointerId);
+      steer(button.dataset.dir);
+    });
+    steering.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== heldPointer) return;
+      if (event.pointerType === "mouse" && !(event.buttons & 1)) {
+        releaseSteering();
+        return;
+      }
+      const button = document.elementFromPoint(event.clientX, event.clientY)?.closest("[data-dir]");
+      if (button && steering.contains(button)) steer(button.dataset.dir);
+    });
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      steering.addEventListener(type, (event) => {
+        if (event.pointerId === heldPointer) releaseSteering();
+      });
+    }
+    steering.addEventListener("keydown", (event) => {
+      const button = event.target.closest("[data-dir]");
+      if (!button || (event.key !== " " && event.key !== "Enter")) return;
+      event.preventDefault();
+      if (event.repeat || heldKey !== null || heldPointer !== null || button.disabled) return;
+      if (phase === "ready" && !confirmGameFullscreen()) return;
+      heldKey = event.key;
+      steer(button.dataset.dir);
+    });
+    window.addEventListener("keyup", (event) => {
+      if (event.key === heldKey) releaseSteering();
+    });
+    steering.addEventListener("focusout", () => {
+      if (heldKey !== null) releaseSteering();
+    });
+    window.addEventListener("blur", () => {
+      if (heldDirection && keepsMovingOutsideGame()) beginMouseRecenter();
+      else if (heldDirection) releaseSteering();
+      else clearSteering();
+    });
+    for (const area of mouseAreas) {
+      area.addEventListener("pointermove", (event) => { if (!gameExpanded) driveWithMouse(event); });
+      area.addEventListener("pointerdown", (event) => { if (!gameExpanded) stopMouseWithClick(event); });
+      area.addEventListener("pointerenter", (event) => { if (!gameExpanded) returnMouseToArea(event); });
+      area.addEventListener("pointerleave", (event) => { if (!gameExpanded) leaveMouseArea(event); });
+    }
+    document.addEventListener("pointermove", (event) => {
+      if (!gameExpanded || !canDriveWithMouse(event)) return;
+      if (isMouseControl(event.target)) {
+        if (mouseRecenterOrigin) beginMouseRecenter();
+        return;
+      }
+      driveWithMouse(event);
+    });
+    document.addEventListener("pointerdown", (event) => { if (gameExpanded) stopMouseWithClick(event); });
+    document.documentElement.addEventListener("pointerenter", (event) => { if (gameExpanded) returnMouseToArea(event); });
+    document.documentElement.addEventListener("pointerleave", (event) => { if (gameExpanded) leaveMouseArea(event); });
+    for (const button of controlModes) button.addEventListener("click", () => setSteeringMode(button.dataset.controlMode));
+    mousePracticeButton.addEventListener("click", () => setMousePractice(!mousePractice));
+    mouseRecenterButton.addEventListener("click", () => setMouseRecenter(!mouseRecenter));
+    mouseRecenterDelayInput.addEventListener("input", () => setMouseRecenterDelay(mouseRecenterDelayInput.value));
+    mouseCountdownSizeInput.addEventListener("input", () => setMouseCountdownSize(mouseCountdownSizeInput.value));
+    mouseCountdownColorInput.addEventListener("input", () => setMouseCountdownColor(mouseCountdownColorInput.value));
+    for (const button of mouseStopButtons) button.addEventListener("click", () => setMouseStop(button.dataset.mouseStop));
+    mouseRestDelayInput.addEventListener("input", () => setMouseRestDelay(mouseRestDelayInput.value));
+    mouseSensitivity.addEventListener("input", () => setMouseSensitivity(mouseSensitivity.value));
+    mouseArrowSizeInput.addEventListener("input", () => setMouseArrowSize(mouseArrowSizeInput.value));
+    mouseArrowColorInput.addEventListener("input", () => setMouseArrowColor(mouseArrowColorInput.value));
+    mouseRunnerSpeedInput.addEventListener("input", () => {
+      mouseRunnerSpeedPercent = setMouseSpeed(mouseRunnerSpeedInput, mouseRunnerSpeedInput.value);
+    });
+    mouseSentrySpeedInput.addEventListener("input", () => {
+      mouseSentrySpeedPercent = setMouseSpeed(mouseSentrySpeedInput, mouseSentrySpeedInput.value);
+    });
+    for (const button of paceButtons) button.addEventListener("click", () => setPace(button.dataset.pace));
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && phase === "running") {
+        if (keepsMovingOutsideGame()) {
+          if (heldDirection) beginMouseRecenter();
+          backgroundTimer = setInterval(() => tick(performance.now(), MAX_BACKGROUND_CATCH_UP), 250);
+        } else {
+          setPhase("paused");
+        }
+      } else if (!document.hidden && backgroundTimer !== null) {
+        clearInterval(backgroundTimer);
+        backgroundTimer = null;
+        if (tick(performance.now(), MAX_BACKGROUND_CATCH_UP)) draw();
+      }
+    });
+
+    setPace(pace);
+    newGame();
+    setSteeringMode(steeringMode);
+    setMousePractice(mousePractice);
+    setMouseRecenter(mouseRecenter);
+    setMouseContinueAtEdge(mouseContinueAtEdge);
+    setMouseRecenterDelay(readPreference("mouse-recenter-delay", DEFAULT_MOUSE_RECENTER_DELAY));
+    setMouseCountdownSize(readPreference("mouse-countdown-size", DEFAULT_MOUSE_COUNTDOWN_SIZE_PERCENT));
+    setMouseCountdownColor(readPreference("mouse-countdown-color", DEFAULT_MOUSE_COUNTDOWN_COLOR));
+    setMouseStop(mouseStopMode);
+    setMouseRestDelay(readPreference("mouse-rest-delay", DEFAULT_MOUSE_REST_DELAY));
+    setMouseSensitivity(readPreference("mouse-distance", DEFAULT_MOUSE_STEER_DISTANCE));
+    setMouseArrowSize(readPreference("mouse-arrow-size", DEFAULT_MOUSE_ARROW_SIZE_PERCENT));
+    setMouseArrowColor(readPreference("mouse-arrow-color", DEFAULT_MOUSE_ARROW_COLOR));
+    mouseRunnerSpeedPercent = setMouseSpeed(mouseRunnerSpeedInput, readPreference(mouseRunnerSpeedInput.id, DEFAULT_MOUSE_SPEED_PERCENT));
+    mouseSentrySpeedPercent = setMouseSpeed(mouseSentrySpeedInput, readPreference(mouseSentrySpeedInput.id, DEFAULT_MOUSE_SPEED_PERCENT));
+    importSettingsLink();
+    resizeBoard();
+    draw();
+    new ResizeObserver(resizeBoard).observe(maze);
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
