@@ -636,5 +636,9 @@
   "Cheat": "Trapaça",
   "Ce jeu a été remis à zéro. Recharge la page pour jouer.": "Este jogo foi zerado. Recarregue a página para jogar.",
   "Choisis un profil membre pour marquer dans ce groupe.": "Escolha um perfil membro para pontuar neste grupo.",
-  "Classement du groupe : {0}": "Classificação do grupo: {0}"
+  "Classement du groupe : {0}": "Classificação do grupo: {0}",
+  "Top 10 replays": "Os 10 melhores replays",
+  "No ranked replays yet.": "Ainda não há replays no ranking.",
+  "Replays will appear after this player finishes a game.": "Os replays aparecem quando este jogador termina uma partida.",
+  "Watch replay · %d points": "Assistir ao replay · %d pontos"
 }

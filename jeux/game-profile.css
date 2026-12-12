@@ -7,6 +7,7 @@
 [data-game-icon="pause"] { --game-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M9 5v14m6-14v14'/%3E%3C/svg%3E"); }
 [data-game-icon="play"] { --game-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5v14l11-7z'/%3E%3C/svg%3E"); }
 [data-game-icon="leaderboard"] { --game-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 20v-8h6v8m0 0V6h6v14m0 0V10h6v10H3'/%3E%3C/svg%3E"); }
+[data-game-icon="camera"] { --game-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='5.5' width='13' height='13' rx='2'/%3E%3Cpath d='m15.5 10 5.2-3.2c.4-.25.8.05.8.5v9.4c0 .45-.4.75-.8.5L15.5 14'/%3E%3C/svg%3E"); }
 [data-game-icon="account"] { --game-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='7.5' r='3.5'/%3E%3Cpath d='M5 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2'/%3E%3C/svg%3E"); }
 [data-game-icon="players"] { --game-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='9' cy='8' r='3'/%3E%3Cpath d='M2.5 20v-1a4.5 4.5 0 0 1 4.5-4.5h4A4.5 4.5 0 0 1 15.5 19v1M16 5.2a3 3 0 0 1 0 5.6m2.5 4.2a4 4 0 0 1 3 4v1'/%3E%3C/svg%3E"); }
 [data-game-icon="sound-on"] { --game-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 9v6h4l5 4V5L7 9H3zm12 1a3 3 0 0 1 0 4m3-7a7 7 0 0 1 0 10'/%3E%3C/svg%3E"); }
@@ -401,6 +402,20 @@ a.game-icon-button[data-game-icon="home"]::after { inset-inline: 0 auto; }
 .game-window [data-game-panel-login] { margin-top: 12px; }
 .game-window a { color: #1451a5; }
 .game-window .game-dialog-back { display: inline-block; margin-bottom: 12px; font-weight: 700; }
+
+a.game-replay-link.game-icon-button {
+  --game-hit-size: 30px;
+  margin-inline-start: 5px;
+  vertical-align: middle;
+  border-color: #b4c7e4;
+  background: #edf4ff;
+  color: #17467c;
+}
+a.game-replay-link.game-icon-button::before { inline-size: 17px; block-size: 17px; }
+a.game-replay-link.game-icon-button::after { content: none; }
+a.game-replay-link.game-icon-button:is(:hover, :focus-visible) { background: #d7e8ff; }
+.game-replay-dialog { width: min(900px, calc(100% - 24px)); }
+.game-replay-frame { display: block; width: 100%; height: min(70dvh, 670px); border: 0; background: #0c1327; }
 
 [data-game-touch], [data-game-touch] * {
   -webkit-touch-callout: none;

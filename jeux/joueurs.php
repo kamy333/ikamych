@@ -4,6 +4,7 @@ GamePlayers::secureSessionCookies();
 require_once dirname(__DIR__) . '/includes/initialize.php';
 require_once dirname(__DIR__) . '/includes/GameScores.php';
 require_once dirname(__DIR__) . '/includes/GameGroups.php';
+require_once dirname(__DIR__) . '/includes/PacmanReplays.php';
 
 header('Cache-Control: private, no-store');
 header('Referrer-Policy: no-referrer');
@@ -192,11 +193,20 @@ $profilePlayers = array_column($groupId && $roster ? GameGroups::players($groupI
 $defaultProfile = $profilePlayers[$player['id'] ?? 0] ?? $profilePlayers[$leaders[0]['id'] ?? 0] ?? reset($profilePlayers);
 $showOverallTopTen = $canViewProfiles && $panel !== 'connexion' && ($_GET['vue'] ?? null) === 'top-10';
 $overallTopTen = $showOverallTopTen ? GameScores::overallTopTen($game, $groupId) : [];
+$canViewReplays = $canViewProfiles && $game === 'pacman';
+$overallReplays = [];
+if ($showOverallTopTen && $canViewReplays) {
+    $eligible = array_filter(GameScores::leaderboard($game, null, $groupId), static fn(array $entry): bool => isset($profilePlayers[$entry['id']]));
+    $topPlayers = array_column(array_slice($eligible, 0, 10), 'id');
+    $rankedResultBoards = array_keys(array_filter($boards, static fn(array $rule): bool => $rule['ranked']));
+    $overallReplays = PacmanReplays::bestForPlayers($topPlayers, $groupId, $rankedResultBoards);
+}
 $rankingView = __DIR__ . '/../includes/game_views/' . ($showOverallTopTen ? 'top-10.php' : 'classement.php');
 $profileId = filter_var($_GET['profil'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $profile = $showOverallTopTen ? null : ($profilePlayers[$profileId] ?? null);
 $profileRanks = $profile ? array_intersect_key(GameScores::playerRanks($profileId, $game, $groupId), $rankedBoards) : [];
 $profileTopTen = $profile ? GameScores::topTen($profileId, $game, $groupId) : [];
+$profileReplays = $profile && $canViewReplays ? PacmanReplays::bestForPlayer($profileId, $groupId) : [];
 $profileRecent = $profile ? GameScores::latest($profileId, $game, array_keys($rankedBoards), $groupId) : [];
 $comparePersonal = $profile && $player && (int) $player['id'] !== $profileId;
 $personalRanks = $comparePersonal ? GameScores::playerRanks((int) $player['id'], $game, $groupId) : [];
@@ -229,7 +239,20 @@ $formatScore = static function (int $score, ?int $total = null): string {
 };
 $formatOrigin = static fn(string $host): string => sprintf(ikamy_game_tr('With %s', 'Avec %s'), $host);
 $profileUrl = static fn(int $id): string => $panelUrl . '&profil=' . $id . '#scores-joueur';
-$renderResults = static function (array $results, bool $showRank = false, bool $showPlayers = false) use ($boards, $scoreLabel, $game, $formatScore, $formatOrigin, $profilePlayers, $profileUrl): void {
+$visibleResults = [$leaders, $recent, $overallTopTen, $overallReplays, $profileTopTen, $profileReplays, $profileRecent];
+$replayIds = $canViewReplays ? PacmanReplays::availableIds(array_merge(...array_map(
+    static fn(array $results): array => array_column($results, 'result_id'), $visibleResults
+))) : [];
+$renderReplay = static function (int $resultId, int $score) use ($replayIds, $panel): void {
+    if (!isset($replayIds[$resultId])) return;
+    $label = sprintf(ikamy_game_tr('Watch replay · %d points', 'Revoir la partie · %d points'), $score);
+    ?>
+    <a class="game-replay-link game-icon-button" data-game-icon="camera" data-game-replay
+       data-close-label="<?= h(ikamy_game_tr('Close', 'Fermer')) ?>" aria-label="<?= h($label) ?>" title="<?= h($label) ?>"
+       href="/jeux/pacman/?replay=<?= h($resultId) ?>"<?= $panel ? ' target="_blank" rel="noopener"' : '' ?>></a>
+    <?php
+};
+$renderResults = static function (array $results, bool $showRank = false, bool $showPlayers = false) use ($boards, $scoreLabel, $game, $formatScore, $formatOrigin, $profilePlayers, $profileUrl, $renderReplay): void {
     ?>
     <div class="game-club-table">
         <table>
@@ -262,6 +285,7 @@ $renderResults = static function (array $results, bool $showRank = false, bool $
                     <?php endif; ?>
                     <td>
                         <strong><?= h($formatScore((int) $result['score'], $total)) ?></strong>
+                        <?php $renderReplay((int) $result['result_id'], (int) $result['score']); ?>
                         <?php if ($result['played_with'] !== null): ?><span class="game-club-origin"><?= h($formatOrigin($result['played_with'])) ?></span><?php endif; ?>
                     </td>
                     <?php if ($game === 'pluie-de-calculs'): ?><td><?= $total ? h((int) round(100 * $result['score'] / $total) . ' %') : '—' ?></td><?php endif; ?>
@@ -620,6 +644,7 @@ include NAVPUBLIC;
 </main>
 <script src="/jeux/connexion-joueur.js?v=2" defer></script>
 <script src="/jeux/joueurs.js?v=6" defer></script>
+<script src="/jeux/game-replays.js?v=1" defer></script>
 <script src="/jeux/game-translations.js?v=14" defer></script>
 <script src="/jeux/game-language.js?v=4" defer></script>
 <?php include FOOTERPUBLIC; ?>

@@ -20,5 +20,13 @@
         <?php else: ?>
             <p class="game-club-notice"><?= h(ikamy_game_tr('No ranked results yet.', 'Pas encore de score classé pour ce jeu.')) ?></p>
         <?php endif; ?>
+        <?php if ($game === 'pacman'): ?>
+            <h3><?= h(ikamy_game_tr('Top 10 replays', 'Les 10 meilleurs replays')) ?></h3>
+            <?php if ($overallReplays): ?>
+                <?php $renderResults($overallReplays, showRank: true, showPlayers: true); ?>
+            <?php else: ?>
+                <p class="game-club-note"><?= h(ikamy_game_tr('No ranked replays yet.', 'Aucun replay classé pour le moment.')) ?></p>
+            <?php endif; ?>
+        <?php endif; ?>
     </div>
 </section>

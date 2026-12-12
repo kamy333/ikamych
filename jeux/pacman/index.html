@@ -809,11 +809,32 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; }
     }
+    body[data-pacman-replay] { display: block; height: auto; min-height: 100dvh; }
+    [data-pacman-replay] :is(.view-actions, .top-actions, .hero, #game-controls, #overlay, #mouse-pad, .board-footer, .dpad, .scoreboard > div:has(#best)) { display: none; }
+    body[data-pacman-replay] main.shell { max-width: 900px; container-type: normal; }
+    [data-pacman-replay] .game-layout { display: block; }
+    [data-pacman-replay] .playfield { display: block; container-type: normal; }
+    [data-pacman-replay] :is(.scoreboard, .maze-window) { width: 100%; translate: none; }
+    [data-pacman-replay] .scoreboard { grid-template-columns: 1fr 1fr .7fr; }
+    [data-pacman-replay] [data-mouse-area] { cursor: auto; }
+    #replay-panel { margin-bottom: 12px; }
+    #replay-panel h1 { margin: 0; font-size: clamp(22px, 4vw, 34px); overflow-wrap: anywhere; }
+    #replay-panel p { margin: 8px 0; color: var(--muted); }
+    #replay-profile { color: var(--cyan); text-underline-offset: 3px; }
+    #replay-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px; border: 0; margin: 0; min-width: 0; }
+    #replay-seek { flex: 1 1 140px; min-width: 0; accent-color: var(--gold); }
+    #replay-time { white-space: nowrap; font: 600 12px var(--mono); }
+    #replay-speed { color: inherit; background: #161e32; min-height: 39px; border: 1px solid #2d3957; border-radius: 8px; padding: 4px; }
+    #replay-collision { color: var(--gold); }
+    [data-replay-embed] :is(.topbar, #replay-title, #replay-profile) { display: none; }
+    body[data-replay-embed] main.shell { width: min(100%, max(280px, calc((100dvh - 132px) * 27 / 17))); margin-inline: auto; padding: 8px; }
+    [data-replay-embed] #replay-panel:not(:has(#replay-status:not(:empty))) { display: none; }
+    #replay-download { color: var(--cyan); }
   </style>
   <link rel="stylesheet" href="/jeux/back-to-games.css">
   <link rel="stylesheet" href="/jeux/fullscreen-exit.css">
   <link rel="stylesheet" href="/jeux/game-language.css?v=2">
-  <link rel="stylesheet" href="/jeux/game-profile.css?v=9">
+  <link rel="stylesheet" href="/jeux/game-profile.css?v=10">
   <script src="/jeux/profil-jeu.php?jeu=pacman"></script>
   <script src="/jeux/game-translations.js?v=23" defer></script>
   <script src="/jeux/game-language.js?v=12" defer></script>
@@ -854,6 +875,11 @@
   </div>
 
   <main class="shell">
+    <section id="replay-panel" hidden aria-labelledby="replay-title">
+      <h1 id="replay-title">Replay</h1>
+      <p id="replay-status" role="status"></p>
+      <a id="replay-profile" href="/jeux/joueurs.php?jeu=pacman#classement">Classement</a>
+    </section>
     <div class="hero">
       <h1>PAC<strong>MAN</strong></h1>
       <p>Collect every dot. Keep clear of the sentries.</p>
@@ -899,6 +925,19 @@
           </div>
           <span id="remaining"></span>
         </div>
+        <fieldset id="replay-controls" aria-label="Commandes du replay" disabled hidden>
+          <button id="replay-play" class="plain-button" type="button">Lecture</button>
+          <input id="replay-seek" type="range" min="0" max="0" step="1" value="0" aria-label="Position du replay">
+          <output id="replay-time" for="replay-seek" aria-live="off">0:00 / 0:00</output>
+          <select id="replay-speed" aria-label="Vitesse de lecture">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+          </select>
+          <button id="replay-collision" class="plain-button" type="button">Dernière collision</button>
+          <button id="replay-video-export" class="plain-button" type="button" hidden>Créer une vidéo</button>
+          <a id="replay-download" hidden download>Télécharger la vidéo</a>
+        </fieldset>
       </section>
 
       <section class="card controls" id="game-controls" aria-label="Game controls">
@@ -1082,6 +1121,7 @@
     </div>
   </dialog>
 
+  <script src="/jeux/pacman/replay.js?v=1"></script>
   <script>
     "use strict";
 
@@ -1230,6 +1270,14 @@
     let competitionAttempt;
     let competitionStarted = false;
     let competitionBoard;
+    let competitionReplay;
+    let replayRoundBreak = false;
+    const replayParams = new URLSearchParams(location.search);
+    const replayId = replayParams.get("replay");
+    const embeddedReplay = replayParams.get("embed") === "1" && window.parent !== window;
+    let playback;
+    let replayPicture;
+    let replayVideo;
     let silentDots = false;
     let score, lives, level, dots, open, mirrored, runner, sentries, elapsed, poweredUntil;
     let sentryReleaseStart = 0;
@@ -1354,16 +1402,26 @@
       return steeringMode + "-" + pace;
     }
 
-    function finishCompetition() {
+    function captureReplay(options) {
+      competitionReplay?.capture(() => ({
+        score, level, lives, power: elapsed < poweredUntil, ghosts: sentriesEnabled(),
+        actors: [runner, ...sentries].map(unit => ({ ...position(unit), facing: unit.facing, dormant: elapsed < unit.respawn }))
+      }), options);
+    }
+
+    function finishCompetition(replay = null) {
       if (!competitionAttempt) return;
-      playerProfile.record(competitionAttempt, competitionBoard === challenge() ? competitionBoard : "free", score);
+      playerProfile.record(competitionAttempt, competitionBoard === challenge() ? competitionBoard : "free", score, null, replay);
       competitionAttempt = null;
+      competitionReplay = null;
     }
 
     function newGame() {
       if (score > 0) finishCompetition();
       competitionAttempt = null;
       competitionStarted = false;
+      competitionReplay = null;
+      replayRoundBreak = false;
       score = 0;
       level = 1;
       lives = 3;
@@ -1379,8 +1437,19 @@
         competitionStarted = true;
         competitionAttempt = playerProfile?.attempt();
         competitionBoard = challenge();
+        if (competitionAttempt) competitionReplay = new PacmanReplay.Recorder();
+        captureReplay({ force: true });
+      } else if (phase === "running" && replayRoundBreak) {
+        replayRoundBreak = false;
+        competitionReplay?.advance(900);
+        captureReplay({ force: true });
       }
-      if (phase === "lost") finishCompetition();
+      if (phase === "retry" || phase === "lost") {
+        captureReplay({ collision: true, force: true });
+        if (phase === "lost") finishCompetition(competitionReplay?.encode());
+        else replayRoundBreak = true;
+      }
+      if (phase === "cleared") replayRoundBreak = true;
       if (phase !== "running") clearSteering();
       if (!mousePlayIsActive()) {
         lastMousePlayClickAt = null;
@@ -2284,6 +2353,7 @@
         if (!silentDots) tone(280, .07, "triangle", 430);
       }
       addScore(points);
+      captureReplay({ dot: key + 1, force: true });
       if (dots.size === 0) {
         tone(480, .36, "triangle", 960);
         setPhase("cleared");
@@ -2627,11 +2697,20 @@
       context.setTransform(renderScale, 0, 0, renderScale, 0, 0);
       context.drawImage(backdrop, 0, 0, WIDTH, HEIGHT);
       drawDots();
-      if (sentriesEnabled()) {
+      if (replayPicture?.ghosts ?? sentriesEnabled()) {
         for (const unit of sentries) drawWrapped(unit, drawSentry);
       }
       drawWrapped(runner, drawRunner);
-      drawMouseSteering();
+      if (!replayPicture) drawMouseSteering();
+      if (replayPicture?.collision) {
+        drawWrapped(runner, () => {
+          context.beginPath();
+          context.arc(0, 0, 18, 0, Math.PI * 2);
+          context.lineWidth = 3;
+          context.strokeStyle = "#ff879f";
+          context.stroke();
+        });
+      }
     }
 
     function resizeBoard() {
@@ -2653,13 +2732,190 @@
       lastFrame = now;
       if (phase !== "running") return false;
       if (competitionAttempt && competitionBoard !== "free" && competitionBoard !== challenge()) competitionBoard = "free";
+      competitionReplay?.advance(dt * 1000);
       update(dt);
+      if (phase === "running") captureReplay();
       return true;
     }
 
     function frame(now) {
-      if (tick(now)) draw();
+      if (replayId !== null) advancePlayback(now);
+      else if (tick(now)) draw();
       requestAnimationFrame(frame);
+    }
+
+    function replayText(fr, en, pt) {
+      const language = window.gameLanguage?.current ?? document.documentElement.lang;
+      return language === "pt-BR" ? pt : language === "fr" ? fr : en;
+    }
+
+    function replayTime(milliseconds) {
+      const seconds = Math.floor(milliseconds / 1000);
+      return Math.floor(seconds / 60) + ":" + digits(seconds % 60, 2);
+    }
+
+    function seekReplay(milliseconds) {
+      const { tape } = playback;
+      playback.time = Math.max(0, Math.min(tape.duration, milliseconds));
+      const index = tape.indexAt(playback.time);
+      $("replay-seek").value = Math.round(playback.time);
+      $("replay-time").textContent = replayTime(playback.time) + " / " + replayTime(tape.duration);
+      if (index === playback.index) return;
+
+      const picture = tape.frame(index);
+      let first = playback.index + 1;
+      if (picture.level !== level || index < playback.index) {
+        level = picture.level;
+        newLevel();
+        first = tape.levelStart[level];
+      }
+      for (let frame = first; frame <= index; frame++) {
+        const dot = tape.dot(frame);
+        if (dot) dots.delete(dot - 1);
+      }
+      replayPicture = picture;
+      playback.index = index;
+      [runner, ...sentries] = picture.actors;
+      sentries.forEach((unit, index) => { unit.color = SENTRY_TYPES[index].color; });
+      score = picture.score;
+      lives = picture.lives;
+      elapsed = 0;
+      poweredUntil = picture.power ? 1 : 0;
+      updateScoreboard();
+      draw();
+      if (replayVideo) drawReplayVideo(replayVideo.context);
+    }
+
+    function setReplayPlaying(playing) {
+      playback.playing = playing;
+      playback.last = null;
+      $("replay-play").textContent = playing ? "Pause" : replayText("Lecture", "Play", "Reproduzir");
+    }
+
+    function advancePlayback(now) {
+      if (!playback?.playing) return;
+      if (playback.last !== null) {
+        seekReplay(playback.time + Math.min(100, now - playback.last) * Number($("replay-speed").value));
+      }
+      playback.last = now;
+      if (playback.time >= playback.tape.duration) {
+        setReplayPlaying(false);
+        if (replayVideo) replayVideo.endTimer = setTimeout(() => stopReplayVideo(true), 850);
+      }
+    }
+
+    function drawReplayVideo(videoContext) {
+      videoContext.fillStyle = "#151e32";
+      videoContext.fillRect(0, 0, WIDTH, 44);
+      videoContext.fillStyle = "#f1f4ff";
+      videoContext.font = "bold 18px monospace";
+      videoContext.textBaseline = "middle";
+      const levelLabel = replayText("Niveau", "Level", "Nível");
+      videoContext.fillText(`Pac-Man    ${digits(score, 5)} pts    ${levelLabel} ${level}    ${"♥".repeat(lives)}${"♡".repeat(3 - lives)}`, 16, 22);
+      videoContext.drawImage(maze, 0, 44, WIDTH, HEIGHT);
+    }
+
+    function stopReplayVideo(save) {
+      if (!replayVideo) return;
+      replayVideo.save = save;
+      clearTimeout(replayVideo.endTimer);
+      setReplayPlaying(false);
+      if (replayVideo.recorder.state !== "inactive") replayVideo.recorder.stop();
+    }
+
+    function createReplayVideo() {
+      if (replayVideo) {
+        stopReplayVideo(false);
+        return;
+      }
+      const button = $("replay-video-export");
+      const download = $("replay-download");
+      const status = $("replay-status");
+      const speed = $("replay-speed");
+      const controls = [$("replay-play"), $("replay-seek"), speed, $("replay-collision")];
+      const canvas = document.createElement("canvas");
+      canvas.width = WIDTH;
+      canvas.height = HEIGHT + 44;
+      const videoContext = canvas.getContext("2d");
+      const previousSpeed = speed.value;
+      const unavailable = replayText("Impossible de créer la vidéo.", "Could not create the video.", "Não foi possível criar o vídeo.");
+      let stream;
+      try {
+        seekReplay(0);
+        drawReplayVideo(videoContext);
+        stream = canvas.captureStream(25);
+        const mimeType = ["video/webm;codecs=vp8", "video/mp4"].find(type => MediaRecorder.isTypeSupported(type));
+        const recorder = new MediaRecorder(stream, { ...(mimeType && { mimeType }), videoBitsPerSecond: 1000000 });
+        const chunks = [];
+        const job = { recorder, context: videoContext, save: false, failed: false, endTimer: null };
+        recorder.addEventListener("dataavailable", event => { if (event.data.size) chunks.push(event.data); });
+        recorder.addEventListener("error", () => { job.failed = true; });
+        recorder.addEventListener("stop", () => {
+          stream.getTracks().forEach(track => track.stop());
+          clearTimeout(job.endTimer);
+          replayVideo = null;
+          setReplayPlaying(false);
+          controls.forEach(control => { control.disabled = false; });
+          speed.value = previousSpeed;
+          button.textContent = replayText("Créer une vidéo", "Make a video", "Criar vídeo");
+          status.textContent = job.failed ? unavailable : "";
+          if (!job.save || job.failed || !chunks.length) return;
+          if (download.hasAttribute("href")) URL.revokeObjectURL(download.href);
+          const type = recorder.mimeType || chunks[0].type;
+          download.href = URL.createObjectURL(new Blob(chunks, { type }));
+          download.download = `pacman-${replayId}.${type.includes("mp4") ? "mp4" : "webm"}`;
+          download.hidden = false;
+          download.focus({ preventScroll: true });
+        }, { once: true });
+        recorder.start(1000);
+        drawReplayVideo(videoContext);
+        replayVideo = job;
+        controls.forEach(control => { control.disabled = true; });
+        speed.value = "1";
+        button.textContent = replayText("Annuler la vidéo", "Cancel video", "Cancelar vídeo");
+        status.textContent = replayText("Création de la vidéo à vitesse réelle…", "Creating the video at normal speed…", "Criando o vídeo em velocidade normal…");
+        setReplayPlaying(true);
+      } catch {
+        stream?.getTracks().forEach(track => track.stop());
+        status.textContent = unavailable;
+      }
+    }
+
+    async function loadReplay() {
+      const status = $("replay-status");
+      status.textContent = replayText("Chargement du replay…", "Loading replay…", "Carregando replay…");
+      $("replay-profile").textContent = replayText("Classement", "Leaderboard", "Classificação");
+      try {
+        const response = await fetch("replay.php?" + new URLSearchParams({ id: replayId }));
+        if (response.status === 403) {
+          status.textContent = replayText("Connecte-toi avec ton profil joueur pour voir ce replay.",
+            "Sign in with your player profile to watch this replay.", "Entre com seu perfil de jogador para assistir ao replay.");
+          $("replay-profile").href = "/jeux/joueurs.php?jeu=pacman#connexion";
+          return;
+        }
+        if (!response.ok) throw new Error("Replay unavailable");
+        const data = await response.json();
+        playback = { tape: PacmanReplay.decode(data.recording), time: 0, index: -1, playing: false, last: null };
+        $("replay-title").textContent = replayText("Replay de ", "Replay by ", "Replay de ") + data.nickname;
+        const profileQuery = new URLSearchParams({ jeu: "pacman", profil: data.player });
+        if (data.group_id !== null) profileQuery.set("groupe", data.group_id);
+        $("replay-profile").href = "/jeux/joueurs.php?" + profileQuery + "#scores-joueur";
+        $("replay-profile").textContent = replayText("Retour aux replays", "Back to replays", "Voltar aos replays");
+        $("replay-controls").setAttribute("aria-label", replayText("Commandes du replay", "Replay controls", "Controles do replay"));
+        $("replay-seek").setAttribute("aria-label", replayText("Position du replay", "Replay position", "Posição do replay"));
+        $("replay-speed").setAttribute("aria-label", replayText("Vitesse de lecture", "Playback speed", "Velocidade de reprodução"));
+        $("replay-collision").textContent = replayText("Dernière collision", "Last collision", "Última colisão");
+        $("replay-seek").max = playback.tape.duration;
+        $("replay-controls").disabled = $("replay-controls").hidden = false;
+        $("replay-video-export").hidden = !("MediaRecorder" in window && typeof maze.captureStream === "function");
+        $("replay-video-export").textContent = replayText("Créer une vidéo", "Make a video", "Criar vídeo");
+        $("replay-download").textContent = replayText("Télécharger la vidéo", "Download video", "Baixar vídeo");
+        status.textContent = "";
+        seekReplay(0);
+        setReplayPlaying(embeddedReplay);
+      } catch {
+        status.textContent = replayText("Ce replay n’est plus disponible.", "This replay is no longer available.", "Este replay não está mais disponível.");
+      }
     }
 
     function tone(start, length, shape, end) {
@@ -3010,9 +3266,33 @@
       draw();
     }
 
-    document.addEventListener("game-player-changed", loadPlayerPreferences);
-    loadPlayerPreferences();
-    importSettingsLink();
+    if (replayId === null) {
+      document.addEventListener("game-player-changed", loadPlayerPreferences);
+      loadPlayerPreferences();
+      importSettingsLink();
+    } else {
+      document.body.dataset.pacmanReplay = "";
+      if (embeddedReplay) document.body.dataset.replayEmbed = "";
+      $("replay-panel").hidden = false;
+      newGame();
+      setPhase("replay");
+      document.addEventListener("DOMContentLoaded", loadReplay);
+      $("replay-play").addEventListener("click", () => {
+        if (playback.time >= playback.tape.duration) seekReplay(0);
+        setReplayPlaying(!playback.playing);
+      });
+      $("replay-seek").addEventListener("input", event => seekReplay(Number(event.target.value)));
+      $("replay-collision").addEventListener("click", () => {
+        setReplayPlaying(false);
+        seekReplay(playback.tape.lastCollision);
+      });
+      $("replay-video-export").addEventListener("click", createReplayVideo);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) return;
+        if (replayVideo) stopReplayVideo(false);
+        else if (playback?.playing) setReplayPlaying(false);
+      });
+    }
     resizeBoard();
     draw();
     new ResizeObserver(resizeBoard).observe(maze);

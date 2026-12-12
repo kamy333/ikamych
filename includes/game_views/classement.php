@@ -45,6 +45,7 @@
                             </th>
                             <td>
                                 <strong><?= h($formatScore((int) $entry['best'], $rankedBoards[$board]['total'])) ?></strong>
+                                <?php $renderReplay((int) $entry['result_id'], (int) $entry['best']); ?>
                                 <?php if ($entry['played_with'] !== null): ?><span class="game-club-origin"><?= h($formatOrigin($entry['played_with'])) ?></span><?php endif; ?>
                             </td>
                             <td><?= h($entry['plays']) ?></td>

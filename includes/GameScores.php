@@ -263,15 +263,18 @@ final class GameScores
         };
     }
 
-    public static function leaderboard(string $game, string $board, ?int $group = null): array
+    public static function leaderboard(string $game, ?string $board, ?int $group = null): array
     {
         global $database;
-        $boards = self::rankingResultBoards($game, self::rankingKey($game, $board));
+        $boards = $board === null
+            ? array_keys(array_filter(self::boards($game), static fn(array $rule): bool => $rule['ranked']))
+            : self::rankingResultBoards($game, self::rankingKey($game, $board));
+        if (!$boards) return [];
         $placeholders = implode(', ', array_fill(0, count($boards), '?'));
         $result = $database->query_prepared(
-            'SELECT p.id, p.nickname, ranked.score AS best, ranked.plays, ranked.played_with
+            'SELECT p.id, p.nickname, ranked.id AS result_id, ranked.score AS best, ranked.plays, ranked.played_with
              FROM (
-                 SELECT player_id, score, played_with,
+                 SELECT id, player_id, score, played_with,
                      COUNT(*) OVER (PARTITION BY player_id) AS plays,
                      ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY score DESC, played_at, id) AS attempt_rank
                  FROM game_results WHERE game = ? AND group_id <=> ? AND board IN (' . $placeholders . ')
@@ -389,7 +392,7 @@ final class GameScores
         if ($boards) $filter .= ' AND r.board IN (' . implode(', ', array_fill(0, count($boards), '?')) . ')';
         $order = ($topTen ? 'r.score DESC, ' : '') . 'r.played_at DESC, r.id DESC';
         $result = $database->query_prepared(
-            'SELECT ' . $columns . 'r.board, r.score, r.total, r.played_with, r.played_at FROM game_results r' . $join . '
+            'SELECT ' . $columns . 'r.id AS result_id, r.board, r.score, r.total, r.played_with, r.played_at FROM game_results r' . $join . '
              WHERE r.game = ? AND r.group_id <=> ?' . $filter . ' ORDER BY ' . $order . ' LIMIT ?',
             [...$params, ...$boards, $topTen ? 10 : 16]
         );

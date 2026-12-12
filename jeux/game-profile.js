@@ -38,12 +38,13 @@
   }
 
   async function send(scope, action, payload) {
+    const body = JSON.stringify({...payload, game: scope.game, player: Number(scope.player.id), action, playedWith: scope.playedWith,
+      revision: scope.revision, group});
     const response = await fetch('/jeux/enregistrer-jeu.php', {
       method: 'POST',
       headers: {'Content-Type': 'application/json', 'X-Game-CSRF': scope.token},
-      body: JSON.stringify({...payload, game: scope.game, player: Number(scope.player.id), action, playedWith: scope.playedWith,
-        revision: scope.revision, group}),
-      keepalive: true
+      body,
+      keepalive: !payload.replay || body.length < 60 * 1024
     });
     if (response.status === 403) {
       scope.sessionEnded = true;
@@ -130,10 +131,11 @@
     return scope.scoresRequest;
   }
 
-  function record(attempt, board, score, total = null) {
+  function record(attempt, board, score, total = null, replay = null) {
     if (!current.player || !attempt) return;
     const key = current.queuePrefix + attempt + '.' + board;
     const result = {attempt, board, score, total};
+    if (replay && current.game === 'pacman') result.replay = replay;
     current.scores.set(key, result);
     try { localStorage.setItem(key, JSON.stringify(result)); } catch {}
     flushScores();
