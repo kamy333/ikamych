@@ -1,0 +1,24 @@
+<fieldset class="loan-display-currencies"
+          data-storage-key="ikamy.loan.currencies.<?php echo (int) $_SESSION['user_id']; ?>">
+    <legend><?php echo ikamy_tr('Display currencies', 'Devises affichées'); ?></legend>
+    <div class="loan-display-currencies__options">
+        <?php foreach (LOAN_REPORT_CURRENCIES as $code) { ?>
+            <label>
+                <input type="checkbox" value="<?php echo $code; ?>" autocomplete="off"<?php echo $code === 'CHF' ? ' checked' : ''; ?>>
+                <?php echo $code; ?>
+            </label>
+        <?php } ?>
+    </div>
+    <span class="loan-display-currencies__hint" role="status" hidden>
+        <?php echo ikamy_tr('Select another currency first.', 'Coche d’abord une autre devise.'); ?>
+    </span>
+</fieldset>
+<?php foreach (LOAN_REPORT_CURRENCIES as $code) {
+    if ($report_totals[$code] !== null) continue; ?>
+    <div class="loan-rate-warning loan-report-<?php echo $code; ?>" role="status">
+        <?php echo $code . ' · ' . ikamy_tr(
+            'Some rates are unavailable. The total is hidden to avoid showing a partial sum.',
+            'Certains taux sont indisponibles. Le total est masqué pour éviter une somme partielle.'
+        ); ?>
+    </div>
+<?php } ?>

@@ -89,6 +89,10 @@ function loan_fx_metadata(array $data, Currency $currency, string $expenseDate, 
 function loan_fx_rate_cell(array $row): string
 {
     $html = h($row['rate']);
+    if ((float) $row['rate'] === 0.0 && (float) $row['amount'] !== 0.0) {
+        return $html . '<small class="loan-fx-origin loan-exp-negative">'
+            . ikamy_tr('Zero rate · check entry', 'Taux nul · à vérifier') . '</small>';
+    }
     if ($row['rate_date'] && in_array($row['rate_source'], ['ECB', 'manual'], true)) {
         $label = $row['rate_source'] === 'ECB' ? ikamy_tr('ECB', 'BCE') : ikamy_tr('Manual', 'Manuel');
         $html .= '<small class="loan-fx-origin">' . $label . ' · '

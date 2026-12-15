@@ -60,6 +60,129 @@
     cursor: help;
 }
 
+/* One display preference drives the table, header and filtered totals. */
+[data-loan-currencies]:not([data-loan-currencies~="CHF"]) .loan-report-CHF,
+[data-loan-currencies]:not([data-loan-currencies~="USD"]) .loan-report-USD,
+[data-loan-currencies]:not([data-loan-currencies~="EUR"]) .loan-report-EUR,
+[data-loan-currencies="CHF"] .loan-fx-balance,
+[data-loan-currencies]:not([data-loan-currencies="CHF"]) .loan-chf-balance {
+    display: none !important;
+}
+.loan-exp-page .loan-exp-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 18px;
+}
+.loan-exp-summary > strong,
+.loan-exp-table td[class*="loan-report-"] {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.loan-exp-page .loan-exp-table {
+    min-width: 0;
+}
+.loan-exp-page .loan-exp-table .loan-exp-comment {
+    min-width: clamp(145px, 13vw, 240px);
+    overflow-wrap: anywhere;
+}
+.loan-exp-page[data-loan-currencies*=" "] .loan-exp-table :is(th, td) {
+    padding-left: 5px;
+    padding-right: 5px;
+}
+.loan-exp-page[data-loan-currencies*=" "] .expense-sort-heading { gap: 2px; }
+.loan-display-currencies {
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+}
+.loan-display-currencies legend {
+    width: auto;
+    margin: 0 0 7px;
+    padding: 0;
+    border: 0;
+    color: #385269;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    line-height: 1.45;
+}
+.loan-display-currencies__options {
+    display: flex;
+    gap: 6px;
+}
+.loan-exp-toolbar .loan-display-currencies label {
+    display: flex;
+    flex: 1 1 auto;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    height: 42px;
+    margin: 0;
+    padding: 0 10px;
+    color: #385269;
+    background: #fff;
+    border: 1px solid #cbd8e3;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+}
+.loan-display-currencies input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--loan-add-color);
+    cursor: pointer;
+}
+.loan-display-currencies label:has(input:checked),
+.loan-display-currencies label:hover {
+    border-color: var(--loan-add-color);
+    background: color-mix(in srgb, var(--loan-add-color) 7%, white);
+    color: var(--loan-add-color);
+}
+.loan-display-currencies label:focus-within {
+    outline: 2px solid var(--loan-add-color);
+    outline-offset: 2px;
+}
+.loan-display-currencies__hint,
+.loan-rate-warning {
+    color: #8a4607;
+    font-size: 13px;
+}
+.loan-rate-warning {
+    flex-basis: 100%;
+    grid-column: 1 / -1;
+    padding: 8px 12px;
+    background: #fff7e5;
+    border-radius: 6px;
+}
+@media (min-width: 768px) {
+    .loan-exp-page--public .loan-exp-stats {
+        grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    }
+    .loan-exp-page--public .loan-exp-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+    }
+    .loan-exp-page--public .loan-exp-toolbar__search { flex: 1 0 100%; }
+    .loan-exp-page--public .loan-exp-filter--person { flex: 1 1 200px; max-width: 310px; }
+    .loan-exp-page--public .loan-exp-filter--category { flex: 1 1 150px; max-width: 210px; }
+    .loan-exp-page--public .loan-exp-filter--documents { flex: 1 1 140px; max-width: 175px; }
+    .loan-exp-page--public .loan-exp-filter--per-page { flex: 1 1 90px; max-width: 125px; }
+    .loan-display-currencies { margin-left: auto; }
+}
+@media (max-width: 1239px) and (min-width: 768px) {
+    .loan-exp-page[data-loan-currencies="CHF USD EUR"] .loan-exp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .loan-display-currencies { margin-left: 0; }
+}
+.loan-exp-page .loan-exp-stat strong {
+    font-size: clamp(16px, 1.45vw, 22px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
 /* Both loan reports share the same add action above their fixed footers. */
 .loan-exp-page--public {
     --loan-add-bottom: calc(var(--loan-footer-height) + 18px + env(safe-area-inset-bottom, 0px));

@@ -1,4 +1,52 @@
 document.addEventListener('DOMContentLoaded', function () {
+    var currencyPicker = document.querySelector('.loan-display-currencies');
+    if (currencyPicker) {
+        var report = currencyPicker.closest('.loan-exp-page');
+        var boxes = Array.from(currencyPicker.querySelectorAll('input[type="checkbox"]'));
+        var storageKey = currencyPicker.dataset.storageKey;
+        var hint = currencyPicker.querySelector('[role="status"]');
+        var emptyCell = report.querySelector('[data-loan-empty]');
+        var baseColumns = emptyCell ? emptyCell.colSpan - 1 : 0;
+
+        function displayCurrencies(selected) {
+            boxes.forEach(function (box) { box.checked = selected.includes(box.value); });
+            report.dataset.loanCurrencies = selected.join(' ');
+            if (emptyCell) emptyCell.colSpan = baseColumns + selected.length;
+        }
+
+        function restoreCurrencies() {
+            var saved = [];
+            try {
+                saved = (localStorage.getItem(storageKey) || '').split(' ');
+            } catch (error) { /* Storage may be disabled in private browsing. */ }
+            var selected = boxes.map(function (box) { return box.value; })
+                .filter(function (code) { return saved.includes(code); });
+            displayCurrencies(selected.length ? selected : ['CHF']);
+            hint.hidden = true;
+        }
+
+        currencyPicker.addEventListener('change', function (event) {
+            var selected = boxes.filter(function (box) { return box.checked; })
+                .map(function (box) { return box.value; });
+            hint.hidden = selected.length !== 0;
+            if (!selected.length) {
+                event.target.checked = true;
+                return;
+            }
+            displayCurrencies(selected);
+            try {
+                localStorage.setItem(storageKey, selected.join(' '));
+            } catch (error) { /* Column toggles still work without storage. */ }
+        });
+        restoreCurrencies();
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) restoreCurrencies();
+        });
+        window.addEventListener('storage', function (event) {
+            if (event.key === storageKey) restoreCurrencies();
+        });
+    }
+
     var addButton = document.querySelector('.loan-exp-add');
     var table = document.querySelector('.loan-exp-table-card');
     if (addButton && table) {
