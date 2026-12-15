@@ -5,20 +5,46 @@ function loan_exp_account_authorizes_user(?string $authorizedUsers, string $user
     return $username !== '' && in_array($username, array_map('trim', explode(',', $authorizedUsers ?? '')), true);
 }
 
-function loan_exp_authorized_people(): array
+function loan_exp_permissions_for(iterable $accounts, string $username): array
+{
+    $access = ['read' => [], 'form' => []];
+    foreach ($accounts as $account) {
+        $id = (int) $account->id;
+        $person = ['id' => $id, 'person_name' => $account->person_name];
+        if (loan_exp_account_authorizes_user($account->authorized_user, $username)) {
+            $access['read'][$id] = $person;
+        }
+        if (loan_exp_account_authorizes_user($account->authorized_user_form, $username)) {
+            $access['form'][$id] = $person + [
+                'allow_edit_delete' => (int) $account->allow_edit_delete === 1,
+                'default_currency' => $account->default_currency ?? 'CHF',
+            ];
+        }
+    }
+    return $access;
+}
+
+function loan_exp_permissions(): array
 {
     $user = isset($_SESSION['user_id']) ? User::find_by_id($_SESSION['user_id']) : null;
     if (!$user) {
-        return [];
+        return ['read' => [], 'form' => []];
     }
+    return loan_exp_permissions_for(MyExpensePerson::find_by_sql(
+        'SELECT id, person_name, authorized_user, authorized_user_form, allow_edit_delete, default_currency
+         FROM myexpense_person ORDER BY `rank`, person_name'
+    ), $user->username);
+}
 
-    $people = [];
-    foreach (MyExpensePerson::find_by_sql('SELECT id, person_name, authorized_user FROM myexpense_person ORDER BY `rank`, person_name') as $person) {
-        if (loan_exp_account_authorizes_user($person->authorized_user, $user->username)) {
-            $people[(int) $person->id] = ['id' => (int) $person->id, 'person_name' => $person->person_name];
-        }
-    }
-    return $people;
+function loan_exp_authorized_people(): array
+{
+    return loan_exp_permissions()['read'];
+}
+
+function loan_exp_has_delegated_access(?array $permissions = null): bool
+{
+    $permissions ??= loan_exp_permissions();
+    return !empty($permissions['read']) || !empty($permissions['form']);
 }
 
 function loan_exp_deny_access(): void
@@ -76,6 +102,7 @@ function loan_exp_people_selection(array $request, array $people, $isAdmin, $def
         'mode' => $mode,
         'value' => $mode === 'single' ? (string) ($ids[0] ?? '') : $mode,
         'ids' => $ids,
+        'own_only' => !$isAdmin && $ids && !empty($known[$ids[0]]['own_only']),
         'title' => $mode === 'all' ? 'All people' : (count($names) > 3 ? count($names) . ' selected people' : implode(' + ', $names)),
         'invalid' => $mode === 'selected' && !$ids,
     ];
@@ -97,7 +124,13 @@ function loan_exp_people_where(array $selection, array $balances, $excludeZero, 
         $params[] = $id;
         $types .= 'i';
     }
-    return ' WHERE t1.person_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ';
+    $where = ' WHERE t1.person_id IN (' . implode(',', array_fill(0, count($ids), '?')) . ') ';
+    if (!empty($selection['own_only'])) {
+        $params[] = (int) $_SESSION['user_id'];
+        $types .= 'i';
+        $where .= " AND t1.created_by_user_id = ? AND t3.expense_type IN ('Pret', 'Rbt') ";
+    }
+    return $where;
 }
 
 function loan_exp_people_hidden_inputs(array $selection)

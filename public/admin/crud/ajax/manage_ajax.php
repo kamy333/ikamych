@@ -48,10 +48,10 @@ if ($view_full_table == 1) {
 <?php $layout_context = "admin"; ?>
 <?php $active_menu = "data" ?>
 <?php $stylesheets = "" //custom_form  ?>
-<?php $view_full_table == 1 ? $fluid_view = true : $fluid_view = false; ?>
+<?php $fluid_view = $view_full_table == 1 || $class_name === MyExpensePerson::class; ?>
 <?php $javascript = "ajax" ?>
 <?php $sub_menu = false ?>
-<?php $body_class = "admin-crud-manage-body" ?>
+<?php $body_class = "admin-crud-manage-body" . ($class_name === MyExpensePerson::class ? ' expense-person-manage' : ''); ?>
 <?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "header.php") ?>
 <?php if ($class_name === MyExpense::class) { ?>
     <link rel="stylesheet" href="/public/css/loan_exp_people.css?v=<?php echo filemtime(SITE_ROOT . '/public/css/loan_exp_people.css'); ?>">

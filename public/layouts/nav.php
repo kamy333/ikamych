@@ -114,6 +114,13 @@ if ($layout_context == "public") {
                     } ?>
                 ><a href="<?php echo $path_public; ?>myLinks.php?category=Others"><?php echo $nav_in_french ? 'Liens' : 'Links'; ?></a></li>
 
+                <?php if ($user && !User::is_admin()) {
+                    require_once LIB_PATH . '/loan_exp_people.php';
+                    if (loan_exp_has_delegated_access($loan_permissions ?? null)) { ?>
+                        <li><a href="/public/loan_expense.php"><?php echo ikamy_te('Loans'); ?></a></li>
+                    <?php }
+                } ?>
+
                 <?php $on_games_page = ($active_menu ?? '') === 'games'; ?>
                 <li<?php echo $on_games_page ? ' class="active"' : ''; ?>>
                     <a href="/jeux/"<?php echo $on_games_page ? ' aria-current="page"' : ''; ?>><?php echo h(ikamy_tr('Games', 'Jeu')); ?></a>
@@ -291,8 +298,8 @@ if ($layout_context == "public") {
 
                         <li class="dropdown-header"><?php echo ikamy_te('Expenses'); ?></li>
                         <?php echo $management_item('MyHouseExpense', 'House Expense'); ?>
-                        <?php echo $management_item('MyExpense', 'Expense'); ?>
                         <?php if (User::is_admin()) { ?>
+                            <?php echo $management_item('MyExpense', 'Expense'); ?>
                             <?php echo $management_item('MyExpenseMum', 'Expense Mum'); ?>
                             <?php echo $management_item('MyExpenseMumPost', 'Expense Mum Post'); ?>
                         <?php } ?>
@@ -304,8 +311,10 @@ if ($layout_context == "public") {
                             <?php echo $management_link('Loans', 'loan_expense.php', 'Open loans overview', 'fa-table'); ?>
                             <?php echo $management_link('Loans Mum', 'loan_expense_1.php', 'Open mum loans summary', 'fa-line-chart'); ?>
                         <?php } ?>
-                        <?php echo $management_item('MyExpensePerson', 'Expense Person'); ?>
-                        <?php echo $management_item('MyExpenseType', 'Expense Type'); ?>
+                        <?php if (User::is_admin()) { ?>
+                            <?php echo $management_item('MyExpensePerson', 'Expense Person'); ?>
+                            <?php echo $management_item('MyExpenseType', 'Expense Type'); ?>
+                        <?php } ?>
                         <?php echo $management_item('MyHouseExpenseType', 'House Expense Type'); ?>
                         <?php echo $management_item('Currency', 'Currency'); ?>
 

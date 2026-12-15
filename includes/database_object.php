@@ -1954,7 +1954,7 @@ HTML;
 //                    $output.= "<td $style class='text-right'>".number_format ( $this->$fieldname,2)."</td>";
                     $output .= "<td><span style='{$style}' class='text-right'>" . number_format($this->$fieldname, 2) . "</span></td>";
                 } else {
-                    $output .= "<td  class='text-center text-capitalize'>" . $this->$fieldname . "</td>";
+                    $output .= "<td  class='text-center text-capitalize'>" . $this->table_cell_value($fieldname) . "</td>";
                 }
 
 
@@ -1984,6 +1984,11 @@ HTML;
         $output .= "</tr>";
         return $output;
 
+    }
+
+    protected function table_cell_value($fieldname)
+    {
+        return $this->$fieldname;
     }
 
     public function display_table($long_short = 0, $edit = false)
@@ -2045,7 +2050,7 @@ HTML;
                         $output .= "<td  class='text-center'>" . $a . "</td>";
 
                     } else {
-                        $output .= "<td  class='text-center'>" . $this->$fieldname . "</td>";
+                        $output .= "<td  class='text-center'>" . $this->table_cell_value($fieldname) . "</td>";
 
                     }
                 }

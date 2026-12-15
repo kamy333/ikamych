@@ -85,7 +85,9 @@
                 <?php } ?>
 
                 <?php
-                if (User::is_caroline() || User::is_weslley()) {
+                require_once LIB_PATH . '/loan_exp_people.php';
+                $show_loan_list = User::is_admin() || loan_exp_has_delegated_access($loan_permissions ?? null);
+                if ($show_loan_list || User::is_caroline() || User::is_weslley()) {
                     ?>
 
                     <li class="dropdown">
@@ -93,8 +95,10 @@
                             <?php echo ikamy_te('Loan'); ?> <span class="caret"></span></a>
                         <ul role="menu" class="dropdown-menu">
                             <?php
-                            if (User::is_caroline() || User::is_weslley()) {
+                            if ($show_loan_list) {
                                 echo $Nav->menu_item('', 'Loan', 'loan_exp.php', 'public');
+                            }
+                            if (User::is_caroline() || User::is_weslley()) {
                                 echo $Nav->menu_item('', 'Mum PostFinance', 'loan_exp_post.php', 'public');
                             }
 

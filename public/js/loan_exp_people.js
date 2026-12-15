@@ -1,4 +1,18 @@
 document.addEventListener('DOMContentLoaded', function () {
+    var addButton = document.querySelector('.loan-exp-add');
+    var table = document.querySelector('.loan-exp-table-card');
+    if (addButton && table) {
+        // Keep only the plus beside the rows. Restore the label in the free space below pagination.
+        function sizeAddButton() {
+            var card = table.getBoundingClientRect();
+            var button = addButton.getBoundingClientRect();
+            addButton.classList.toggle('is-compact', card.top < button.bottom && card.bottom > button.top);
+        }
+        sizeAddButton();
+        window.addEventListener('scroll', sizeAddButton, { passive: true });
+        window.addEventListener('resize', sizeAddButton);
+    }
+
     document.querySelectorAll('[data-loan-category-group]').forEach(function (group) {
         var toggle = group.querySelector('[data-loan-category-toggle]');
         var types = Array.from(group.querySelectorAll('input[name="type_category[]"]'));

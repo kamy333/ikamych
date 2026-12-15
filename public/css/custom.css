@@ -2781,6 +2781,27 @@ div .form-header-dark-blue > p > a{
     margin: 0;
 }
 
+.expense-person-manage .admin-crud-table > thead > tr > th {
+    position: relative;
+    padding: 7px 17px;
+    white-space: normal !important;
+}
+.expense-person-manage .admin-crud-table th .ajax-pagination {
+    position: absolute;
+    top: 50%;
+    width: 17px;
+    transform: translateY(-50%);
+    color: #acd9ff;
+}
+.expense-person-manage .admin-crud-table th a[href*="order_type=ASC"] { left: 1px; }
+.expense-person-manage .admin-crud-table th a[href*="order_type=DESC"] { right: 1px; }
+.expense-person-manage .admin-crud-table > tbody > tr > td:not(.admin-crud-table__action-cell) {
+    max-width: 24em;
+    min-width: 3em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 .admin-crud-table {
     margin-bottom: 0;
     background: #fff;

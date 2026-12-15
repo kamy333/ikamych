@@ -59,3 +59,147 @@
     font-weight: 700;
     cursor: help;
 }
+
+/* Both loan reports share the same add action above their fixed footers. */
+.loan-exp-page--public {
+    --loan-add-bottom: calc(var(--loan-footer-height) + 18px + env(safe-area-inset-bottom, 0px));
+}
+.loan-exp-page--public:has(> .loan-exp-add) {
+    padding-bottom: calc(var(--loan-add-bottom) + 70px);
+}
+.loan-exp-page--public:has(> .loan-exp-add) .loan-exp-toast {
+    bottom: calc(var(--loan-add-bottom) + 64px);
+}
+.loan-exp-page .loan-exp-add {
+    position: fixed;
+    z-index: 510;
+    right: calc(22px + env(safe-area-inset-right, 0px));
+    bottom: var(--loan-add-bottom);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 50px;
+    padding: 0 21px;
+    border: 1px solid rgba(255, 255, 255, .6);
+    border-radius: 999px;
+    background: var(--loan-add-color);
+    color: #fff;
+    box-shadow: 0 5px 16px rgba(15, 36, 61, .24), 0 1px 3px rgba(15, 36, 61, .16);
+    font-size: 15px;
+    font-weight: 700;
+}
+.loan-exp-add .fa-plus { font-size: 18px; }
+.loan-exp-page .loan-exp-add:hover { filter: brightness(.9); }
+.loan-exp-page .loan-exp-add:focus-visible { outline: 3px solid #152c47; outline-offset: 3px; }
+/* Keep the full report height when the modal locks scrolling, including in Inspinia. */
+html:has(body.modal-open .loan-exp-page) { overflow: hidden; }
+body.modal-open:has(.loan-exp-page) { height: auto !important; min-height: 100%; }
+.modal-open .loan-exp-add { visibility: hidden; }
+.loan-exp-page .loan-exp-add.is-compact:not(:hover, :focus-visible) {
+    width: 50px;
+    padding: 0;
+}
+.loan-exp-add.is-compact:not(:hover, :focus-visible) span { display: none; }
+@media (max-width: 767px) {
+    .loan-exp-page--public { --loan-footer-height: 0px; }
+    .loan-exp-page .loan-exp-add {
+        right: calc(16px + env(safe-area-inset-right, 0px));
+        width: 50px;
+        padding: 0;
+    }
+    .loan-exp-add .fa-plus { font-size: 21px; }
+    .loan-exp-add span { display: none; }
+}
+
+.loan-fx-origin {
+    display: block;
+    color: #52677c;
+    font-size: 11px;
+    white-space: nowrap;
+}
+.loan-fx {
+    --fx-color: #155176;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 14px;
+    align-items: center;
+    margin: 0 15px 14px;
+    padding: 10px 13px;
+    border-left: 3px solid var(--fx-color);
+    border-radius: 5px;
+    color: var(--fx-color);
+    background: #eff6fc;
+    font-size: 13px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+}
+.loan-fx[data-state="exact"] { --fx-color: #106255; background: #ebfaf5; }
+.loan-fx[data-state="prior"], .loan-fx[data-state="legacy"] { --fx-color: #854207; background: #fff7e5; }
+.loan-fx[data-state="error"] { --fx-color: #a02727; background: #fff0f0; }
+.loan-fx__pair, .loan-fx__status { display: block; }
+.loan-fx__value { text-align: right; font-size: 12px; }
+.loan-fx__total { display: block; padding: 0; color: inherit; font-size: 16px; font-weight: 700; }
+.loan-fx__refresh {
+    grid-column: 1 / -1;
+    justify-self: start;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: underline;
+    color: inherit;
+}
+.loan-fx__refresh[hidden] { display: none; }
+@media (max-width: 767px) {
+    /* Put the rate notice directly below the rate on narrow displays. */
+    .loan-exp-entry-modal .modal-body:has(.loan-fx) {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+    }
+    .loan-exp-entry-modal .loan-exp-modal__row:first-child {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 12px;
+    }
+    .loan-exp-entry-modal .loan-exp-modal__row:first-child > :first-child { grid-column: 1 / -1; }
+    .loan-fx { grid-row: 2; }
+}
+@media (max-width: 520px) {
+    .loan-fx { grid-template-columns: 1fr; }
+    .loan-fx__value { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px; }
+}
+
+/* Keep the action buttons visible while the form scrolls on small screens. */
+@media (min-width: 768px) {
+    .loan-exp-entry-modal > .modal-dialog { width: 650px !important; }
+}
+.loan-exp-entry-modal .modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 96px);
+}
+.loan-exp-entry-modal .modal-header,
+.loan-exp-entry-modal .modal-footer {
+    flex: none;
+}
+.loan-exp-entry-modal .modal-body {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none;
+    overflow-y: auto;
+}
+@media (max-width: 600px) {
+    .loan-exp-entry-modal .modal-header { padding: 16px 20px; }
+    .loan-exp-entry-modal .modal-title { font-size: 21px; }
+    .loan-exp-entry-modal .modal-footer { padding: 12px 20px; }
+    .loan-exp-entry-modal .modal-footer .btn:last-child { margin-bottom: 0; }
+}
+@media (max-height: 460px) {
+    .loan-exp-entry-modal > .modal-dialog { margin-top: 8px; }
+    .loan-exp-entry-modal .modal-content { max-height: calc(100dvh - 16px); }
+    .loan-exp-entry-modal .modal-header { padding: 12px 20px; }
+    .loan-exp-entry-modal .modal-footer { display: flex; padding: 8px 20px; }
+    .loan-exp-entry-modal .modal-footer .btn { margin-bottom: 0; }
+}

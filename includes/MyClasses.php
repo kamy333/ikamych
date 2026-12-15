@@ -103,6 +103,12 @@ class MyClasses
 
     public static function require_class_access($class_name)
     {
+        // Delegated entries go through the scoped Loans form, never the unrestricted CRUD.
+        if (in_array($class_name, ['MyExpense', 'MyExpenseMum', 'MyExpensePerson', 'MyExpenseType'], true)
+            && !User::is_admin()) {
+            static::reject_access_request('Sorry, you cannot access this section.');
+        }
+
         if ($class_name === 'Calendar' && !CalendarSeries::canAccess()) {
             static::reject_access_request('Sorry, you cannot access this section.');
         }

@@ -293,6 +293,8 @@ class MyExpense extends DatabaseObject
     public $currency;
     public $ccy_id;
     public $rate;
+    public $rate_source;
+    public $rate_date;
     public $document;
     public $document_lnk;
 
@@ -376,7 +378,7 @@ class MyExpense extends DatabaseObject
             $message .= $this->tr("Amount CCY", format_number($this->amount));
             $message .= $this->tr("Rate CCY", "{$this->rate}");
             $message .= $this->tr("Amount CHF", format_number($this->amountCHF));
-            $message .= $this->tr("Comment:", "{$this->comment}");
+            $message .= $this->tr("Comment:", h($this->comment));
 
             $message .= "</table>";
             $message .= "<hr>";
@@ -397,7 +399,7 @@ class MyExpense extends DatabaseObject
             $message .= $this->tr("Montant", format_number($this->amount));
             $message .= $this->tr("taux fx", "{$this->rate}");
             $message .= $this->tr("Montant CHF", format_number($this->amountCHF));
-            $message .= $this->tr("commentaire:", ud8("{$this->comment}"));
+            $message .= $this->tr("commentaire:", h($this->comment));
 
             $message .= "</table>";
             $message .= "<hr>";
@@ -418,7 +420,7 @@ class MyExpense extends DatabaseObject
             $message .= $this->tr("Montante em moeda", format_number($this->amount));
             $message .= $this->tr(ud8("taxa de câmbio"), "{$this->rate}");
             $message .= $this->tr(ud8("Montante em Franco suíço"), format_number($this->amountCHF));
-            $message .= $this->tr(ud8("comentário:"), ud8("{$this->comment}"));
+            $message .= $this->tr(ud8("comentário:"), h($this->comment));
 
             $message .= "</table>";
             $message .= "<hr>";
@@ -1084,6 +1086,26 @@ GROUP BY expense_type_id;";
         return trim($lnk);
     }
 
+
+    protected function table_cell_value($fieldname)
+    {
+        return $fieldname === 'comment' ? h($this->comment) : parent::table_cell_value($fieldname);
+    }
+
+    // The author is server-assigned on insert only. Keep it out of the editable CRUD fields.
+    protected function sanitized_attributes_for_create()
+    {
+        global $database;
+        $attributes = parent::sanitized_attributes_for_create();
+        if (static::$table_name === 'myexpense' && (int) ($_SESSION['user_id'] ?? 0) > 0) {
+            $attributes['created_by_user_id'] = (int) $_SESSION['user_id'];
+            if (isset($this->rate_source, $this->rate_date)) {
+                $attributes['rate_source'] = $database->escape_value($this->rate_source);
+                $attributes['rate_date'] = $database->escape_value($this->rate_date);
+            }
+        }
+        return $attributes;
+    }
 
     protected function set_up_display()
     {
@@ -2252,7 +2274,7 @@ ORDER BY year(e.expense_date) DESC";
                 $output .= "<td class='text-center'>{$result->rate}</td>";
                 $output .= "<td class='text-center'>{$result->expense_type_id}</td>";
                 $output .= "<td class='text-center'>{$result->expense_type}</td>";
-                $output .= "<td class='text-center'>{$result->comment}</td>";
+                $output .= "<td class='text-center'>" . h($result->comment) . "</td>";
                 $output .= "<td class='text-center'>{$result->person_name}</td>";
                 $output .= "<td class='text-center'>{$result->person_id}</td>";
 
@@ -2367,7 +2389,7 @@ ORDER BY year(e.expense_date) DESC";
                 $output .= "<td class='text-center'>{$result->rate}</td>";
                 $output .= "<td class='text-center'>{$result->expense_type_id}</td>";
                 $output .= "<td class='text-center'>{$result->expense_type}</td>";
-                $output .= "<td class='text-center'>{$result->comment}</td>";
+                $output .= "<td class='text-center'>" . h($result->comment) . "</td>";
                 $output .= "<td class='text-center'>{$result->person_name}</td>";
                 $output .= "<td class='text-center'>{$result->person_id}</td>";
 

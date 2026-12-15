@@ -1,40 +1,24 @@
 <?php require_once('../includes/initialize.php');
 $session->confirmation_protected_page();
-require_once __DIR__ . '/../includes/loan_exp_people.php';
+require_once __DIR__ . '/../includes/loan_exp_entries.php';
 require_once __DIR__ . '/../includes/loan_exp_categories.php';
 require_once __DIR__ . '/../includes/expense_sort_heading.php';
-
-if (!User::is_caroline() && !User::is_weslley()) {
-    redirect_to('../index.php');
-}
 
 $stylesheets = "";
 $fluid_view = true;
 $javascript = "";
 $incl_message_error = true;
 $is_admin = User::is_admin();
-$authorized_people = $is_admin ? [] : loan_exp_authorized_people();
-if (!$is_admin && !$authorized_people) {
+$loan_permissions = $is_admin ? ['read' => [], 'form' => []] : loan_exp_permissions();
+$authorized_people = loan_exp_list_people($loan_permissions);
+$form_people = $loan_permissions['form'];
+$can_create = $is_admin || !empty($form_people);
+$has_list = $is_admin || !empty($authorized_people);
+if (!$has_list && !$can_create) {
     loan_exp_deny_access();
 }
 
-if (!function_exists('loan_exp_int')) {
-    function loan_exp_int($value, $default = 1)
-    {
-        $int = filter_var($value, FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]]);
-        return $int === false ? (int) $default : (int) $int;
-    }
-
-    function loan_exp_decimal($value)
-    {
-        $value = trim((string) $value);
-        if ($value === "" || !is_numeric($value)) {
-            return null;
-        }
-
-        return (float) $value;
-    }
-
+if (!function_exists('loan_exp_sql_filters')) {
     function loan_exp_sql_filters($alias, array $categoryIds, $amountFilter, $amountMin, $amountMax, $datePeriod, $dateYear, $dateMonth, array &$params, &$types)
     {
         $sql = "";
@@ -78,28 +62,6 @@ if (!function_exists('loan_exp_int')) {
         }
 
         return $sql;
-    }
-
-    function loan_exp_clean_text($value, $max = 1000)
-    {
-        return substr(trim((string) $value), 0, $max);
-    }
-
-    function loan_exp_date_or_today($value)
-    {
-        $value = trim((string) $value);
-        $date = DateTime::createFromFormat('Y-m-d', $value);
-
-        if (!$date || $date->format('Y-m-d') !== $value) {
-            return date('Y-m-d');
-        }
-
-        return $value;
-    }
-
-    function loan_exp_bool_cash($value)
-    {
-        return (string) $value === "1" ? 1 : 0;
     }
 
     function loan_exp_current_query(array $overrides = [])
@@ -208,19 +170,6 @@ if (!function_exists('loan_exp_int')) {
             "loan_status" => $status,
             "loan_id" => $id,
         ]));
-    }
-
-    function loan_exp_select_options($items, $valueField, $labelField, $selectedValue)
-    {
-        $output = "";
-
-        foreach ($items as $item) {
-            $value = (string) $item->$valueField;
-            $selected = $value === (string) $selectedValue ? " selected" : "";
-            $output .= "<option{$selected} value='" . h($value) . "'>" . h($item->$labelField) . "</option>";
-        }
-
-        return $output;
     }
 
     function loan_exp_format_amount($number)
@@ -340,89 +289,6 @@ if (!function_exists('loan_exp_int')) {
         return trim($links);
     }
 
-    function loan_exp_save_expense(array $data, $id = null)
-    {
-        global $database;
-
-        $amount = loan_exp_decimal($data["amount"] ?? "");
-        $rate = loan_exp_decimal($data["rate"] ?? "1");
-        $personId = loan_exp_int($data["person_id"] ?? 0, 0);
-        $typeId = loan_exp_int($data["expense_type_id"] ?? 0, 0);
-        $currencyId = loan_exp_int($data["ccy_id"] ?? 0, 0);
-        $cash = loan_exp_bool_cash($data["cash"] ?? 0);
-        $expenseDate = loan_exp_date_or_today($data["expense_date"] ?? "");
-        $comment = loan_exp_clean_text($data["comment"] ?? "");
-        $document = loan_exp_clean_text($data["document"] ?? "", 500);
-        $modificationTime = date('Y-m-d H:i:s');
-
-        if ($amount === null || $amount == 0.0 || $rate === null || $rate <= 0 || $personId < 1 || $typeId < 1 || $currencyId < 1) {
-            return false;
-        }
-
-        $expensePerson = MyExpensePerson::find_by_id($personId);
-        $expenseType = MyExpenseType::find_by_id($typeId);
-        $currency = Currency::find_by_id($currencyId);
-
-        if (!$expensePerson || !$expenseType || !$currency) {
-            return false;
-        }
-
-        if ((float) $expenseType->side < 0 && $amount > 0) {
-            $amount = -$amount;
-        }
-        if ((float) $expenseType->side > 0 && $amount < 0) {
-            $amount = -$amount;
-        }
-
-        if ($id) {
-            $existing = MyExpense::find_by_id((int) $id);
-            if (!$existing) {
-                return false;
-            }
-
-            $sql = "UPDATE myexpense SET amount='" . $database->escape_value($amount) . "',
-                cash='" . $database->escape_value($cash) . "',
-                ccy_id='" . $database->escape_value($currencyId) . "',
-                rate='" . $database->escape_value($rate) . "',
-                person_id='" . $database->escape_value($personId) . "',
-                expense_type_id='" . $database->escape_value($typeId) . "',
-                expense_date='" . $database->escape_value($expenseDate) . "',
-                comment='" . $database->escape_value($comment) . "',
-                document='" . $database->escape_value($document) . "',
-                modification_time='" . $database->escape_value($modificationTime) . "'
-                WHERE id='" . $database->escape_value((int) $id) . "' LIMIT 1";
-            $database->query($sql);
-            return true;
-        }
-
-        $expense = new MyExpense();
-        $expense->amount = $amount;
-        $expense->cash = $cash;
-        $expense->ccy_id = $currencyId;
-        $expense->rate = $rate;
-        $expense->person_id = $personId;
-        $expense->expense_type_id = $typeId;
-        $expense->expense_date = $expenseDate;
-        $expense->comment = $comment;
-        $expense->document = $document;
-        $expense->modification_time = $modificationTime;
-
-        return $expense->save();
-    }
-
-    function loan_exp_delete_expense($id)
-    {
-        global $database;
-
-        $id = loan_exp_int($id, 0);
-        if ($id < 1 || !MyExpense::find_by_id($id)) {
-            return false;
-        }
-
-        $database->query("DELETE FROM myexpense WHERE id='" . $database->escape_value($id) . "' LIMIT 1");
-        return $database->affected_rows() === 1;
-    }
-
     function loan_exp_update_person_visibility($visiblePersonIds)
     {
         global $database;
@@ -468,29 +334,7 @@ if (!function_exists('loan_exp_int')) {
 }
 
 if (request_is_post() && isset($_POST["loan_exp_action"])) {
-    if (!User::is_admin()) {
-        loan_exp_redirect_back("forbidden", $_POST["return_to"] ?? null);
-    }
-
-    if (!csrf_token_is_valid("loan_exp")) {
-        loan_exp_redirect_back("csrf", $_POST["return_to"] ?? null);
-    }
-
-    $action = $_POST["loan_exp_action"];
-    $actionId = loan_exp_int($_POST["id"] ?? 0, 0);
-    $ok = false;
-
-    if ($action === "create") {
-        $ok = loan_exp_save_expense($_POST);
-    } elseif ($action === "update") {
-        $ok = loan_exp_save_expense($_POST, $actionId);
-    } elseif ($action === "delete") {
-        $ok = loan_exp_delete_expense($actionId);
-    } elseif ($action === "update_people_visibility") {
-        $ok = loan_exp_update_person_visibility($_POST["visible_person_ids"] ?? []);
-    }
-
-    loan_exp_redirect_back($ok ? $action . "_success" : $action . "_error", $_POST["return_to"] ?? null, $actionId ?: null);
+    loan_exp_handle_post($is_admin, $form_people);
 }
 
 $p_id = MyExpense::positive_int_or_default($_GET["person_id"] ?? 2, 2);
@@ -595,7 +439,10 @@ if (User::is_admin() && $people_selection['mode'] === 'single') {
     }
 }
 
-if ($people_selection['mode'] === 'single') {
+if (!$has_list) {
+    $p_id = 0;
+    $loan_people_title = ikamy_t('Loan or repayment');
+} elseif ($people_selection['mode'] === 'single') {
     $p_id = $people_selection['ids'][0];
     $myperson = MyExpensePerson::find_by_id($p_id);
     if (!$myperson) {
@@ -621,7 +468,10 @@ $offset = ($page - 1) * $per_page;
 $csrf_token_loan_exp = create_csrf_token("loan_exp");
 
 $currencies = Currency::find_by_sql("SELECT * FROM currency ORDER BY `rank` ASC, currency ASC");
-$expense_people = MyExpensePerson::find_by_sql("SELECT * FROM myexpense_person ORDER BY `rank` ASC, person_name ASC");
+$expense_people = $is_admin
+    ? MyExpensePerson::find_by_sql("SELECT * FROM myexpense_person ORDER BY `rank` ASC, person_name ASC")
+    : $form_people;
+$form_types = $is_admin ? $expense_types : array_filter($expense_types, fn($type) => loan_exp_is_entry_type($type->expense_type));
 
 $params = [];
 $types = "";
@@ -662,7 +512,7 @@ if ($date_period === "year" && $date_year !== null) {
 }
 $advanced_filter_count = count($advanced_filter_labels);
 $is_loan_balance = $cat === "1,3" && $search === "" && $advanced_filter_count === 0;
-$total_label = $is_loan_balance ? 'Balance' : 'Matching entries total';
+$total_label = $is_loan_balance && !$people_selection['own_only'] ? 'Balance' : 'Matching entries total';
 
 if ($search !== "") {
     $like = "%" . $search . "%";
@@ -711,8 +561,8 @@ $list_params[] = $offset;
 $list_types = $types . "ii";
 
 $rows = loan_exp_fetch_rows(
-    "SELECT t1.id, t1.person_id, t1.ccy_id, t1.document, t1.comment, t1.expense_date, t1.amount, t1.cash, t1.rate,
-        t1.expense_type_id, t2.person_name, t3.expense_type, t3.category, t4.currency,
+    "SELECT t1.id, t1.person_id, t1.created_by_user_id, t1.ccy_id, t1.document, t1.comment, t1.expense_date, t1.amount, t1.cash, t1.rate,
+        t1.rate_date, t1.rate_source, t1.expense_type_id, t2.person_name, t3.expense_type, t3.category, t4.currency,
         {$amount_chf_sql} AS amountCHF
         {$join} {$where}
         ORDER BY {$order_sql} {$sort}, t1.id DESC
@@ -720,6 +570,10 @@ $rows = loan_exp_fetch_rows(
     $list_params,
     $list_types
 );
+$editable_rows = $is_admin ? $rows : array_filter($rows, fn($row) =>
+    loan_exp_can_manage_own($row, $form_people, (int) $_SESSION['user_id'])
+);
+$show_actions = $is_admin || !empty($editable_rows);
 
 include(HEADER_PUBLIC);
 include_once(NAV_PUBLIC);
@@ -727,11 +581,11 @@ include_once(NAV_PUBLIC);
 $status_id = loan_exp_int($_GET["loan_id"] ?? 0, 0);
 $status_messages = [
     "create_success" => ["success", "Expense item created."],
-    "update_success" => ["success", $status_id ? "Successfully edited ID {$status_id}." : "Expense item updated."],
+    "update_success" => ["success", $status_id ? ikamy_tr("Successfully edited ID {$status_id}.", "Opération nº {$status_id} modifiée.") : "Expense item updated."],
     "create_error" => ["danger", "Expense item could not be created. Please check the required fields."],
-    "update_error" => ["danger", $status_id ? "Could not edit ID {$status_id}. Please check the required fields." : "Expense item could not be updated. Please check the required fields."],
-    "delete_success" => ["success", $status_id ? "Deleted ID {$status_id}." : "Expense item deleted."],
-    "delete_error" => ["danger", $status_id ? "Could not delete ID {$status_id}." : "Expense item could not be deleted."],
+    "update_error" => ["danger", $status_id ? ikamy_tr("Could not edit ID {$status_id}. Please check the required fields.", "Vérifie les champs obligatoires de l’opération nº {$status_id}.") : "Expense item could not be updated. Please check the required fields."],
+    "delete_success" => ["success", $status_id ? ikamy_tr("Deleted ID {$status_id}.", "Opération nº {$status_id} supprimée.") : "Expense item deleted."],
+    "delete_error" => ["danger", $status_id ? ikamy_tr("Could not delete ID {$status_id}.", "Impossible de supprimer l’opération nº {$status_id}.") : "Expense item could not be deleted."],
     "update_people_visibility_success" => ["success", "Expense person visibility updated."],
     "update_people_visibility_error" => ["danger", "Choose at least one visible expense person."],
     "csrf" => ["danger", "Security token expired. Please try again."],
@@ -1616,6 +1470,8 @@ $status_messages = [
     }
 
     .loan-exp-page--public {
+        --loan-add-color: #08756e;
+        --loan-footer-height: 22px;
         width: min(1480px, calc(100vw - 32px));
         padding: 28px 0 96px;
         color: #172033;
@@ -1711,12 +1567,6 @@ $status_messages = [
     .loan-exp-page--public .loan-exp-header-actions .btn-info {
         background: rgba(255, 255, 255, 0.14);
         color: #ffffff;
-    }
-
-    .loan-exp-page--public .loan-exp-header-actions .btn-success {
-        border-color: #99f6e4;
-        background: #ccfbf1;
-        color: #134e4a;
     }
 
     .loan-exp-stats {
@@ -1953,13 +1803,14 @@ $status_messages = [
     <?php if (isset($_GET["loan_status"], $status_messages[$_GET["loan_status"]])) {
         [$type, $message] = $status_messages[$_GET["loan_status"]];
         $icon = $type === "success" ? "fa-check-circle" : "fa-exclamation-circle";
-        echo "<div class='loan-exp-toast loan-exp-toast--" . h($type) . "' id='loan-exp-toast' role='status' aria-live='polite' data-auto-dismiss='2800'><i class='fa " . h($icon) . "' aria-hidden='true'></i><span>" . h($message) . "</span></div>";
+        echo "<div class='loan-exp-toast loan-exp-toast--" . h($type) . "' id='loan-exp-toast' role='status' aria-live='polite' data-auto-dismiss='2800'><i class='fa " . h($icon) . "' aria-hidden='true'></i><span>" . ikamy_te($message) . "</span></div>";
     } ?>
 
     <section class="loan-exp-header">
         <div class="loan-exp-header-main">
             <p class="loan-exp-kicker"><?php echo ikamy_te('Loan expenses'); ?></p>
-            <h1 class="loan-exp-title"><?php echo h($loan_people_title); ?> - Kamran</h1>
+            <h1 class="loan-exp-title"><?php echo h($loan_people_title); ?><?php if ($has_list) { ?> - <?php echo $people_selection['own_only'] ? ikamy_te('My entries') : 'Kamran'; ?><?php } ?></h1>
+            <?php if ($has_list && !$people_selection['own_only']) { ?>
             <div class="loan-exp-summary">
                 <?php if (!$is_loan_balance || $people_selection['mode'] !== 'single') { ?>
                     <span><strong><?php echo ikamy_te($total_label); ?></strong></span>
@@ -1970,19 +1821,18 @@ $status_messages = [
                 <?php } ?>
                 <strong><?php echo h("CHF " . number_format($sum_value, 2)); ?></strong>
             </div>
+            <?php } ?>
         </div>
-        <div class="loan-exp-header-actions">
-            <?php if ($is_admin || isset($authorized_people[2])) { ?>
+        <?php if ($is_admin || (isset($loan_permissions['read'][2]) && User::is_caroline())) { ?>
+            <div class="loan-exp-header-actions">
                 <a class="btn btn-info" href="/Inspinia/loan_exp_1.php"><?php echo ikamy_te('Summary Mum'); ?></a>
-            <?php } ?>
-            <?php if (User::is_admin()) { ?>
-                <button class="btn btn-success js-loan-exp-open" type="button" data-loan-exp-target="#loanExpenseCreateModal">
-                    <i class="fa fa-plus" aria-hidden="true"></i> <?php echo ikamy_te('Add expense'); ?>
-                </button>
-            <?php } ?>
-        </div>
+            </div>
+        <?php } ?>
     </section>
 
+    <?php include LIB_PATH . '/loan_exp_add_button.php'; ?>
+
+    <?php if ($has_list) { ?>
     <section class="loan-exp-stats" aria-label="<?php echo ikamy_te('Expense overview'); ?>">
         <div class="loan-exp-stat">
             <span class="loan-exp-stat__label"><?php echo ikamy_te($total_label); ?></span>
@@ -2131,12 +1981,12 @@ $status_messages = [
                     <?php echo loan_exp_sort_header("cash", "Cash", "text-center"); ?>
                     <?php echo loan_exp_sort_header("type", "Type"); ?>
                     <?php if ($show_doc) { ?><th>Doc</th><?php } ?>
-                    <?php if (User::is_admin()) { ?><th class="text-center">Actions</th><?php } ?>
+                    <?php if ($show_actions) { ?><th class="text-center">Actions</th><?php } ?>
                 </tr>
                 </thead>
                 <tbody>
                 <?php if ($rows) {
-                    foreach ($rows as $row) {
+                    foreach ($rows as $row_index => $row) {
                         $date = DateTime::createFromFormat('Y-m-d', substr((string) $row["expense_date"], 0, 10));
                         $displayDate = $date ? $date->format('d-M-Y') : $row["expense_date"];
                         ?>
@@ -2148,13 +1998,14 @@ $status_messages = [
                             <td class="text-center" style="white-space: nowrap;"><?php echo h($displayDate); ?></td>
                             <td class="text-center"><?php echo h($row["currency"] ?? '—'); ?></td>
                             <td class="text-right"><?php echo loan_exp_format_amount($row["amount"]); ?></td>
-                            <td class="text-right"><?php echo h($row["rate"]); ?></td>
+                            <td class="text-right"><?php echo loan_fx_rate_cell($row); ?></td>
                             <td class="text-right"><?php echo $row["amountCHF"] === null ? '—' : loan_exp_format_amount($row["amountCHF"]); ?></td>
                             <td class="text-center"><?php echo (int) $row["cash"] === 1 ? "<strong><i class='fa fa-check' aria-hidden='true'></i></strong>" : "-"; ?></td>
                             <td><?php echo ikamy_te($row["expense_type"] ?? '—'); ?></td>
                             <?php if ($show_doc) { ?><td><?php echo loan_exp_document_links($row["document"], $row["id"]); ?></td><?php } ?>
-                            <?php if (User::is_admin()) { ?>
+                            <?php if ($show_actions) { ?>
                                 <td class="text-center">
+                                    <?php if (isset($editable_rows[$row_index])) { ?>
                                     <div class="loan-exp-row-actions">
                                         <button
                                             type="button"
@@ -2165,11 +2016,13 @@ $status_messages = [
                                             data-cash="<?php echo h($row["cash"]); ?>"
                                             data-ccy-id="<?php echo h($row["ccy_id"]); ?>"
                                             data-rate="<?php echo h($row["rate"]); ?>"
+                                            data-rate-source="<?php echo h($row["rate_source"]); ?>"
+                                            data-rate-date="<?php echo h($row["rate_date"]); ?>"
                                             data-person-id="<?php echo h($row["person_id"]); ?>"
                                             data-expense-type-id="<?php echo h($row["expense_type_id"]); ?>"
                                             data-expense-date="<?php echo h(substr((string) $row["expense_date"], 0, 10)); ?>"
                                             data-comment="<?php echo h($row["comment"]); ?>"
-                                            data-document="<?php echo h($row["document"]); ?>">
+                                            <?php if ($is_admin) { ?>data-document="<?php echo h($row["document"]); ?>"<?php } ?>>
                                             <i class="fa fa-pencil" aria-hidden="true"></i> <?php echo ikamy_te('Edit'); ?>
                                         </button>
                                         <button
@@ -2181,13 +2034,14 @@ $status_messages = [
                                             <i class="fa fa-trash" aria-hidden="true"></i> <?php echo ikamy_te('Delete'); ?>
                                         </button>
                                     </div>
+                                    <?php } ?>
                                 </td>
                             <?php } ?>
                         </tr>
                     <?php }
                 } else { ?>
                     <tr>
-                        <td colspan="<?php echo h(User::is_admin() ? ($show_doc ? 13 : 12) : ($show_doc ? 12 : 11)); ?>" class="text-center"><?php echo ikamy_te('No expense item found.'); ?></td>
+                        <td colspan="<?php echo h(11 + (int) $show_doc + (int) $show_actions); ?>" class="text-center"><?php echo ikamy_te('No expense item found.'); ?></td>
                     </tr>
                 <?php } ?>
                 </tbody>
@@ -2196,7 +2050,10 @@ $status_messages = [
 
         <?php echo loan_exp_pagination_html($page, $total_pages, $total_count, $offset, $per_page, "bottom"); ?>
     </section>
+    <?php } ?>
 </main>
+
+<?php if ($has_list) { ?>
 
 <div class="modal fade loan-exp-modal loan-exp-filter-modal" id="loanExpenseFilterModal" tabindex="-1" role="dialog" aria-labelledby="loanExpenseFilterTitle" aria-describedby="loanExpenseFilterDescription">
     <div class="modal-dialog" role="document">
@@ -2287,7 +2144,9 @@ $status_messages = [
     </div>
 </div>
 
-<?php if (User::is_admin()) { ?>
+<?php } ?>
+
+<?php if ($is_admin) { ?>
     <div class="modal fade loan-exp-modal loan-exp-people-modal" id="loanExpensePeopleModal" tabindex="-1" role="dialog" aria-labelledby="loanExpensePeopleTitle" aria-describedby="loanExpensePeopleDescription">
         <div class="modal-dialog" role="document">
             <form class="modal-content" id="loan-exp-people-form" method="post" action="<?php echo h($_SERVER['PHP_SELF']); ?>" novalidate>
@@ -2332,7 +2191,11 @@ $status_messages = [
         </div>
     </div>
 
-    <div class="modal fade loan-exp-modal" id="loanExpenseCreateModal" tabindex="-1" role="dialog" aria-labelledby="loanExpenseCreateTitle">
+<?php } ?>
+
+<?php if ($can_create) { ?>
+    <script src="/public/js/loan_exp_fx.js?v=<?php echo filemtime(SITE_ROOT . '/public/js/loan_exp_fx.js'); ?>" defer></script>
+    <div class="modal fade loan-exp-modal loan-exp-entry-modal" id="loanExpenseCreateModal" tabindex="-1" role="dialog" aria-labelledby="loanExpenseCreateTitle">
         <div class="modal-dialog" role="document">
             <form class="modal-content" method="post" action="<?php echo h($_SERVER['PHP_SELF']); ?>">
                 <input type="hidden" name="csrf_tokenloan_exp" value="<?php echo h($csrf_token_loan_exp); ?>">
@@ -2341,7 +2204,7 @@ $status_messages = [
                 <div class="modal-header">
                     <button type="button" class="close" data-dismiss="modal" aria-label="<?php echo ikamy_te('Close'); ?>" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><span aria-hidden="true">&times;</span></button>
                     <p class="loan-exp-modal__eyebrow"><?php echo ikamy_te('Expense'); ?></p>
-                    <h4 class="modal-title" id="loanExpenseCreateTitle"><?php echo ikamy_te('New expense'); ?></h4>
+                    <h4 class="modal-title" id="loanExpenseCreateTitle"><?php echo ikamy_te($is_admin ? 'New expense' : 'Loan or repayment'); ?></h4>
                 </div>
                 <div class="modal-body">
                     <?php include __DIR__ . '/loan_exp_form_fields.php'; ?>
@@ -2349,14 +2212,15 @@ $status_messages = [
                 <div class="modal-footer">
                     <button type="button" class="btn btn-default" data-dismiss="modal" onclick="return window.loanExpCloseButton ? window.loanExpCloseButton(this) : true;"><?php echo ikamy_te('Cancel'); ?></button>
                     <button type="submit" class="btn btn-primary loan-exp-modal__submit">
-                        <i class="fa fa-money" aria-hidden="true"></i> <?php echo ikamy_te('Create expense'); ?>
+                        <i class="fa fa-money" aria-hidden="true"></i> <?php echo ikamy_te($is_admin ? 'Create expense' : 'Save entry'); ?>
                     </button>
                 </div>
             </form>
         </div>
     </div>
 
-    <div class="modal fade loan-exp-modal" id="loanExpenseEditModal" tabindex="-1" role="dialog" aria-labelledby="loanExpenseEditTitle">
+    <?php if ($show_actions) { ?>
+    <div class="modal fade loan-exp-modal loan-exp-entry-modal" id="loanExpenseEditModal" tabindex="-1" role="dialog" aria-labelledby="loanExpenseEditTitle">
         <div class="modal-dialog" role="document">
             <form class="modal-content" method="post" action="<?php echo h($_SERVER['PHP_SELF']); ?>">
                 <input type="hidden" name="csrf_tokenloan_exp" value="<?php echo h($csrf_token_loan_exp); ?>">
@@ -2383,7 +2247,7 @@ $status_messages = [
         </div>
     </div>
 
-    <div class="modal fade loan-exp-modal" id="loanExpenseDeleteModal" tabindex="-1" role="dialog" aria-labelledby="loanExpenseDeleteTitle">
+    <div class="modal fade loan-exp-modal loan-exp-entry-modal" id="loanExpenseDeleteModal" tabindex="-1" role="dialog" aria-labelledby="loanExpenseDeleteTitle">
         <div class="modal-dialog" role="document">
             <form class="modal-content" method="post" action="<?php echo h($_SERVER['PHP_SELF']); ?>">
                 <input type="hidden" name="csrf_tokenloan_exp" value="<?php echo h($csrf_token_loan_exp); ?>">
@@ -2405,6 +2269,8 @@ $status_messages = [
             </form>
         </div>
     </div>
+
+    <?php } ?>
 
     <script>
         window.loanExpShowModalFallback = function(modal) {
@@ -2456,7 +2322,8 @@ $status_messages = [
         };
 
         document.addEventListener('DOMContentLoaded', function() {
-            var showLoanModal = function(modal) {
+            var showLoanModal = function(modal, trigger) {
+                modal.dispatchEvent(new CustomEvent('loan:open', {detail: trigger.dataset}));
                 window.loanExpShowModalFallback(modal);
             };
 
@@ -2562,7 +2429,7 @@ $status_messages = [
                         returnTo.value = currentReturnUrl('loan-exp-row-' + button.dataset.id);
                     }
 
-                    showLoanModal(modal);
+                    showLoanModal(modal, button);
                 });
             });
 
@@ -2591,7 +2458,7 @@ $status_messages = [
                         returnTo.value = currentReturnUrl('loan-exp-row-' + button.dataset.id);
                     }
 
-                    showLoanModal(modal);
+                    showLoanModal(modal, button);
                 });
             });
 
@@ -2604,7 +2471,7 @@ $status_messages = [
 
                     if (modal) {
                         event.preventDefault();
-                        showLoanModal(modal);
+                        showLoanModal(modal, trigger);
                         return;
                     }
                 }
