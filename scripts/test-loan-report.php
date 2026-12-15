@@ -67,4 +67,35 @@ verifyReport($calls === 1, 'Cached dates are shared across people');
 verifyReport((float) $none['EUR'] === 0.0 && (int) $none['entries'] === 0, 'Empty results');
 [$partial] = loan_report_results(' WHERE t1.person_id=?', [2], 'i', 't1.id', 'ASC', 1, 25, fn() => []);
 verifyReport($partial['USD'] === null && $partial['EUR'] === null && (float) $partial['CHF'] === 150.0, 'Never show partial totals during an outage');
+unset($_SESSION['loan_report_retry_after']);
+
+// Two different entry dates, one future expense day. Include a manually agreed rate
+// and a foreign booking which should be finalized from the published observation.
+$database->query("INSERT INTO myexpense
+    (id,person_id,created_by_user_id,expense_type_id,amount,ccy_id,rate,expense_date,modification_time,created_at,legacy_entry_date,rate_source,rate_date) VALUES
+    (7,1,10,1,100,1,1,'2026-12-28','2026-11-13 12:15:09',NULL,'2026-11-13',NULL,NULL),
+    (8,1,10,1,100,1,1,'2026-12-28','2026-12-09 09:00:00','2026-11-25 09:00:00',NULL,'CHF','2026-12-28'),
+    (9,1,10,1,100,2,0.80,'2026-12-28','2026-11-13 10:00:00','2026-11-13 10:00:00',NULL,'ECB_PENDING','2026-11-13'),
+    (10,1,10,1,100,2,0.91,'2026-12-28','2026-11-13 10:00:00','2026-11-13 10:00:00',NULL,'manual','2026-12-28')");
+$history = [
+    '2026-11-13' => ['CHF' => '1.00', 'USD' => '1.25'],
+    '2026-11-25' => ['CHF' => '1.00', 'USD' => '1.20'],
+    '2026-12-24' => ['CHF' => '1.00', 'USD' => '1.10'],
+];
+$scheduledReport = function (string $asOf) use (&$history) {
+    return loan_report_results(' WHERE t1.id BETWEEN 7 AND 10', [], '', 't1.id', 'ASC', 1, 25, fn() => $history, $asOf);
+};
+[$provisional, , , , , $rows] = $scheduledReport('2026-12-15');
+verifyReport((int) $provisional['provisional_count'] === 4 && (int) $provisional['pending_chf_count'] === 1, 'Flag provisional totals');
+verifyReport((float) $rows[0]['amountUSD'] === 125.0 && $rows[0]['estimated'] && (float) $rows[1]['amountUSD'] === 120.0, 'Different dates use independent provisional rates');
+verifyReport($database->query("SELECT * FROM loan_report_rates WHERE expense_date='2026-12-28'")->num_rows === 0, 'No forecast may be cached as a published expense date');
+[$morning, , , , , $rows] = $scheduledReport('2026-12-28');
+verifyReport($provisional === $morning && $rows[0]['conversion_date'] === '2026-11-13', 'Keep the estimate until publication');
+$database->query("UPDATE loan_report_rates SET fetched_at='2026-12-14 12:00:00' WHERE expense_date='2026-12-28'");
+$history['2026-12-28'] = ['CHF' => '0.90', 'USD' => '1.00'];
+[$final, , , , , $rows] = $scheduledReport('2026-12-28');
+verifyReport((int) $final['provisional_count'] === 0 && (float) $rows[0]['amountUSD'] === 111.11, 'Switch to the published rate');
+verifyReport((float) $rows[2]['rate'] === 0.90 && $rows[2]['rate_source'] === 'ECB' && $rows[2]['rate_date'] === '2026-12-28', 'Finalize the pending foreign rate');
+verifyReport((float) $rows[3]['rate'] === 0.91 && $rows[3]['rate_source'] === 'manual', 'Keep an agreed manual rate');
+verifyReport((float) $final['CHF'] === 381.0 && $rows[0]['expense_date'] === '2026-12-28', 'Recomputed total retains the original expense date');
 echo "Loan report currency checks passed.\n";

@@ -1,0 +1,109 @@
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    background: #f4f8fa;
+    color: #293f52;
+    font: 16px/1.5 system-ui, sans-serif;
+}
+.wrap { width: min(850px, calc(100% - 36px)); margin-inline: auto; }
+header { background: white; border-bottom: 1px solid #d7e3e9; }
+.top, .brand, .account, .back { display: flex; align-items: center; }
+.top, .account { justify-content: space-between; }
+.top { min-height: 62px; }
+.top .ikamy-language { margin-right: 0; }
+.brand { gap: 16px; color: #365169; font-weight: 650; font-size: 14px; }
+.brand span { border-left: 1px solid #ccdbe4; padding-left: 16px; }
+a { text-decoration: none; }
+a:focus-visible, summary:focus-visible { outline: 3px solid #0c68bc; outline-offset: 4px; }
+main { padding-block: 32px 54px; }
+h1, h2, p, ol, dl, dd { margin: 0; }
+h1, h2, strong { color: #102d45; }
+h1 { font-size: clamp(1.75rem, 5vw, 2.25rem); line-height: 1.2; letter-spacing: -.035em; }
+h2 { font-size: 1.2rem; line-height: 1.35; margin-bottom: 7px; }
+.lead { margin-top: 9px; font-size: 1.05rem; }
+.preview { font-size: .86rem; color: #506779; margin-bottom: 8px; }
+.accounts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 218px), 1fr));
+    gap: 12px;
+    margin: 22px 0;
+}
+.account, .steps, main details {
+    border: 1px solid #d7e3e9;
+    border-radius: 12px;
+    background: #fff;
+}
+.account { gap: 12px; padding: 15px 18px; color: #496175; overflow-wrap: anywhere; }
+.account small { display: block; margin-top: 2px; font-size: .875rem; }
+.account strong { font-size: 1.1rem; }
+.account .arrow { font-size: 24px; line-height: 1; color: #08756e; }
+.account:hover { border-color: #08756e; }
+.write, .back { color: #fff; border-color: #076e69; background: #076e69; }
+.write strong, .write .arrow { color: inherit; }
+.write:hover, .back:hover { background: #045550; }
+.steps { list-style: none; padding: 0 26px; counter-reset: step; }
+.steps li { position: relative; padding: 22px 0 22px 49px; }
+.steps li + li { border-top: 1px solid #e2ebef; }
+.steps li::before, .plus {
+    display: inline-grid;
+    place-items: center;
+    border-radius: 50%;
+    line-height: 1;
+    font-weight: 750;
+}
+.steps li::before {
+    counter-increment: step;
+    content: counter(step);
+    position: absolute;
+    inset: 20px auto auto 0;
+    width: 34px;
+    height: 34px;
+    color: #07645e;
+    background: #def4ee;
+}
+.plus {
+    color: white;
+    background: #08756e;
+    width: 26px;
+    height: 26px;
+    font-size: 20px;
+    vertical-align: -2px;
+}
+p + p { margin-top: 6px; }
+.types { display: flex; gap: 12px; margin: 12px 0; }
+.types div { flex: 1; border-left: 3px solid #168376; background: #effaf7; padding: 10px 14px; }
+.types div + div { border-color: #2770b8; background: #eff6ff; }
+.types dt { color: #103e4f; font-weight: 750; }
+.example { font-size: .95rem; }
+main details { margin-top: 12px; padding: 0 22px; }
+main summary { padding: 15px 0; cursor: pointer; font-weight: 650; color: #16566d; text-wrap: pretty; }
+main details p:last-child { padding-bottom: 18px; }
+.back { justify-content: center; gap: 14px; padding: 13px 24px; margin: 22px auto 0; width: fit-content; border-radius: 9px; font-weight: 700; }
+@media (max-width: 600px) {
+    main { padding-block: 20px 32px; }
+    .top { min-height: 54px; }
+    .brand { gap: 9px; font-size: .82rem; }
+    .brand img { height: 25px; }
+    .brand span { padding-left: 9px; }
+    .accounts { margin: 16px 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .account { padding: 10px 12px; gap: 4px; }
+    .account.write, .account:only-child { grid-column: 1 / -1; }
+    .account small { font-size: .8rem; }
+    .steps { padding-inline: 16px; }
+    .steps li { padding: 18px 0; }
+    .steps li::before { top: 17px; width: 28px; height: 28px; }
+    h2 { padding-left: 38px; font-size: 1.1rem; min-height: 28px; }
+    .types { flex-direction: column; gap: 6px; }
+    main details { padding-inline: 16px; }
+    .back { width: 100%; }
+}
+@media print {
+    body { background: #fff; font-size: 11pt; }
+    .wrap { width: 100%; }
+    .top .ikamy-language, .back, .preview, .arrow { display: none; }
+    .write, .plus { color: #07645e; }
+    .steps li, .account { break-inside: avoid; }
+    main { padding: 12px 0; }
+    .steps li { padding-block: 12px; }
+    .steps li::before { top: 10px; }
+}

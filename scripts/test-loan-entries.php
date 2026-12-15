@@ -147,6 +147,25 @@ foreach (['rate' => '0.95', 'rate_date' => '2026-12-12', 'expense_date' => '2026
 }
 expectLoan(runLoanAction(['rate' => '1.1']) === 'create_error', 'New CHF entries must use 1');
 expectLoan(runLoanAction(['ccy_id' => 2, 'rate' => '']) === 'create_error', 'No implicit foreign rate');
+$future = (new DateTimeImmutable(loan_fx_today()))->modify('+90 days')->format('Y-m-d');
+$today = loan_fx_today();
+$scheduled = ['expense_date' => $future, 'rate_date' => $today,
+    'rate_proof' => loan_fx_proof($usd, $future, $today, 0.85924)] + $fx;
+expectLoan(loan_fx_reference_date($future, null) === $today, 'Use the entry day when the expense is in the future');
+expectLoan(loan_fx_reference_date($future, ['created_at' => '2022-05-28 12:15:00', 'modification_time' => '2023-04-20 12:00:00']) === '2022-05-28', 'Edits must not move the reference day');
+expectLoan(runLoanAction($scheduled) === 'create_success', 'Book a future foreign expense');
+$pendingId = (int) $database->insert_id();
+$pending = readLoan($pendingId);
+expectLoan($pending['rate_source'] === 'ECB_PENDING' && $pending['created_at'] && $pending['expense_date'] === $future, 'Separate immutable entry time and expense date');
+expectLoan(runLoanAction(['id' => $pendingId, 'loan_exp_action' => 'update', 'rate_mode' => 'manual', 'rate' => '0.91'] + $scheduled) === 'update_success', 'Override a provisional rate');
+expectLoan(readLoan($pendingId)['rate_source'] === 'manual' && readLoan($pendingId)['created_at'] === $pending['created_at'], 'Keep entry date while cancelling automatic repricing');
+expectLoan(runLoanAction(['rate' => '0']) === 'create_error', 'Reject zero FX rates');
+$invalid = new MyExpense();
+$invalid->ccy_id = 1;
+$invalid->rate = 0;
+expectLoan(!$invalid->save(), 'Reject a zero rate even on direct model writes');
+$invalid->rate = 1.5;
+expectLoan(!$invalid->save(), 'Reject CHF rates other than one on direct writes');
 expectLoan(runLoanAction($fx) === 'create_success', 'Save a signed rate');
 $fxId = (int) $database->insert_id();
 $fxRow = readLoan($fxId);

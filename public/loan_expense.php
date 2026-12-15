@@ -1342,6 +1342,7 @@ $status_messages = [
 
         .loan-exp-header-actions {
             margin-top: 12px;
+            flex-wrap: wrap;
         }
 
         .loan-exp-header-actions .btn {
@@ -1776,14 +1777,22 @@ $status_messages = [
                     <span><strong><?php echo ikamy_te($total_label); ?></strong></span>
                 <?php } ?>
                 <?php foreach (LOAN_REPORT_CURRENCIES as $code) { ?>
-                    <strong class="loan-report-<?php echo $code; ?>"><?php echo h(loan_report_total($code, $report_totals[$code])); ?></strong>
+                    <strong class="loan-report-<?php echo $code; ?>"><?php echo h(loan_report_total($code, $report_totals[$code], $report_totals)); ?></strong>
                 <?php } ?>
             </div>
             <?php } ?>
         </div>
-        <?php if ($is_admin || (isset($loan_permissions['read'][2]) && (User::is_caroline() || User::is_weslley()))) { ?>
+        <?php
+        $show_summary = $is_admin || (isset($loan_permissions['read'][2]) && (User::is_caroline() || User::is_weslley()));
+        $show_help = $is_admin || User::is_caroline_only();
+        if ($show_summary || $show_help) { ?>
             <div class="loan-exp-header-actions">
-                <a class="btn btn-info" href="/public/loan_expense_1.php"><?php echo ikamy_te('Summary Mum'); ?></a>
+                <?php if ($show_summary) { ?>
+                    <a class="btn btn-info" href="/public/loan_expense_1.php"><?php echo ikamy_te('Summary Mum'); ?></a>
+                <?php } ?>
+                <?php if ($show_help) { ?>
+                    <a class="btn btn-info" href="/Inspinia/loan_help.php?from=public"><i class="fa fa-question-circle" aria-hidden="true"></i> <?php echo ikamy_te('Help'); ?></a>
+                <?php } ?>
             </div>
         <?php } ?>
     </section>
@@ -1795,7 +1804,7 @@ $status_messages = [
         <?php foreach (LOAN_REPORT_CURRENCIES as $code) { ?>
             <div class="loan-exp-stat loan-report-<?php echo $code; ?>">
                 <span class="loan-exp-stat__label"><?php echo ikamy_te($total_label); ?></span>
-                <strong class="<?php echo $report_totals[$code] < 0 ? 'loan-exp-negative' : 'loan-exp-positive'; ?>"><?php echo h(loan_report_total($code, $report_totals[$code])); ?></strong>
+                <strong class="<?php echo $report_totals[$code] < 0 ? 'loan-exp-negative' : 'loan-exp-positive'; ?>"><?php echo h(loan_report_total($code, $report_totals[$code], $report_totals)); ?></strong>
             </div>
         <?php } ?>
         <div class="loan-exp-stat">
@@ -1982,6 +1991,7 @@ $status_messages = [
                                             data-rate="<?php echo h($row["rate"]); ?>"
                                             data-rate-source="<?php echo h($row["rate_source"]); ?>"
                                             data-rate-date="<?php echo h($row["rate_date"]); ?>"
+                                            data-entry-date="<?php echo h($row["entry_date"]); ?>"
                                             data-person-id="<?php echo h($row["person_id"]); ?>"
                                             data-expense-type-id="<?php echo h($row["expense_type_id"]); ?>"
                                             data-expense-date="<?php echo h(substr((string) $row["expense_date"], 0, 10)); ?>"

@@ -97,6 +97,9 @@
                             <?php
                             if ($show_loan_list) {
                                 echo $Nav->menu_item('', 'Loan', 'loan_exp.php', 'public');
+                                if (User::is_admin() || User::is_caroline_only()) {
+                                    echo $Nav->menu_item('', 'Help', 'loan_help.php', 'public');
+                                }
                             }
                             if (User::is_caroline() || User::is_weslley()) {
                                 echo $Nav->menu_item('', 'Mum PostFinance', 'loan_exp_post.php', 'public');

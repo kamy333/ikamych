@@ -100,7 +100,8 @@ function loan_exp_entry_action(array $data, bool $isAdmin, array $formPeople): s
         }
         $entry = $database->fetch_array($database->query_prepared(
             'SELECT e.person_id, e.created_by_user_id, e.expense_type_id, t.expense_type,
-                    e.ccy_id, e.rate, e.expense_date, e.rate_source, e.rate_date
+                    e.ccy_id, e.rate, e.expense_date, e.rate_source, e.rate_date,
+                    e.created_at, e.legacy_entry_date, e.modification_time
              FROM myexpense e LEFT JOIN myexpense_type t ON t.id = e.expense_type_id WHERE e.id = ?',
             [$id]
         ));
@@ -179,6 +180,10 @@ function loan_exp_entry_action(array $data, bool $isAdmin, array $formPeople): s
     }
     $set = 'amount=?, cash=?, ccy_id=?, rate=?, rate_source=?, rate_date=?, person_id=?, expense_type_id=?, expense_date=?, comment=?, modification_time=?';
     $values = [$amount, (int) $cash, $currencyId, $rate, $rateSource, $rateDate, $personId, $typeId, $date, $comment, $modified];
+    if ($date > loan_fx_today() && !$entry['created_at'] && !$entry['legacy_entry_date']) {
+        $set .= ', legacy_entry_date=?';
+        $values[] = loan_fx_reference_date($date, $entry);
+    }
     if ($isAdmin) {
         $set .= ', document=?';
         $values[] = $document;

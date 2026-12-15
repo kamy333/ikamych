@@ -1,5 +1,20 @@
 <?php
 
+function loan_fx_today(): string
+{
+    return (new DateTimeImmutable('now', new DateTimeZone('Europe/Zurich')))->format('Y-m-d');
+}
+
+function loan_fx_reference_date(string $expenseDate, ?array $entry): string
+{
+    $today = loan_fx_today();
+    if ($expenseDate <= $today || !$entry) {
+        return min($today, $expenseDate);
+    }
+    $day = substr((string) ($entry['created_at'] ?? $entry['legacy_entry_date'] ?? $entry['modification_time'] ?? ''), 0, 10);
+    return loan_fx_valid_date($day) && $day <= $today ? $day : $today;
+}
+
 function loan_fx_valid_date($date): bool
 {
     return is_string($date) && preg_match('/^[1-9]\d{3}-\d{2}-\d{2}$/D', $date)
@@ -77,11 +92,11 @@ function loan_fx_metadata(array $data, Currency $currency, string $expenseDate, 
     if ($mode === 'ecb') {
         $date = $data['rate_date'] ?? null;
         $proof = $data['rate_proof'] ?? null;
-        if (!loan_fx_valid_date($date) || $date > $expenseDate || !is_string($proof)
+        if (!loan_fx_valid_date($date) || $date > loan_fx_reference_date($expenseDate, $existing) || !is_string($proof)
             || empty($_SESSION['loan_fx_key']) || !hash_equals(loan_fx_proof($currency, $expenseDate, $date, $rate), $proof)) {
             return null;
         }
-        return ['ECB', $date];
+        return [$expenseDate > loan_fx_today() ? 'ECB_PENDING' : 'ECB', $date];
     }
     return in_array($mode, ['manual', ''], true) ? ['manual', $expenseDate] : null;
 }
@@ -89,14 +104,25 @@ function loan_fx_metadata(array $data, Currency $currency, string $expenseDate, 
 function loan_fx_rate_cell(array $row): string
 {
     $html = h($row['rate']);
-    if ((float) $row['rate'] === 0.0 && (float) $row['amount'] !== 0.0) {
+    if ((float) $row['rate'] <= 0.0 || ($row['currency'] === 'CHF' && (float) $row['rate'] !== 1.0)) {
         return $html . '<small class="loan-fx-origin loan-exp-negative">'
-            . ikamy_tr('Zero rate · check entry', 'Taux nul · à vérifier') . '</small>';
+            . ikamy_tr('Invalid rate · check entry', 'Taux invalide · à vérifier') . '</small>';
     }
-    if ($row['rate_date'] && in_array($row['rate_source'], ['ECB', 'manual'], true)) {
-        $label = $row['rate_source'] === 'ECB' ? ikamy_tr('ECB', 'BCE') : ikamy_tr('Manual', 'Manuel');
+    if ($row['rate_date'] && in_array($row['rate_source'], ['ECB', 'manual', 'ECB_PENDING'], true)) {
+        $label = $row['rate_source'] === 'manual' ? ikamy_tr('Manual', 'Manuel') : ikamy_tr('ECB', 'BCE');
         $html .= '<small class="loan-fx-origin">' . $label . ' · '
             . h(date('d.m.Y', strtotime($row['rate_date']))) . '</small>';
+    }
+    if (!empty($row['provisional'])) {
+        $date = date('d.m.Y', strtotime($row['expense_date']));
+        $entry = $row['entry_date'] ? date('d.m.Y', strtotime($row['entry_date'])) : '—';
+        $basis = $row['estimated'] ? ikamy_tr('Estimated entry', 'Saisie estimée') : ikamy_tr('Entered', 'Saisie');
+        $notice = $row['currency'] === 'CHF'
+            ? ikamy_tr('Provisional USD / EUR', 'USD / EUR provisoires')
+            : ikamy_tr('Provisional FX', 'Change provisoire');
+        $html .= '<small class="loan-fx-pending">' . $notice
+            . '<br>' . $basis . ' ' . h($entry)
+            . '<br>' . ikamy_tr('Expense', 'Dépense') . ' ' . h($date) . '</small>';
     }
     return $html;
 }

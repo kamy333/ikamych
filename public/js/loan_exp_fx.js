@@ -8,6 +8,8 @@ document.querySelectorAll('.loan-exp-entry-modal .loan-fx').forEach(function (pa
     const rate = fields.rate;
     const refresh = panel.querySelector('.loan-fx__refresh');
     const refreshLabel = refresh.textContent.trim();
+    const today = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Zurich'}).format(new Date());
+    let entered = today;
     const pair = panel.querySelector('.loan-fx__pair');
     const message = panel.querySelector('.loan-fx__status');
     const total = panel.querySelector('.loan-fx__total');
@@ -60,7 +62,12 @@ document.querySelectorAll('.loan-exp-entry-modal .loan-fx').forEach(function (pa
     function showObservation(day, saved = false) {
         const observed = formatDate(day);
         const requested = formatDate(date.value);
-        if (saved && day !== date.value) {
+        if (date.value > today || (saved && fields.rate_mode.value === 'saved' && panel.dataset.pending === '1')) {
+            status('prior', tr(
+                'Provisional ECB rate from ' + observed + '. Automatically updated when the rate for ' + requested + ' is available.',
+                'Taux BCE provisoire du ' + observed + '. Actualisation automatique dès publication du cours du ' + requested + '.'
+            ));
+        } else if (saved && day !== date.value) {
             status('prior', tr(
                 'Entry dated ' + requested + ' · saved ECB rate from ' + observed,
                 'Opération du ' + requested + ' · taux BCE enregistré du ' + observed
@@ -85,6 +92,7 @@ document.querySelectorAll('.loan-exp-entry-modal .loan-fx').forEach(function (pa
         const request = new AbortController();
         controller = request;
         const params = new URLSearchParams({ccy_id: currency.value, expense_date: date.value});
+        if (fields.loan_exp_action.value === 'update') params.set('entry_id', fields.id.value);
         const timeout = setTimeout(() => request.abort(), 10000);
         try {
             const response = await fetch('/public/loan_exp_rate.php?' + params, {
@@ -111,6 +119,17 @@ document.querySelectorAll('.loan-exp-entry-modal .loan-fx').forEach(function (pa
         }
     }
 
+    function fixedRate() {
+        if (date.value > today) {
+            status('prior', tr(
+                'CHF stays at 1. Provisional USD and EUR rates based on ' + formatDate(entered) + ' until the rate for ' + formatDate(date.value) + ' is available.',
+                'CHF au taux de 1. Conversions USD et EUR provisoires sur la base du ' + formatDate(entered) + ' jusqu’à publication du cours du ' + formatDate(date.value) + '.'
+            ));
+        } else {
+            status('fixed', tr('No currency conversion', 'Aucune conversion nécessaire'));
+        }
+    }
+
     function lookup(delay = 0) {
         stopLookup();
         mode('manual');
@@ -118,7 +137,7 @@ document.querySelectorAll('.loan-exp-entry-modal .loan-fx').forEach(function (pa
         rate.value = rate.readOnly ? '1' : '';
         if (rate.readOnly) {
             mode('fixed');
-            status('fixed', tr('No currency conversion', 'Aucune conversion nécessaire'));
+            fixedRate();
         } else if (!date.value || !date.validity.valid) {
             status('error', tr('Enter the expense date.', 'Indique la date de la dépense.'));
         } else {
@@ -138,6 +157,8 @@ document.querySelectorAll('.loan-exp-entry-modal .loan-fx').forEach(function (pa
 
     modal.addEventListener('loan:open', event => {
         stopLookup();
+        entered = event.detail.entryDate || today;
+        panel.dataset.pending = event.detail.rateSource === 'ECB_PENDING' ? '1' : '0';
         if (fields.loan_exp_action.value === 'create') {
             form.reset();
             applyDefault();
@@ -147,12 +168,12 @@ document.querySelectorAll('.loan-exp-entry-modal .loan-fx').forEach(function (pa
         const saved = event.detail;
         mode('saved');
         rate.readOnly = code() === 'CHF';
-        if (saved.rateSource === 'ECB' && saved.rateDate) {
+        if (['ECB', 'ECB_PENDING'].includes(saved.rateSource) && saved.rateDate) {
             showObservation(saved.rateDate, true);
         } else if (saved.rateSource === 'manual' && saved.rateDate) {
             status('manual', tr('Manual rate for ', 'Taux manuel du ') + formatDate(saved.rateDate));
         } else if (rate.readOnly && rate.valueAsNumber === 1) {
-            status('fixed', tr('No currency conversion', 'Aucune conversion nécessaire'));
+            fixedRate();
         } else {
             status('legacy', tr('Saved rate · source unknown', 'Taux enregistré · source inconnue'));
         }

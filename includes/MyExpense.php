@@ -92,9 +92,9 @@ class MyExpense extends DatabaseObject
             "name" => 'rate',
             "id" => "rate",
             "label_text" => "Rate",
-            'min' => 0,
+            'min' => 0.00001,
             "placeholder" => "Rate to CHF",
-            "required" => false,
+            "required" => true,
             "step" => "0.00001"
         ],
         "person_id" => ["type" => "select",
@@ -994,12 +994,21 @@ GROUP BY expense_type_id;";
 
     public function form_validation()
     {
-        $this->set_up_display();
         $valid = new FormValidation();
 
         $valid->validate_presences(self::$required_fields);
         $valid->is_numeric('amount');
         $valid->is_numeric('rate');
+        if (!is_numeric($this->rate) || !is_finite((float) $this->rate)
+            || (float) $this->rate < 0.00001 || (float) $this->rate > 99999.99999) {
+            $valid->errors['rate'] = ikamy_tr('Enter a positive exchange rate.', 'Saisis un taux de change positif.');
+        }
+        if (!$valid->errors) {
+            $this->set_up_display();
+            if ($this->currency === 'CHF' && (float) $this->rate !== 1.0) {
+                $valid->errors['rate'] = ikamy_tr('The CHF rate must be 1.', 'Le taux CHF doit être égal à 1.');
+            }
+        }
         $amount = trim((string)($_POST['amount'] ?? ''));
         if ($amount !== '' && is_numeric($amount) && (float)$amount == 0.0) {
             $valid->errors['amount_zero'] = "Amount cannot be zero";
@@ -1092,6 +1101,37 @@ GROUP BY expense_type_id;";
         return $fieldname === 'comment' ? h($this->comment) : parent::table_cell_value($fieldname);
     }
 
+    public function create()
+    {
+        if (static::$table_name === 'myexpense') {
+            $currency = Currency::find_by_id($this->ccy_id);
+            if (!$currency || !is_numeric($this->rate) || !is_finite((float) $this->rate)
+                || $this->rate < 0.00001 || $this->rate > 99999.99999
+                || ($currency->currency === 'CHF' && (float) $this->rate !== 1.0)) {
+                return false;
+            }
+        }
+        return parent::create();
+    }
+
+    // An explicit override in the standard admin editor must cancel automatic repricing.
+    protected function sanitized_attributes()
+    {
+        global $database;
+        $attributes = parent::sanitized_attributes();
+        if (static::$table_name === 'myexpense' && !empty($this->id)) {
+            $old = $database->fetch_array($database->query_prepared(
+                'SELECT ccy_id, rate, expense_date FROM myexpense WHERE id=?', [(int) $this->id]
+            ));
+            if ($old && ((int) $old['ccy_id'] !== (int) $this->ccy_id || (float) $old['rate'] !== (float) $this->rate
+                || $old['expense_date'] !== $this->expense_date)) {
+                $attributes['rate_source'] = $this->currency === 'CHF' ? 'CHF' : 'manual';
+                $attributes['rate_date'] = $attributes['expense_date'];
+            }
+        }
+        return $attributes;
+    }
+
     // The author is server-assigned on insert only. Keep it out of the editable CRUD fields.
     protected function sanitized_attributes_for_create()
     {
@@ -1136,7 +1176,7 @@ GROUP BY expense_type_id;";
             $this->is_cash = "Yes";
         }
 
-        if (isset($this->amount) && isset($this->rate)) {
+        if (isset($this->amount) && is_numeric($this->rate) && (float) $this->rate > 0) {
 
             if ($this->rate_side == "Multiply") {
                 $this->amountCHF = $this->amount * $this->rate;

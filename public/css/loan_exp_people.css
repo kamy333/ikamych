@@ -241,6 +241,17 @@ body.modal-open:has(.loan-exp-page) { height: auto !important; min-height: 100%;
     font-size: 11px;
     white-space: nowrap;
 }
+.loan-fx-pending {
+    display: block;
+    margin-top: 3px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    background: #fff1d6;
+    color: #873e07;
+    font-size: 11px;
+    line-height: 1.4;
+    white-space: nowrap;
+}
 .loan-fx {
     --fx-color: #155176;
     display: grid;
