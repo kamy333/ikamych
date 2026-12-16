@@ -235,6 +235,7 @@ final class GameScores
         $params = [];
         foreach ($settings as $key => $value) {
             if (!is_string($key) || !self::settingKey($game, $key) || !is_string($value) || strlen($value) > 2048) return false;
+            if ($key === 'live-sharing' && !in_array($value, ['true', 'false'], true)) return false;
             $values[] = '(?, ?, ?, ?)';
             array_push($params, $player, $game, $key, $value);
         }
@@ -243,11 +244,16 @@ final class GameScores
             . ' ON DUPLICATE KEY UPDATE value = VALUES(value)',
             $params
         );
+        // An opt-out applies to all devices, including a stream started in another tab.
+        if (($settings['live-sharing'] ?? null) === 'false') {
+            $database->execute_prepared('DELETE FROM game_live_sessions WHERE player_id = ? AND game = ?', [$player, $game]);
+        }
         return true;
     }
 
     private static function settingKey(string $game, string $key): bool
     {
+        if ($key === 'live-sharing') return isset(self::games()[$game]) || $game === 'solitaire';
         $devicePreference = preg_match('/^(?:mobile|tablet|desktop)\.(.+)$/D', $key, $matches) === 1;
         if ($devicePreference) $key = $matches[1];
         return match ($game) {
@@ -317,14 +323,14 @@ final class GameScores
                  SELECT ' . $boardColumn . ' AS ranking, player_id, score, played_with, played_at, id
                  FROM game_results WHERE game = ? AND group_id <=> ?
              ), records AS (
-                 SELECT ranking, player_id, score, played_with,
+                 SELECT ranking, player_id, id AS result_id, score, played_with,
                      ROW_NUMBER() OVER (PARTITION BY ranking, player_id ORDER BY score DESC, played_at, id) AS attempt_rank
                  FROM scoped
              ), ranked AS (
-                 SELECT ranking, player_id, score AS best, played_with,
+                 SELECT ranking, player_id, result_id, score AS best, played_with,
                      RANK() OVER (PARTITION BY ranking ORDER BY score DESC) AS place
                  FROM records WHERE attempt_rank = 1
-             ) SELECT ranking AS board, best, played_with, place FROM ranked WHERE player_id = ?',
+             ) SELECT ranking AS board, result_id, best, played_with, place FROM ranked WHERE player_id = ?',
             [...$params, $game, $group, $player]
         );
         return array_column($result->fetch_all(MYSQLI_ASSOC), null, 'board');

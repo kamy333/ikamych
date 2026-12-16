@@ -162,7 +162,14 @@
   <link rel="stylesheet" href="/jeux/back-to-games.css?v=2">
   <link rel="stylesheet" href="/jeux/fullscreen-exit.css">
   <link rel="stylesheet" href="/jeux/game-language.css?v=2">
-  <link rel="stylesheet" href="/jeux/game-profile.css?v=9">
+  <link rel="stylesheet" href="/jeux/game-profile.css?v=13">
+  <style>
+    .game-share { --share-bg: #131916; --share-line: #405142; --share-muted: #bdd6c4; }
+    body[data-live-view] { display: grid; place-items: center; min-height: 100dvh; }
+    body[data-live-view] :is(.topbar, .setup, .game-status, .help, .overlay) { display: none; }
+    body[data-live-view] main.shell { width: min(100%, calc((100dvh - 78px) * 16 / 9)); padding: 0; }
+    body[data-live-view] .scoreboard { min-height: 0; padding-block: 6px; }
+  </style>
   <script src="/jeux/profil-jeu.php?jeu=rebond"></script>
   <script src="/jeux/game-translations.js?v=18" defer></script>
   <script src="/jeux/game-language.js?v=7" defer></script>
@@ -181,6 +188,7 @@
   </header>
 
   <main class="shell">
+    <div class="game-share" id="broadcast" hidden></div>
     <div class="setup">
       <label for="start-level">Niveau de départ</label>
       <select id="start-level"></select>
@@ -260,6 +268,54 @@
     let serveDelay = 0;
     let serveAngle = 0;
     let lastFrame = 0;
+    const samples = [];
+    const live = window.GameLive?.share(() => {
+      sample(performance.now());
+      return {level, total, ...score, frames: samples.slice()};
+    });
+
+    function sample(now) {
+      const time = Math.round(now);
+      if (time <= samples.at(-1)?.[0]) return;
+      samples.push([time, Math.round(ball.x), Math.round(ball.y), Math.round(player.y), Math.round(computer.y)]);
+      if (samples.length > 32) samples.shift();
+    }
+
+    // Overlapping packets let the viewer animate the actual path between
+    // network updates, including bounces, without running another match.
+    function viewMatch() {
+      let time, frames, last, animation;
+      function drawAt(now) {
+        const end = frames.at(-1)[0];
+        time = Math.min(end, time + Math.max(0, now - last));
+        last = now;
+        const i = frames.findIndex(row => row[0] >= time);
+        const from = frames[Math.max(0, i - 1)], to = frames[i];
+        const ratio = from === to ? 1 : (time - from[0]) / (to[0] - from[0]);
+        const at = k => from[k] + (to[k] - from[k]) * ratio;
+        ball.x = at(1);
+        ball.y = at(2);
+        player.y = at(3);
+        computer.y = at(4);
+        render();
+        if (time < end) animation = requestAnimationFrame(drawAt);
+      }
+      window.GameLive.watch((data, status) => {
+        cancelAnimationFrame(animation);
+        level = data.level;
+        total = data.total;
+        score.player = data.player;
+        score.computer = data.computer;
+        updateScores();
+        frames = data.frames;
+        const end = frames.at(-1)[0];
+        time = status === "playing" ? Math.max(frames[0][0], end - 550, time ?? end - 380) : end;
+        last = performance.now();
+        drawAt(last);
+      });
+      resizeCourt();
+      new ResizeObserver(resizeCourt).observe(court);
+    }
 
     function clamp(value, min, max) {
       return Math.max(min, Math.min(max, value));
@@ -295,6 +351,8 @@
 
     function present(next, title, detail, action) {
       phase = next;
+      if (phase === "ready") live?.reset();
+      else live?.update(phase === "paused" || phase === "round-won" ? "paused" : "finished");
       $("overlay-title").textContent = title;
       $("overlay-detail").textContent = detail;
       $("action").textContent = action;
@@ -316,6 +374,8 @@
       computer.target = ball.y;
       computer.reaction = 0;
       phase = "serve";
+      samples.length = 0;
+      live?.update("playing");
       $("overlay").hidden = true;
       $("status").textContent = message || "Service de l’ordinateur";
       updateControls();
@@ -332,6 +392,7 @@
     }
 
     function startMatch() {
+      live?.reset();
       level = startingLevel = Number(startLevel.value);
       attempt = profile?.attempt();
       total = serveCount = 0;
@@ -349,6 +410,7 @@
     function togglePause() {
       if (phase === "paused") {
         phase = resumePhase;
+        live?.update("playing");
         $("overlay").hidden = true;
         $("status").textContent = phase === "serve" ? "Service de l’ordinateur" : "Échange repris";
         updateControls();
@@ -514,6 +576,7 @@
           update(step);
           remaining -= step;
         }
+        if (live && (!samples.length || now - samples.at(-1)[0] >= 30)) sample(now);
         render();
       }
       requestAnimationFrame(frame);
@@ -527,52 +590,56 @@
       if (bounds.height > 0) player.target = clamp((event.clientY - bounds.top) * HEIGHT / bounds.height, 0, HEIGHT);
     }
 
-    document.addEventListener("pointermove", steer);
-    court.addEventListener("pointerdown", steer);
-    $("pause").addEventListener("click", togglePause);
-    $("restart").addEventListener("click", startMatch);
-    $("action").addEventListener("click", () => {
-      if (phase === "paused") togglePause();
-      else if (phase === "round-won") {
-        level += 1;
-        startRound();
-      } else startMatch();
-    });
-    document.addEventListener("game-window-open", () => {
-      if (phase === "serve" || phase === "playing") togglePause();
-    });
-    document.addEventListener("game-login-reload", event => {
-      if (phase === "serve" || phase === "playing" || phase === "paused" || phase === "round-won") event.preventDefault();
-    });
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden && (phase === "serve" || phase === "playing")) togglePause();
-    });
-    LEVELS.forEach((rules, index) => startLevel.add(new Option((index + 1) + " · " + rules.name, index)));
-    const readyCopy = ["overlay-title", "overlay-detail", "action"].map(id => $(id).textContent);
-    function loadPlayerSettings() {
-      startLevel.value = "0";
-      try {
-        const saved = (profile?.deviceStorage ?? localStorage).getItem(LEVEL_KEY);
-        if (saved !== null && LEVELS[Number(saved)]) startLevel.value = saved;
-      } catch { /* Keep the default starting level when storage is unavailable. */ }
-      level = Number(startLevel.value);
-      record = readRecord();
-      total = serveCount = 0;
-      score.player = score.computer = 0;
-      player.y = player.target = computer.y = HEIGHT / 2;
-      player.velocity = 0;
-      Object.assign(ball, {x: COMPUTER_FACE - 5, y: HEIGHT / 2, vx: 0, vy: 0, spin: 0});
-      updateScores();
-      present("ready", ...readyCopy);
+    if (window.GameLive?.spectating) {
+      viewMatch();
+    } else {
+      document.addEventListener("pointermove", steer);
+      court.addEventListener("pointerdown", steer);
+      $("pause").addEventListener("click", togglePause);
+      $("restart").addEventListener("click", startMatch);
+      $("action").addEventListener("click", () => {
+        if (phase === "paused") togglePause();
+        else if (phase === "round-won") {
+          level += 1;
+          startRound();
+        } else startMatch();
+      });
+      document.addEventListener("game-window-open", () => {
+        if (phase === "serve" || phase === "playing") togglePause();
+      });
+      document.addEventListener("game-login-reload", event => {
+        if (phase === "serve" || phase === "playing" || phase === "paused" || phase === "round-won") event.preventDefault();
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden && (phase === "serve" || phase === "playing")) togglePause();
+      });
+      LEVELS.forEach((rules, index) => startLevel.add(new Option((index + 1) + " · " + rules.name, index)));
+      const readyCopy = ["overlay-title", "overlay-detail", "action"].map(id => $(id).textContent);
+      function loadPlayerSettings() {
+        startLevel.value = "0";
+        try {
+          const saved = (profile?.deviceStorage ?? localStorage).getItem(LEVEL_KEY);
+          if (saved !== null && LEVELS[Number(saved)]) startLevel.value = saved;
+        } catch { /* Keep the default starting level when storage is unavailable. */ }
+        level = Number(startLevel.value);
+        record = readRecord();
+        total = serveCount = 0;
+        score.player = score.computer = 0;
+        player.y = player.target = computer.y = HEIGHT / 2;
+        player.velocity = 0;
+        Object.assign(ball, {x: COMPUTER_FACE - 5, y: HEIGHT / 2, vx: 0, vy: 0, spin: 0});
+        updateScores();
+        present("ready", ...readyCopy);
+      }
+      document.addEventListener("game-player-changed", loadPlayerSettings);
+      loadPlayerSettings();
+      startLevel.addEventListener("change", () => {
+        try { (profile?.deviceStorage ?? localStorage).setItem(LEVEL_KEY, startLevel.value); } catch {}
+      });
+      resizeCourt();
+      new ResizeObserver(resizeCourt).observe(court);
+      requestAnimationFrame(frame);
     }
-    document.addEventListener("game-player-changed", loadPlayerSettings);
-    loadPlayerSettings();
-    startLevel.addEventListener("change", () => {
-      try { (profile?.deviceStorage ?? localStorage).setItem(LEVEL_KEY, startLevel.value); } catch {}
-    });
-    resizeCourt();
-    new ResizeObserver(resizeCourt).observe(court);
-    requestAnimationFrame(frame);
   </script>
 </body>
 </html>

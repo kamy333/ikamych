@@ -161,6 +161,14 @@ select.control {
 }
 select.control:not(:disabled):hover { background-color: #334d60; }
 .instructions { margin: 8px 0 0; color: var(--muted); font-size: .94rem; line-height: 1.5; }
+body[data-live-view] { display: grid; place-items: center; min-height: 100dvh; }
+body[data-live-view] :is(.topbar, .actions, .settings, .feedback, .instructions, .route-guide) { display: none; }
+body[data-live-view] main.shell { width: min(100%, max(290px, calc((100dvh - 83px) * 960 / 510))); padding: 0; }
+body[data-live-view] .readouts { justify-content: space-evenly; gap: 8px; min-height: 0; padding: 8px; }
+@media (max-width: 510px) {
+  body[data-live-view] .departures { display: none; }
+  body[data-live-view] .readouts .label { font-size: 12px; }
+}
 
 @media (max-width: 590px) {
   .shell { width: calc(100% - 20px); }

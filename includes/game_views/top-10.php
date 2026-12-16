@@ -15,12 +15,13 @@
         <button class="ikamy-button ikamy-button--quiet" type="submit"><?= h(ikamy_game_tr('Show', 'Afficher')) ?></button>
     </form>
     <div data-game-ranking-results aria-live="polite">
+        <?php $renderLive(); ?>
         <?php if ($overallTopTen): ?>
             <?php $renderResults($overallTopTen, showRank: true, showPlayers: true); ?>
         <?php else: ?>
             <p class="game-club-notice"><?= h(ikamy_game_tr('No ranked results yet.', 'Pas encore de score classé pour ce jeu.')) ?></p>
         <?php endif; ?>
-        <?php if ($game === 'pacman'): ?>
+        <?php if ($canViewReplays): ?>
             <h3><?= h(ikamy_game_tr('Top 10 replays', 'Les 10 meilleurs replays')) ?></h3>
             <?php if ($overallReplays): ?>
                 <?php $renderResults($overallReplays, showRank: true, showPlayers: true); ?>

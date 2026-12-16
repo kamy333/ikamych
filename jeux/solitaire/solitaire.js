@@ -20,7 +20,8 @@
     [[0, 0], [2, 0], [0, 2.67], [2, 2.67], [1, 4], [0, 5.33], [2, 5.33], [0, 8], [2, 8]],
     [[0, 0], [2, 0], [1, 1.33], [0, 2.67], [2, 2.67], [0, 5.33], [2, 5.33], [1, 6.67], [0, 8], [2, 8]],
   ];
-  const suitNames = { fr: ['Pique', 'Cœur', 'Trèfle', 'Carreau'], en: ['Spades', 'Hearts', 'Clubs', 'Diamonds'] };
+  const suitNames = { fr: ['Pique', 'Cœur', 'Trèfle', 'Carreau'], en: ['Spades', 'Hearts', 'Clubs', 'Diamonds'],
+    'pt-BR': ['Espadas', 'Copas', 'Paus', 'Ouros'] };
   const byId = id => document.getElementById(id);
   const board = byId('board');
   const gameTable = board.closest('.game-table');
@@ -51,6 +52,35 @@
   let dragging = false;
   let fitFrame = 0;
   const state = () => rounds.at(-1);
+
+  // Never serialize the deck, concealed cards, previous moves or the solver.
+  function visibleTable() {
+    const { stock, waste, foundations, columns, score } = state();
+    return {
+      stock: stock.length, waste: waste.slice(-drawCount), foundations, score,
+      columns: columns.map(({down, cards}) => [down, ...cards.slice(down)]),
+      draw: drawCount, moves: actions.length, seconds: seconds()
+    };
+  }
+
+  if (window.GameLive?.watch(data => {
+    drawCount = data.draw;
+    elapsed = data.seconds;
+    rounds = [{
+      stock: Array(data.stock), waste: data.waste, score: data.score, foundations: data.foundations,
+      columns: data.columns.map(([down, ...visible]) => ({down, cards: [...Array(down), ...visible]}))
+    }];
+    render(null, data.moves);
+  })) {
+    window.addEventListener('resize', scheduleBoardFit);
+    return;
+  }
+  const live = window.GameLive?.share(visibleTable);
+  let sharingRound = false;
+  function publishMove() {
+    sharingRound = !rules.won(state());
+    live?.update(sharingRound ? 'playing' : 'finished');
+  }
 
   function announce(text) {
     language.write(message, text);
@@ -299,7 +329,7 @@
     waste.replaceChildren(...cards);
   }
 
-  function render(preferredFocus) {
+  function render(preferredFocus, moves = actions.length) {
     const hadFocus = board.contains(document.activeElement);
     const oldFocus = hadFocus ? locationOf(document.activeElement) : null;
     const { stock: remaining, waste: discarded } = state();
@@ -325,7 +355,7 @@
     foundations.replaceChildren(...foundationSlots, foundationLabel);
     drawTableau();
     byId('score').textContent = String(state().score);
-    byId('moves').textContent = String(actions.length);
+    byId('moves').textContent = String(moves);
     undo.disabled = !actions.length;
     hint.disabled = rules.won(state());
     solve.disabled = rules.won(state());
@@ -373,6 +403,7 @@
     }
     save();
     render(action.to);
+    publishMove();
     return true;
   }
 
@@ -467,6 +498,8 @@
   }
 
   function reset(fresh) {
+    sharingRound = false;
+    live?.reset();
     cancelSolver();
     useDeal(fresh ? rules.shuffledDeck() : deck, fresh ? +drawSetting.value : drawCount);
     announce(fresh ? 'Nouvelle donne prête.' : 'Même donne, reprise depuis le début.');
@@ -484,6 +517,7 @@
     selected = null;
     suggested = null;
     announce('Dernier coup annulé.');
+    publishMove();
     save();
     render();
   }
@@ -597,9 +631,23 @@
   });
   window.addEventListener('pagehide', save);
   document.addEventListener('game-login-reload', save);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+  function updateSharing() {
+    if (sharingRound) live?.update(document.hidden || document.querySelector('.game-window[open]') ? 'paused' : 'playing');
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) save();
+    updateSharing();
+  });
+  document.addEventListener('game-window-open', () => {
+    if (sharingRound) live?.update('paused');
+  });
+  document.addEventListener('close', event => {
+    if (event.target.matches('.game-window')) updateSharing();
+  }, true);
 
   document.addEventListener('game-player-changed', () => {
+    sharingRound = false;
+    cancelSolver();
     loadDrawPreference();
     save();
   });

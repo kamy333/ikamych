@@ -1,6 +1,8 @@
 (() => {
   'use strict';
 
+  if (window.GameLive?.spectating || (window.ikamyGameConfig.game === 'pluie-de-calculs' && new URLSearchParams(location.search).has('replay'))) return;
+
   const {game} = window.ikamyGameConfig;
   const touchDevice = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0
     && (/Android|iPad|iPhone|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel'));
@@ -135,7 +137,7 @@
     if (!current.player || !attempt) return;
     const key = current.queuePrefix + attempt + '.' + board;
     const result = {attempt, board, score, total};
-    if (replay && current.game === 'pacman') result.replay = replay;
+    if (replay && ['pacman', 'pluie-de-calculs'].includes(current.game)) result.replay = replay;
     current.scores.set(key, result);
     try { localStorage.setItem(key, JSON.stringify(result)); } catch {}
     flushScores();
@@ -199,10 +201,15 @@
   window.ikamyGame = {
     get player() { return current.player; },
     get revision() { return current.revision; },
+    liveProfile() {
+      if (!current.player || current.sessionEnded) return null;
+      return {game, group, token: current.token, player: Number(current.player.id), playedWith: current.playedWith, revision: current.revision};
+    },
     device,
     storage: {
       getItem(key) { return getPreference(current, key); },
-      setItem(key, value) { setPreference(current, key, value); }
+      setItem(key, value) { setPreference(current, key, value); },
+      save() { return savePreferences(current); }
     },
     deviceStorage: {
       getItem(key, type = device) { return getPreference(current, type + '.' + key) ?? getPreference(current, key); },
@@ -261,6 +268,7 @@
     const previous = current;
     document.dispatchEvent(new Event('game-window-open'));
     try {
+      await window.ikamyGame.stopLive?.();
       clearTimeout(previous.timer);
       await sync();
       const response = await fetch('/jeux/profil-jeu.php?jeu=' + encodeURIComponent(game), {
@@ -304,7 +312,10 @@
     if (!language) return;
     const openPanel = window.createGameWindow(game, loadSignedInProfile, {
       group,
-      beforeSessionChange: sync,
+      beforeSessionChange: async () => {
+        await window.ikamyGame.stopLive?.();
+        await sync();
+      },
       mountPreferences: content => window.mountGameProfile?.(content, {
         game, device, player: current.player, picker: current.picker, preferencesForGame,
         selectPlayer: async id => {
@@ -322,14 +333,12 @@
         showGroup();
       }
     });
-    const leaderboard = game === 'solitaire' ? null : document.createElement('button');
-    if (leaderboard) {
-      leaderboard.type = 'button';
-      leaderboard.setAttribute('aria-haspopup', 'dialog');
-      window.setGameIcon(leaderboard, 'leaderboard', 'Classement');
-      leaderboard.addEventListener('click', () => openPanel('classement', window.ikamyGame.getLeaderboardBoard?.()));
-      language.before(leaderboard);
-    }
+    const leaderboard = document.createElement('button');
+    leaderboard.type = 'button';
+    leaderboard.setAttribute('aria-haspopup', 'dialog');
+    window.setGameIcon(leaderboard, 'leaderboard', 'Classement');
+    leaderboard.addEventListener('click', () => openPanel('classement', window.ikamyGame.getLeaderboardBoard?.()));
+    language.before(leaderboard);
 
     const account = document.createElement('button');
     account.type = 'button';
@@ -345,9 +354,11 @@
     playerDisplay.className = 'game-player-tools';
     const normalSlot = document.querySelector('[data-game-player-slot]');
     const expandedSlot = document.querySelector('[data-game-expanded-player]');
+    const expandedLeaderboard = document.querySelector('[data-game-expanded-leaderboard]');
     const expandedValue = expandedSlot?.querySelector('[data-game-expanded-player-value]') ?? expandedSlot;
     function placePlayer() {
       const expanded = document.body.dataset.gameExpanded === 'true' || document.querySelector('.page[data-expanded]') !== null;
+      if (leaderboard && expandedLeaderboard) (expanded ? expandedLeaderboard : language).before(leaderboard);
       if (expandedSlot) expandedSlot.hidden = !expanded;
       if (expanded && expandedValue) expandedValue.append(playerDisplay);
       else if (normalSlot) normalSlot.append(playerDisplay);
@@ -420,6 +431,9 @@
 
     renderPlayer();
     showGroup();
+    if (leaderboard && window.ikamyGame.liveEnabled) {
+      window.GameLive?.indicator(leaderboard, window.ikamyGame.liveProfile, announce);
+    }
     if (expandedSlot) {
       const observeExpansion = new MutationObserver(placePlayer);
       observeExpansion.observe(document.body, {attributes: true, attributeFilter: ['data-game-expanded']});

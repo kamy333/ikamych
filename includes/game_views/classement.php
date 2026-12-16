@@ -1,5 +1,18 @@
 <section class="game-club-panel" id="classement" aria-labelledby="ranking-title">
-    <h2 id="ranking-title"><?= h($games[$game]) ?></h2>
+    <h2 id="ranking-title"><?= h($gameTabs[$game]) ?></h2>
+    <?php $renderLive(); ?>
+    <?php if (!$canViewProfiles && GameLive::supports($game)): ?>
+        <div class="game-club-actions">
+            <button type="button" class="ikamy-button ikamy-button--quiet" <?= $panel ? 'data-game-panel-login' : 'data-game-dialog="connexion-joueur"' ?>>
+                <?= h(ikamy_game_tr('Sign in to watch live games', 'Me connecter pour regarder les parties en direct')) ?>
+            </button>
+        </div>
+    <?php endif; ?>
+    <?php if (!$rankedBoards): ?>
+        <p class="game-club-note"><?= h(ikamy_game_tr('Only face-up cards are visible to spectators.', 'Les spectateurs voient uniquement les cartes retournées.')) ?></p>
+        </section>
+        <?php return; ?>
+    <?php endif; ?>
     <?php if ($canViewProfiles): ?>
         <div class="game-club-actions game-ranking-views">
             <a class="ikamy-button ikamy-button--quiet" href="<?= h($panelUrl . '&vue=top-10#classement') ?>"><?= h(ikamy_game_tr('Overall top 10', 'Top 10 général')) ?></a>
@@ -58,7 +71,7 @@
             <p class="game-club-notice"><?= h(ikamy_game_tr('Be the first to set a record in this challenge.', 'À toi de signer le premier score de cette épreuve.')) ?></p>
         <?php endif; ?>
     </div>
-    <?php if ($panel && !$player): ?>
+    <?php if ($panel && !$player && !GameLive::supports($game)): ?>
         <button type="button" class="ikamy-button ikamy-button--quiet" data-game-panel-login><?= h(ikamy_game_tr('Sign in to compare scores', 'Me connecter pour comparer les scores')) ?></button>
     <?php endif; ?>
 </section>

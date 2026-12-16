@@ -19,6 +19,7 @@
     const close = dialog.querySelector('.game-dialog-close');
     const page = '/jeux/joueurs.php';
     let loading;
+    let stopLive;
     let changingSession = false;
     document.body.append(dialog);
 
@@ -79,6 +80,10 @@
       loading = request;
       const results = rankingForm && content.querySelector('[data-game-ranking-results]');
       const target = results || content;
+      if (target.querySelector('[data-game-live]')) {
+        stopLive?.();
+        stopLive = null;
+      }
       const retry = results && rankingForm.querySelector('[type="submit"]');
       if (retry) {
         if (document.activeElement === retry) rankingForm.querySelector('select').focus({preventScroll: true});
@@ -102,9 +107,11 @@
           const updatedResults = template.content.querySelector('[data-game-ranking-results]');
           if (!updatedResults) throw new Error('Leaderboard unavailable');
           results.replaceChildren(...updatedResults.childNodes);
+          if (results.querySelector('[data-game-live]')) stopLive = window.GameLive?.mount(results);
           return;
         }
         content.innerHTML = html;
+        stopLive = window.GameLive?.mount(content);
         content.scrollTop = 0;
         const rankingSubmit = content.querySelector('[data-game-ranking-filter] [type="submit"]');
         if (rankingSubmit) rankingSubmit.hidden = true;
@@ -183,7 +190,11 @@
       load(url);
     });
     dialog.addEventListener('keydown', event => event.stopPropagation());
-    dialog.addEventListener('close', () => loading?.abort());
+    dialog.addEventListener('close', () => {
+      loading?.abort();
+      stopLive?.();
+      stopLive = null;
+    });
 
     return (panel, board) => {
       close.setAttribute('aria-label', translate('Close', 'Fermer'));

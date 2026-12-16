@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  if (window.GameLive?.spectating || new URLSearchParams(location.search).has('replay')) return;
 
   const toggle = document.querySelector('#voice-toggle');
   const language = document.querySelector('#voice-language');
@@ -12,7 +13,6 @@
   const levelControl = document.querySelector('#voice-level-control');
   const level = document.querySelector('#voice-level');
   const answer = document.querySelector('#answer');
-  const form = document.querySelector('#answer-form');
   const round = document.querySelector('#round');
   const practice = document.querySelector('#start-practice');
   const stop = document.querySelector('#stop-round');
@@ -94,13 +94,18 @@
       .trim().split(/\s+/).filter(Boolean);
   }
 
-  function enterNumber(words, locale) {
+  function practiceInput() {
+    return window.rainReview.isOpen() && !document.querySelector('#drill').hidden && !document.querySelector('#drill-form').hidden
+      ? document.querySelector('#drill-answer') : null;
+  }
+
+  function enterNumber(words, locale, field) {
     const value = parseNumber(words, locale);
     if (value === null) {
       message('Nombre non reconnu. Réessaie avec « nombre, OK ».');
       return false;
     }
-    answer.value = String(value);
+    field.value = String(value);
     return true;
   }
 
@@ -111,6 +116,15 @@
 
     if (phrase === 'couper le micro' || phrase === 'microphone off') {
       disable('Micro coupé.');
+      return;
+    }
+    if (window.rainReview.isOpen()) {
+      const field = practiceInput();
+      if (['fermer', 'close'].includes(phrase)) window.rainReview.close();
+      else if (field) {
+        if (phrase === 'effacer' || phrase === 'clear') field.value = '';
+        else submitNumbers(words, locale, field);
+      }
       return;
     }
     if (historyDialog.open) {
@@ -144,16 +158,21 @@
       return;
     }
 
+    submitNumbers(words, locale, answer);
+  }
+
+  function submitNumbers(words, locale, field) {
     let pending = [];
     for (const word of words) {
       if (!confirmationWords.has(word)) {
         pending.push(word);
         continue;
       }
-      if ((!pending.length || enterNumber(pending, locale)) && answer.value) form.requestSubmit();
+      if ((!pending.length || enterNumber(pending, locale, field)) && field.value) field.form.requestSubmit();
+      if (field.form.hidden) return;
       pending = [];
     }
-    if (pending.length && enterNumber(pending, locale)) message('Nombre entendu. Dis « OK » pour valider.');
+    if (pending.length && enterNumber(pending, locale, field)) message('Nombre entendu. Dis « OK » pour valider.');
   }
 
   function frenchNumber(value, swiss = false) {
@@ -375,8 +394,9 @@
         if (current !== session || finalizing) return;
         const words = wordsFrom(event.result.partial);
         const command = words.pop();
-        const hasAnswer = words.length ? parseNumber(words, locale) !== null : Boolean(answer.value);
-        const candidate = !answer.disabled && confirmationWords.has(command) && hasAnswer
+        const field = practiceInput() ?? answer;
+        const hasAnswer = words.length ? parseNumber(words, locale) !== null : Boolean(field.value);
+        const candidate = !field.disabled && confirmationWords.has(command) && hasAnswer
           ? [...words, command].join(' ')
           : '';
         if (candidate && candidate === confirmation) {

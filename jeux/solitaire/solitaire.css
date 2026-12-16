@@ -40,6 +40,15 @@ button:focus-visible, select:focus-visible, summary:focus-visible {
   margin-block-end: 14px;
 }
 .game-nav { grid-area: back; }
+.game-share { --share-bg: #17362d; --share-line: #466657; --share-muted: #c2ddcf; }
+body[data-live-view] :is(.game-nav, h1, .view-controls, .toolbar, .feedback, .help) { display: none; }
+body[data-live-view] .game { padding: 6px 0; width: calc(100% - 12px); }
+body[data-live-view] .game-header { display: block; margin-bottom: 6px; }
+body[data-live-view] .stats { justify-content: space-evenly; }
+body[data-live-view] .game-table { padding: 6px; }
+@media (max-width: 480px) {
+  body[data-live-view] .pile-label { display: none; }
+}
 .game-nav .back-to-games { gap: 8px; min-height: 46px; }
 .view-controls {
   grid-area: controls;

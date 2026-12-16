@@ -47,6 +47,13 @@ body[data-standalone-expanded] .game {
 }
 body[data-standalone-expanded] :is(h1, .game-footer) { display: none; }
 
+.game:has(.game-share:not([hidden])) { width: min(1048px, calc(100% - 28px), max(500px, 100svh - 170px)); }
+body .game-share { --share-ink: #423b32; --share-muted: #655842; --share-line: #b9a78d; --share-bg: #fff8ec; }
+body[data-live-view] { min-block-size: 100dvh; padding: 0; background: #242423; }
+body[data-live-view] .game { width: min(100%, 181dvh); }
+body[data-live-view] :is(.game-nav, .game-footer, h1, .controls, .scoreboard > span:last-child) { display: none; }
+body[data-live-view] .console { border-radius: 0; padding: 2cqi; }
+
 .back-to-games {
   display: inline-flex;
   align-items: center;

@@ -1,6 +1,7 @@
 (() => {
   'use strict';
 
+  if (new URLSearchParams(location.search).has('replay')) return;
   const page = document.querySelector('.page');
   const viewToggle = document.querySelector('#expand-game');
   const setFullscreenExit = window.createGameFullscreenExit?.(page, reduceGame);
@@ -88,6 +89,18 @@
 
   let phase = 'ready';
   let attempt;
+  let recorder;
+  let lastRecording;
+  const reviewButton = document.querySelector('#last-review');
+  reviewButton.addEventListener('click', () => {
+    pause();
+    window.rainReview.open(lastRecording);
+  });
+
+  function recordScore(challenge, recording) {
+    // Oversized continuous sessions still get a score and a local replay.
+    playerProfile?.record(attempt, challenge, successful, resolved, recording.length <= 1857000 ? recording : null);
+  }
   let roundConfig = presets.get(roundPreset.value);
   let drops = [];
   let successful = 0;
@@ -152,7 +165,7 @@
     if (correct) successful++;
     if (isContinuous() && checkpointOutputs.has(resolved)) {
       saveBest(checkpointKey(resolved), successful, resolved);
-      playerProfile?.record(attempt, 'continuous-' + roundConfig.level + '-' + resolved, successful, resolved);
+      if (roundConfig.mode === 'continuous') recordScore('continuous-' + roundConfig.level + '-' + resolved, recorder.snapshot(elapsed));
     }
   }
 
@@ -185,6 +198,8 @@
 
   function showPhase(next) {
     phase = next;
+    if (phase === 'ready') live?.reset();
+    else live?.update(phase === 'ended' ? 'finished' : phase);
     board.dataset.phase = next;
     round.textContent = roundLabels[phase];
     if (restart) restart.disabled = phase === 'ready';
@@ -298,6 +313,7 @@
   }
 
   function loadPlayerSettings() {
+    document.querySelector('#replay-notice').hidden = !playerProfile?.player;
     loadPreset();
     for (const [name, {control}] of Object.entries(preferences)) {
       let saved;
@@ -306,6 +322,35 @@
     }
   }
 
+  // Live snapshots exclude answers. Only completed replays include submitted numbers.
+  let fallSpeed = 0;
+  if (window.GameLive?.watch((data, status) => {
+    cancelAnimationFrame(frame);
+    board.dataset.phase = status;
+    successful = data.successful;
+    resolved = data.resolved;
+    lives = data.lives;
+    roundConfig = {mode: data.continuous ? 'continuous' : 'classic'};
+    preferences.scoreMode.control.value = data.units ? 'units' : 'points';
+    board.dataset.dropSize = data.size;
+    displayScores();
+    layer.replaceChildren();
+    const visible = data.drops.map(([label, lane, y]) => addDrop(label, lane, y / 100));
+    const received = performance.now();
+    function animate(now) {
+      const dt = Math.max(0, now - received) / 1000;
+      data.drops.forEach(([, lane, y], index) => {
+        position(visible[index], lane, Math.min(90, (y + dt * data.speed) / 100));
+      });
+      if (dt < .5) frame = requestAnimationFrame(animate);
+    }
+    if (status === 'playing') frame = requestAnimationFrame(animate);
+  })) return;
+  const live = window.GameLive?.share(() => ({
+    successful, resolved, lives, continuous: isContinuous(), units: showsUnits(),
+    size: preferences.dropSize.control.value, speed: Math.round(fallSpeed * 100),
+    drops: drops.map(drop => [drop.label, drop.lane, Math.round(drop.height * 100)])
+  }));
   loadPlayerSettings();
   for (const [name, { control }] of Object.entries(preferences)) {
     control.addEventListener('change', () => {
@@ -462,6 +507,7 @@
       equation = problem();
     }
     drops.push({
+      replayId: recorder.spawn(elapsed, lane, equation.label),
       label: equation.label,
       result: equation.result,
       historyEntry: calculationHistory.recordDrop(equation.label, equation.result),
@@ -472,6 +518,7 @@
   }
 
   function showImpact(drop, correct) {
+    recorder.resolve(elapsed, drop.replayId, correct);
     calculationHistory.resolveDrop(drop.historyEntry, correct ? 'correct' : 'missed');
     drop.element.remove();
     const impact = document.createElement('span');
@@ -492,6 +539,8 @@
     const profile = profiles[roundConfig.level];
     const progress = Math.min(1, elapsed / profile.rampSeconds);
     const speed = (profile.speed + (profile.maxSpeed - profile.speed) * progress) * speedScale;
+    fallSpeed = speed;
+    recorder.travel += speed * step / (splashHeight - startHeight);
     const voiceListening = voiceToggle.getAttribute('aria-pressed') === 'true';
     const stillFalling = [];
     let missed = 0;
@@ -575,17 +624,23 @@
 
   function start() {
     cancelAnimationFrame(frame);
+    live?.reset();
+    fallSpeed = 0;
     attempt = playerProfile?.attempt();
     resetRound();
+    recorder = new window.RainLog.Recorder(!isContinuous(), showsUnits(), board.dataset.dropSize);
     spawnDrop();
     resume();
   }
 
   function finishRound(title, kind) {
     cancelAnimationFrame(frame);
+    lastRecording = recorder.snapshot(elapsed);
+    reviewButton.hidden = false;
+    calculationHistory.recordRound(lastRecording, successful, resolved);
     if (resolved) {
       const challenge = roundConfig.mode === 'practice' ? 'practice' : roundConfig.mode + '-' + roundConfig.level;
-      playerProfile?.record(attempt, challenge, successful, resolved);
+      recordScore(challenge, lastRecording);
     }
     showOptions(false);
     showPhase('ended');
@@ -593,6 +648,7 @@
     const result = isContinuous() || showsUnits() ? `Résultat : ${successful} / ${resolved}.` : `Score : ${successful * pointsPerDrop}.`;
     report(`${title}. ${result}`, kind);
     round.focus({ preventScroll: true });
+    window.rainReview.open(lastRecording);
   }
 
   round.addEventListener('click', () => {
@@ -693,6 +749,7 @@
     answer.value = '';
     const match = drops.findIndex(drop => drop.result === result);
     if (match < 0) {
+      recorder.wrong(elapsed, result);
       calculationHistory.recordAttempt(result, drops.map(({ label, result }) => ({ label, result })));
       report('Aucune goutte ne correspond.', 'error');
       return;
@@ -724,7 +781,7 @@
   });
 
   document.addEventListener('keydown', event => {
-    if (historyDialog.open) return;
+    if (historyDialog.open || window.rainReview.isOpen()) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === 'Escape' && page.hasAttribute('data-expanded')) {
       event.preventDefault();
@@ -757,8 +814,16 @@
     cancelAnimationFrame(frame);
     records.clear();
     attempt = null;
+    lastRecording = null;
+    reviewButton.hidden = true;
+    historyDialog.close();
+    window.rainReview.close();
     loadPlayerSettings();
     prepare();
+  });
+  document.addEventListener('rain-history-cleared', () => {
+    lastRecording = null;
+    reviewButton.hidden = true;
   });
   document.addEventListener('game-login-reload', event => {
     if (phase === 'playing' || phase === 'paused') event.preventDefault();

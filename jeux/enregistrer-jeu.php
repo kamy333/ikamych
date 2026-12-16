@@ -15,6 +15,7 @@ require_once dirname(__DIR__) . '/includes/initialize.php';
 require_once dirname(__DIR__) . '/includes/GameScores.php';
 require_once dirname(__DIR__) . '/includes/GameGroups.php';
 require_once dirname(__DIR__) . '/includes/PacmanReplays.php';
+require_once dirname(__DIR__) . '/includes/RainReplays.php';
 
 $limit = PacmanReplays::MAX_PAYLOAD + 16384;
 $raw = file_get_contents('php://input', false, null, 0, $limit + 1);
@@ -22,9 +23,9 @@ $size = is_string($raw) ? strlen($raw) : 0;
 $payload = $size && $size <= $limit ? json_decode($raw, true, 8) : null;
 $game = $payload['game'] ?? null;
 $action = $payload['action'] ?? '';
-$pacmanScore = $game === 'pacman' && $action === 'score';
+$acceptsReplay = $action === 'score' && in_array($game, ['pacman', 'pluie-de-calculs'], true);
 if (!is_string($game) || (!isset(GameScores::games()[$game]) && !($game === 'solitaire' && $action === 'settings'))
-    || ($size > 16384 && (!$pacmanScore || !is_string($payload['replay'] ?? null) || $size - strlen($payload['replay']) > 16384))) {
+    || ($size > 16384 && (!$acceptsReplay || !is_string($payload['replay'] ?? null) || $size - strlen($payload['replay']) > 16384))) {
     http_response_code(422);
     exit;
 }
@@ -55,10 +56,12 @@ if ($action === 'settings') {
         is_array($payload['values'] ?? null) && GameScores::saveSettings($id, $game, $payload['values'])
     );
 } elseif ($action === 'score') {
-    $ok = GameScores::writeAtRevision($id, $game, $revision, static function () use ($id, $game, $payload, $player, $group, $pacmanScore): bool {
+    $ok = GameScores::writeAtRevision($id, $game, $revision, static function () use ($id, $game, $payload, $player, $group, $acceptsReplay): bool {
         if (!GameScores::record($id, $game, $payload, $player['played_with'] ?? null, $group)) return false;
-        if ($pacmanScore && isset($payload['replay'])) {
-            PacmanReplays::retain($id, $payload['attempt'], $payload['board'], $payload['score'], $group, $payload['replay']);
+        if ($acceptsReplay && isset($payload['replay'])) {
+            $args = [$id, $payload['attempt'], $payload['board'], $payload['score'], $group, $payload['replay']];
+            if ($game === 'pacman') PacmanReplays::retain(...$args);
+            else RainReplays::retain(...$args, total: $payload['total']);
         }
         return true;
     });

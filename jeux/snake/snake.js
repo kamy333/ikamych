@@ -56,6 +56,23 @@
   let apple = initialApple;
   let swipe;
 
+  const indexOfCell = point => point.y * columns + point.x;
+  const cellAt = index => ({x: index % columns, y: Math.floor(index / columns)});
+  if (window.GameLive?.watch(snapshot => {
+    snake = snapshot.cells.map(cellAt);
+    apple = snapshot.apple === null ? null : cellAt(snapshot.apple);
+    direction = directions[snapshot.heading];
+    score = snake.length - startingLength;
+    showScores();
+    draw();
+  })) return;
+
+  const live = window.GameLive?.share(() => ({
+    cells: snake.map(indexOfCell),
+    apple: apple ? indexOfCell(apple) : null,
+    heading: Object.keys(directions).find(key => directions[key] === direction)
+  }));
+
   function loadBest() {
     try {
       const value = Number((profile?.storage ?? localStorage).getItem(recordKey));
@@ -75,6 +92,8 @@
 
   function showState(nextState) {
     state = nextState;
+    if (state === 'ready') live?.reset();
+    else live?.update(state === 'running' ? 'playing' : state === 'paused' ? 'paused' : 'finished');
     if (state === 'lost' || state === 'won') profile?.record(attempt, 'classic', score);
     const view = views[state];
     action.textContent = view.action;
@@ -173,6 +192,7 @@
   }
 
   function start(next = directions.right) {
+    live?.reset();
     window.clearTimeout(timer);
     attempt = profile?.attempt();
     score = 0;

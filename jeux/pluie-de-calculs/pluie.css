@@ -405,7 +405,7 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 #settings-status[data-kind="error"] { color: var(--warn); }
 
 .history-dialog {
-  width: min(580px, calc(100% - 24px));
+  width: min(660px, calc(100% - 24px));
   max-height: min(85dvh, 42rem);
   padding: clamp(12px, 3vw, 20px);
   border: 1px solid #527987;
@@ -426,9 +426,6 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .history-list:focus-visible { outline: 2px solid var(--teal-hover); outline-offset: 1px; }
 .history-list { list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; }
 .history-list li {
-  display: grid;
-  grid-template-columns: 1.75em minmax(0, 1fr);
-  align-items: baseline;
   padding: 8px 10px;
   border-radius: 8px;
   background: #10202a;
@@ -577,7 +574,16 @@ button.erase-answer:not(:disabled):hover { border-color: #fff1d9; background: #f
 .page[data-expanded] .dashboard { padding: 12px; }
 .page[data-expanded] .answers { --answer-padding: 12px; }
 .page[data-expanded] .scores { margin-bottom: 8px; }
-.page[data-expanded] .round-actions { width: 100%; justify-content: space-between; }
+.page[data-expanded] .round-actions { width: 100%; justify-content: space-between; flex-wrap: wrap; }
+.game-share { --share-bg: #132a32; --share-line: var(--border); --share-muted: var(--muted); }
+body[data-live-view] { display: grid; place-items: center; min-height: 100dvh; }
+body[data-live-view] :is(.heading, .dashboard > :not(.scores), .answers, #best-stat) { display: none; }
+body[data-live-view] .page { width: min(100%, calc((100dvh - 86px) * 8 / 9)); padding: 0; }
+body[data-live-view] .game { display: flex; flex-direction: column; gap: 4px; }
+body[data-live-view] .dashboard { width: 100%; padding: 8px 14px; }
+body[data-live-view] .scores { margin: 0; }
+body[data-live-view] .board { width: 100%; aspect-ratio: 8 / 9; }
+body[data-live-view] .scores dd { font-size: clamp(14px, 4vw, 22px); }
 .page[data-expanded] .answer-row { grid-template-columns: auto minmax(0, 1fr); }
 .page[data-expanded] .answer-row label { grid-column: auto; }
 

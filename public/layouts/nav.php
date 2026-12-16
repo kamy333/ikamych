@@ -123,7 +123,7 @@ if ($layout_context == "public") {
 
                 <?php $on_games_page = ($active_menu ?? '') === 'games'; ?>
                 <li<?php echo $on_games_page ? ' class="active"' : ''; ?>>
-                    <a href="/jeux/"<?php echo $on_games_page ? ' aria-current="page"' : ''; ?>><?php echo h(ikamy_tr('Games', 'Jeu')); ?></a>
+                    <?php include LIB_PATH . '/game_views/menu-jeux.php'; ?>
                 </li>
 
                 <?php if (isset($_SESSION["user_id"]) && User::is_kamy()) { ?>

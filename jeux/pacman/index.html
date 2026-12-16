@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#090d19">
   <title>Pacman | iKamy.ch</title>
   <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAiklEQVR42u2XSw6AIAwFexO9BBfy2h4Gd24whMA8HlFJuiQzfNtGPIx9S1kRURsqaJPMbHgh8W0BF/yWGJmcz6MaUgECLhOQHwEF7xKgtl4iIH8FNBwV6BULJ7xZQAWXCaB3QAnHc4E1GU3PhpZ/gF49ImArSAj4UDpeoiR7h8DfFywhYG9One35BTS6f0t+oYvLAAAAAElFTkSuQmCC">
@@ -187,6 +188,8 @@
     }
     .start-view-choice::backdrop { background: #070b16b3; }
     .start-view-choice h2 { margin: 0 0 14px; font-size: 21px; line-height: 1.2; }
+    #start-broadcast:not([hidden]) { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: -5px 0 10px; cursor: pointer; font-size: 14px; }
+    #start-broadcast input { margin: 0; width: 19px; height: 19px; accent-color: var(--cyan); }
     .start-view-actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .start-view-actions button { flex: 1 1 125px; min-height: 44px; margin: 0; }
     .board-footer {
@@ -272,7 +275,7 @@
     .direction[data-dir="left"] { grid-area: left; }
     .direction[data-dir="right"] { grid-area: right; }
     .direction[data-dir="down"] { grid-area: down; }
-    @media (hover: hover) {
+    @media (hover: hover) and (pointer: fine) {
       .direction:not(:disabled):not([data-current="true"]):hover { color: #221b28; }
       .direction:not(:disabled):not([data-current="true"]):hover::after {
         border-color: #fff3bb;
@@ -694,8 +697,8 @@
         position: absolute;
         inset: 0 0 auto;
         display: grid;
-        grid-template-areas: "pause restart . reduce";
-        grid-template-columns: 44px 44px 1fr auto;
+        grid-template-areas: "pause restart . leaderboard reduce";
+        grid-template-columns: 44px 44px 1fr 44px auto;
       }
       [data-steering-mode="arrows"] .expanded-actions .back-to-games { display: none; }
       [data-steering-mode="arrows"] .expanded-actions .compact-action-icon { display: inline-block; }
@@ -709,6 +712,7 @@
       }
       #expanded-pause { grid-area: pause; }
       #expanded-restart { grid-area: restart; }
+      .expanded-actions [data-game-icon="leaderboard"] { grid-area: leaderboard; }
       #reduce-game { grid-area: reduce; }
       [data-steering-mode="arrows"] #reduce-game { min-width: 44px; }
       [data-steering-mode="arrows"] #reduce-game .compact-action-icon { font-size: 23px; line-height: 1; }
@@ -737,7 +741,7 @@
       body[data-arrow-layout="keypad"][data-arrow-side="left"] .playfield { --right-rail: 0px; }
       body[data-arrow-layout="keypad"][data-arrow-side="right"] .playfield { --left-rail: 0px; }
       body[data-game-expanded="true"][data-steering-mode="arrows"][data-arrow-layout="keypad"][data-arrow-side="left"] .playfield {
-        --right-rail: 50px;
+        --right-rail: 98px;
       }
       body[data-game-expanded="true"][data-steering-mode="arrows"][data-arrow-layout="keypad"][data-arrow-side="right"] .playfield {
         --left-rail: 98px;
@@ -806,6 +810,93 @@
       .topbar-inner { display: flex; }
       .top-actions { flex-wrap: nowrap; }
     }
+    /* Keep touch controls in the text layer. Samsung Internet can darken
+       background colors even on clipped, masked or filtered icons. */
+    @font-face {
+      font-family: "Game Icons";
+      src: url("/public/font-awesome/fonts/fontawesome-webfont.woff2?v=4.3.0") format("woff2");
+      font-display: swap;
+    }
+    @media (pointer: coarse) {
+      /* Native symbols remain usable until the site's Font Awesome font loads. */
+      [data-game-icon="home"] { --symbol: "⌂"; --glyph: "\f015"; }
+      [data-game-icon="keyboard"] { --symbol: "⌨\FE0E"; --glyph: "\f11c"; }
+      [data-game-icon="mouse"] { --symbol: "↖\FE0E"; --glyph: "\f124"; }
+      [data-game-icon="expand"] { --symbol: "⛶"; --glyph: "\f065"; }
+      [data-game-icon="reduce"] { --symbol: "↙\FE0E"; --glyph: "\f066"; }
+      [data-game-icon="restart"] { --symbol: "↶"; --glyph: "\f0e2"; }
+      [data-game-icon="pause"], .compact-action-icon.icon-pause { --symbol: "Ⅱ"; --glyph: "\f04c"; }
+      [data-game-icon="play"], .compact-action-icon.icon-play { --symbol: "▶\FE0E"; --glyph: "\f04b"; }
+      [data-game-icon="leaderboard"] { --symbol: "★"; --glyph: "\f080"; }
+      [data-game-icon="account"] { --symbol: "●"; --glyph: "\f007"; }
+      [data-game-icon="players"] { --symbol: "●●"; --glyph: "\f0c0"; }
+      [data-game-icon="sound-on"] { --symbol: "♫"; --glyph: "\f028"; }
+      [data-game-icon="sound-off"] { --symbol: "♪×"; --glyph: "\f026\00d7"; }
+
+      :is(.topbar, .expanded-actions) .game-icon-button::before,
+      body .game-player-picker::before, .expanded-actions .compact-action-icon::before, .arrow::before {
+        content: var(--symbol);
+        display: grid;
+        place-content: center;
+        color: #fff;
+        font: 20px/1 sans-serif;
+        background: none;
+        -webkit-mask: none;
+        mask: none;
+        clip-path: none;
+        border: 0;
+      }
+      .touch-icons :is(.topbar .game-icon-button, .expanded-actions .game-icon-button,
+                       .game-player-picker, .compact-action-icon, .arrow)::before {
+        content: var(--glyph);
+        font-family: "Game Icons", sans-serif;
+      }
+      .expanded-actions .compact-action-icon::before { inset: 0; }
+      .touch-icons .topbar [data-game-icon="mouse"]::before { transform: scaleX(-1); }
+      .topbar [data-game-icon="account"]::before, body .game-player-picker::before { font-size: 16px; }
+      body .game-language-toggle::after {
+        content: "▾";
+        border: 0;
+        font: 14px/1 sans-serif;
+        transform: none;
+      }
+      body a.back-to-games.game-icon-button[data-game-icon="home"] {
+        background: #483920;
+        border-color: #e1bd70;
+      }
+      .direction::after { background: #21375a; border-color: #809bc9; }
+      .direction[data-current="true"]:not(:disabled)::after { background: #11647a; border-color: #91f6ff; }
+      .arrow {
+        --symbol: "↑";
+        --glyph: "\f062";
+        width: auto;
+        height: auto;
+        background: none;
+        clip-path: none;
+        letter-spacing: normal;
+      }
+      .arrow::before {
+        font-size: clamp(26px, calc(var(--key-size) * .55), 36px);
+        width: 1em;
+        height: 1em;
+      }
+      .direction:disabled .arrow, .topbar .game-icon-button:disabled, #expanded-pause:disabled .icon { opacity: .75; }
+      #overlay-action .icon-play::before {
+        content: "\25B6\FE0E";
+        inset: 0;
+        background: none;
+        clip-path: none;
+        font: 14px/15px sans-serif;
+      }
+      #score, #level { color: #ffedac; }
+    }
+    @media (pointer: coarse) and (prefers-color-scheme: light) {
+      .direction::after { background: #2a4670; border-color: #a6c6f5; }
+      :is(.topbar, .expanded-actions) button.game-icon-button:not([aria-pressed="true"]):not([data-connected="true"]) {
+        background: #263d60;
+        border-color: #819eca;
+      }
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { transition: none !important; }
     }
@@ -830,11 +921,88 @@
     body[data-replay-embed] main.shell { width: min(100%, max(280px, calc((100dvh - 132px) * 27 / 17))); margin-inline: auto; padding: 8px; }
     [data-replay-embed] #replay-panel:not(:has(#replay-status:not(:empty))) { display: none; }
     #replay-download { color: var(--cyan); }
+    body[data-live-view] { display: grid; place-items: center; grid-template-rows: 1fr; }
+    body[data-live-view] main.shell {
+      width: min(100%, calc((100dvh - 70px) * 27 / 17));
+      container-type: normal;
+      padding: 6px;
+    }
+    body[data-live-view] .playfield { padding: 0; }
+    body[data-live-view] .maze-window { padding: 0; }
+    .broadcast { margin-bottom: 15px; }
+    @media (min-width: 601px) and (max-width: 740px) {
+      body:not([data-game-expanded="true"]) .controls:has(.broadcast:not([hidden])) > .dpad { grid-row: 2 / span 5; }
+      .broadcast { grid-column: 1 / -1; }
+    }
+    #broadcast-toggle {
+      width: 100%;
+      min-height: 42px;
+      justify-content: space-between;
+      text-align: left;
+      white-space: normal;
+    }
+    #broadcast-toggle::after {
+      content: "";
+      flex: none;
+      width: 32px;
+      height: 18px;
+      border-radius: 12px;
+      background: radial-gradient(circle at 9px 50%, white 5px, transparent 6px) #4e607d;
+    }
+    #broadcast-toggle[aria-pressed="true"]::after {
+      background: radial-gradient(circle at 23px 50%, white 5px, transparent 6px) #df3259;
+    }
+    @media (pointer: coarse) {
+      #broadcast-toggle::after {
+        content: "●" / "";
+        box-sizing: border-box;
+        display: grid;
+        place-content: center;
+        padding-right: 14px;
+        color: #fff;
+        font: 15px/18px sans-serif;
+        background: #4e607d;
+      }
+      #broadcast-toggle[aria-pressed="true"]::after { padding: 0 0 0 14px; background: #bf264b; }
+    }
+    #broadcast-info { display: block; margin-top: 6px; font-size: 12px; line-height: 1.4; color: var(--muted); }
+    .scoreboard .broadcast-count { margin: 0; grid-area: 1 / 2 / 3 / 3; }
+    .scoreboard > div:has(#broadcast-stop:not([hidden])) {
+      display: grid;
+      align-items: center;
+      grid-template-columns: 1fr auto;
+      padding-inline: 8px;
+    }
+    @media (max-width: 1150px), (max-height: 540px) {
+      .scoreboard > div:has(#broadcast-stop:not([hidden])) { padding: 0 3px; display: grid; grid-template-columns: auto; }
+      .scoreboard > div:has(#broadcast-stop:not([hidden])) > :is(dt, #best) { display: none; }
+      .scoreboard .broadcast-count { grid-area: auto; }
+    }
+    #broadcast-stop {
+      min-height: 36px;
+      width: 100%;
+      min-width: min(72px, 100%);
+      padding: 2px 4px;
+      border: 1px solid #bc5373;
+      border-radius: 7px;
+      background: #482137;
+      color: #ffb7c5;
+      font: bold 11px/1.3 var(--mono);
+    }
+    #broadcast-stop span { display: flex; justify-content: center; align-items: center; gap: 5px; }
+    #broadcast-stop span::before {
+      content: "";
+      width: 13px;
+      height: 9px;
+      border-radius: 50%;
+      border: 1px solid;
+      background: radial-gradient(circle, currentColor 2px, transparent 3px);
+    }
   </style>
   <link rel="stylesheet" href="/jeux/back-to-games.css">
   <link rel="stylesheet" href="/jeux/fullscreen-exit.css">
   <link rel="stylesheet" href="/jeux/game-language.css?v=2">
-  <link rel="stylesheet" href="/jeux/game-profile.css?v=10">
+  <link rel="stylesheet" href="/jeux/game-profile.css?v=13">
   <script src="/jeux/profil-jeu.php?jeu=pacman"></script>
   <script src="/jeux/game-translations.js?v=23" defer></script>
   <script src="/jeux/game-language.js?v=12" defer></script>
@@ -871,7 +1039,7 @@
       <span class="icon icon-pause compact-action-icon" aria-hidden="true"></span><span class="action-label" id="expanded-pause-label">Pause</span>
     </button>
     <button id="expanded-restart" class="plain-button game-icon-button" data-game-icon="restart" type="button" aria-label="Recommencer">Recommencer</button>
-    <button id="reduce-game" class="plain-button game-icon-button" data-game-icon="reduce" type="button" aria-label="Réduire">Réduire</button>
+    <button id="reduce-game" class="plain-button game-icon-button" data-game-icon="reduce" data-game-expanded-leaderboard type="button" aria-label="Réduire">Réduire</button>
   </div>
 
   <main class="shell">
@@ -889,7 +1057,10 @@
       <section class="card playfield" aria-label="Maze and score" data-game-touch>
         <dl class="scoreboard">
           <div><dt>Score</dt><dd id="score">00000</dd></div>
-          <div><dt>Best</dt><dd id="best">00000</dd></div>
+          <div>
+            <dt>Best</dt><dd id="best">00000</dd>
+            <dd class="broadcast-count" translate="no"><button type="button" id="broadcast-stop" hidden>● LIVE<span id="broadcast-count"></span></button></dd>
+          </div>
           <div><dt>Lives</dt><dd id="lives" aria-label="3 lives left">♥♥♥</dd></div>
           <div><dt>Level</dt><dd id="level">01</dd></div>
           <div class="scoreboard-player" data-game-expanded-player hidden>
@@ -941,6 +1112,10 @@
       </section>
 
       <section class="card controls" id="game-controls" aria-label="Game controls">
+        <div class="broadcast" id="broadcast" translate="no" hidden>
+          <button id="broadcast-toggle" class="plain-button" type="button" aria-pressed="false" aria-describedby="broadcast-info"></button>
+          <span id="broadcast-info" role="status"></span>
+        </div>
         <div class="control-head" id="arrow-help" hidden>
           <h2>Controls</h2>
           <p class="instructions" id="steering-help">Hold a keyboard or on-screen arrow to move. A quick press moves one square if the path is clear.</p>
@@ -1115,13 +1290,16 @@
   <script src="/jeux/fullscreen-exit.js?v=2"></script>
   <dialog class="start-view-choice" id="start-view-choice" aria-labelledby="start-view-title">
     <h2 id="start-view-title">Agrandir la zone de jeu ?</h2>
+    <label id="start-broadcast" translate="no" hidden>
+      <input id="start-broadcast-toggle" type="checkbox"><span id="start-broadcast-label"></span>
+    </label>
     <div class="start-view-actions">
       <button id="start-expanded" class="primary" type="button">Agrandir</button>
       <button id="start-current-size" class="plain-button" type="button" autofocus>Garder cette taille</button>
     </div>
   </dialog>
 
-  <script src="/jeux/pacman/replay.js?v=1"></script>
+  <script src="/jeux/pacman/replay.js?v=2"></script>
   <script>
     "use strict";
 
@@ -1195,6 +1373,12 @@
     };
 
     const $ = (id) => document.getElementById(id);
+    if (matchMedia("(pointer: coarse)").matches && document.fonts) {
+      document.fonts.load('20px "Game Icons"').then(fonts => {
+        if (fonts.length) document.documentElement.classList.add("touch-icons");
+      }).catch(() => { /* Keep the native symbols when the font is unavailable. */ });
+    }
+
     const maze = $("maze");
     const context = maze.getContext("2d");
     const backdrop = document.createElement("canvas");
@@ -1275,6 +1459,9 @@
     const replayParams = new URLSearchParams(location.search);
     const replayId = replayParams.get("replay");
     const embeddedReplay = replayParams.get("embed") === "1" && window.parent !== window;
+    const liveViewer = embeddedReplay && replayParams.get("live") === "1" && replayId === null;
+    let broadcast;
+    let liveDots;
     let playback;
     let replayPicture;
     let replayVideo;
@@ -1402,11 +1589,27 @@
       return steeringMode + "-" + pace;
     }
 
-    function captureReplay(options) {
-      competitionReplay?.capture(() => ({
+    function readReplayState() {
+      return {
         score, level, lives, power: elapsed < poweredUntil, ghosts: sentriesEnabled(),
         actors: [runner, ...sentries].map(unit => ({ ...position(unit), facing: unit.facing, dormant: elapsed < unit.respawn }))
-      }), options);
+      };
+    }
+
+    function captureReplay(options) {
+      competitionReplay?.capture(readReplayState, options);
+    }
+
+    function readLiveSnapshot() {
+      // Between rounds the board can reset before the replay clock resumes.
+      // Keep that waiting position out of the saved replay.
+      if ((replayRoundBreak && (phase === "armed" || phase === "paused")) || !competitionReplay.complete) {
+        const still = new PacmanReplay.Recorder();
+        still.advance(competitionReplay.clock);
+        still.capture(readReplayState);
+        return still.liveSnapshot(dots);
+      }
+      return competitionReplay.liveSnapshot(dots);
     }
 
     function finishCompetition(replay = null) {
@@ -1417,6 +1620,7 @@
     }
 
     function newGame() {
+      broadcast?.reset();
       if (score > 0) finishCompetition();
       competitionAttempt = null;
       competitionStarted = false;
@@ -1446,10 +1650,12 @@
       }
       if (phase === "retry" || phase === "lost") {
         captureReplay({ collision: true, force: true });
+        if (phase === "lost") broadcast?.update("finished");
         if (phase === "lost") finishCompetition(competitionReplay?.encode());
         else replayRoundBreak = true;
       }
       if (phase === "cleared") replayRoundBreak = true;
+      if (competitionReplay) broadcast?.update(phase === "running" ? "playing" : "paused");
       if (phase !== "running") clearSteering();
       if (!mousePlayIsActive()) {
         lastMousePlayClickAt = null;
@@ -2739,7 +2945,7 @@
     }
 
     function frame(now) {
-      if (replayId !== null) advancePlayback(now);
+      if (replayId !== null || liveViewer) advancePlayback(now);
       else if (tick(now)) draw();
       requestAnimationFrame(frame);
     }
@@ -2747,6 +2953,33 @@
     function replayText(fr, en, pt) {
       const language = window.gameLanguage?.current ?? document.documentElement.lang;
       return language === "pt-BR" ? pt : language === "fr" ? fr : en;
+    }
+
+
+    function showLiveSnapshot(snapshot, status) {
+      if (!liveViewer) return;
+      const tape = PacmanReplay.decode(snapshot.frames, true);
+      const nextLevel = tape.frame(0).level;
+      if (!liveDots || level !== nextLevel) {
+        level = nextLevel;
+        newLevel();
+        liveDots = new Map(dots);
+      }
+      // Rebuild the initial dots for this window from the final bitset and
+      // the pickups in the packet. Normal replay playback removes them in order.
+      const mask = atob(snapshot.dots);
+      dots = new Map();
+      for (const [key, value] of liveDots) {
+        if (mask.charCodeAt(key >> 3) & (1 << (key & 7))) dots.set(key, value);
+      }
+      for (let index = 0; index < tape.count; index++) {
+        const key = tape.dot(index) - 1;
+        if (liveDots.has(key)) dots.set(key, liveDots.get(key));
+      }
+      const playing = status === "playing";
+      const time = playing ? Math.max(tape.start, tape.duration - 650, playback?.time ?? tape.duration - 420) : tape.duration;
+      playback = {tape, time, index: -1, playing, last: performance.now()};
+      seekReplay(time);
     }
 
     function replayTime(milliseconds) {
@@ -2758,8 +2991,10 @@
       const { tape } = playback;
       playback.time = Math.max(0, Math.min(tape.duration, milliseconds));
       const index = tape.indexAt(playback.time);
-      $("replay-seek").value = Math.round(playback.time);
-      $("replay-time").textContent = replayTime(playback.time) + " / " + replayTime(tape.duration);
+      if (!liveViewer) {
+        $("replay-seek").value = Math.round(playback.time);
+        $("replay-time").textContent = replayTime(playback.time) + " / " + replayTime(tape.duration);
+      }
       if (index === playback.index) return;
 
       const picture = tape.frame(index);
@@ -3266,7 +3501,14 @@
       draw();
     }
 
-    if (replayId === null) {
+    if (liveViewer) {
+      document.body.dataset.pacmanReplay = "";
+      document.body.dataset.replayEmbed = "";
+      document.body.dataset.liveView = "";
+      newGame();
+      setPhase("replay");
+    } else if (replayId === null) {
+      broadcast = window.GameLive?.share(readLiveSnapshot);
       document.addEventListener("game-player-changed", loadPlayerPreferences);
       loadPlayerPreferences();
       importSettingsLink();

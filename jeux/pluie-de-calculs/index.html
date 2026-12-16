@@ -8,17 +8,20 @@
   <title>Pluie de calculs | iKamy.ch</title>
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/jeux/back-to-games.css">
-  <link rel="stylesheet" href="pluie.css?v=22">
+  <link rel="stylesheet" href="pluie.css?v=25">
+  <link rel="stylesheet" href="review.css?v=1">
   <link rel="stylesheet" href="/jeux/fullscreen-exit.css">
   <link rel="stylesheet" href="/jeux/game-language.css?v=2">
-  <link rel="stylesheet" href="/jeux/game-profile.css?v=9">
+  <link rel="stylesheet" href="/jeux/game-profile.css?v=13">
   <script src="/jeux/profil-jeu.php?jeu=pluie-de-calculs"></script>
-  <script src="/jeux/game-translations.js?v=18" defer></script>
-  <script src="/jeux/game-language.js?v=7" defer></script>
+  <script src="/jeux/game-translations.js?v=21" defer></script>
+  <script src="/jeux/game-language.js?v=9" defer></script>
   <script src="/jeux/fullscreen-exit.js?v=2" defer></script>
-  <script src="history.js?v=4" defer></script>
-  <script src="pluie.js?v=18" defer></script>
-  <script src="voice.js?v=9" defer></script>
+  <script src="rain-log.js?v=2" defer></script>
+  <script src="review.js?v=3" defer></script>
+  <script src="history.js?v=8" defer></script>
+  <script src="pluie.js?v=21" defer></script>
+  <script src="voice.js?v=12" defer></script>
 </head>
 <body>
   <main class="page" aria-labelledby="game-title">
@@ -35,6 +38,7 @@
 
     <div class="game" id="game">
       <section class="dashboard" aria-label="Score et commandes">
+        <div class="game-share" id="broadcast" hidden></div>
         <dl class="scores">
           <div><dt id="score-label">Score</dt><dd id="score">0</dd></div>
           <div id="best-stat"><dt>Record</dt><dd id="best">0</dd></div>
@@ -58,11 +62,12 @@
             <button class="primary" type="button" id="round">Jouer</button>
             <button type="button" id="restart" disabled>Recommencer</button>
             <button type="button" id="expand-game" aria-controls="game">Agrandir</button>
-            <div data-game-expanded-player hidden></div>
+            <div data-game-expanded-player data-game-expanded-leaderboard hidden></div>
           </div>
         </div>
         <div class="dashboard-extra-actions">
           <button type="button" id="start-practice">Entraînement continu</button>
+          <button type="button" id="last-review" hidden>Bilan de la partie</button>
           <button type="button" id="open-history" aria-haspopup="dialog">Historique</button>
         </div>
         <div class="continuous-summary" id="continuous-summary" hidden>
@@ -106,6 +111,7 @@
             </select>
           </div>
         </div>
+        <p id="replay-notice" class="rain-note" hidden>Les relectures du classement incluent les nombres validés. Aucun son n’est enregistré.</p>
         <p id="voice-guide"><span>Dis « Jouer » ou « Play », puis un nombre suivi de « OK ». Tu peux aussi dire « Valide » ou « Confirm ».</span> <span>Pour t’entraîner, dis « Entraînement » ou « Practice ». Pour finir, dis « Arrêter » ou « Stop ».</span> <span>La voix est traitée sur cet appareil.</span></p>
         <p id="voice-status" role="status"></p>
         <p id="voice-input" role="status"></p>
@@ -198,6 +204,16 @@
         <h2 id="history-title">Historique des calculs</h2>
         <button type="button" id="close-history" autofocus>Fermer</button>
       </header>
+      <div class="history-filters">
+        <label for="history-filter">Afficher</label>
+        <select id="history-filter">
+          <option value="all">Tout l’historique</option>
+          <option value="round">Parties à revoir</option>
+          <option value="errors">Erreurs et gouttes manquées</option>
+          <option value="correct">Calculs réussis</option>
+        </select>
+      </div>
+      <p class="rain-note">Sur cet appareil, du plus récent au plus ancien. Seuls les nombres validés sont conservés.</p>
       <p id="history-status" role="status"></p>
       <div class="history-scroll" id="history-scroll" hidden>
         <ol class="history-list" id="history-list" tabindex="0" aria-label="Calculs enregistrés"></ol>
@@ -208,10 +224,75 @@
         <button type="button" id="history-clear" disabled>Vider l’historique</button>
       </div>
       <div class="history-confirm" id="history-confirm" hidden>
-        <p>Effacer tous les calculs enregistrés dans cet historique ?</p>
+        <p>Effacer tout l’historique et les relectures de cet appareil ? Les scores et relectures du classement seront conservés.</p>
         <button type="button" id="history-cancel-clear">Annuler</button>
         <button type="button" id="history-confirm-clear">Tout effacer</button>
       </div>
+    </dialog>
+    <dialog class="history-dialog" id="review" aria-labelledby="review-title">
+      <header class="history-header">
+        <h2 id="review-title">Bilan de la partie</h2>
+        <button id="review-close" type="button" autofocus>Fermer</button>
+      </header>
+      <p id="review-status" role="status"></p>
+      <nav id="review-nav" aria-label="Revoir la partie" hidden>
+        <button type="button" data-view="summary">Bilan</button>
+        <button type="button" data-view="film">Revoir la partie</button>
+        <button type="button" data-view="drill">Rejouer uniquement mes erreurs</button>
+      </nav>
+      <section id="summary" hidden>
+        <dl id="rain-stats">
+          <div><dt>Réussite</dt><dd id="rain-rate"></dd></div>
+          <div><dt>Réussis</dt><dd id="rain-solved"></dd></div>
+          <div><dt>Manqués</dt><dd id="rain-missed"></dd></div>
+          <div><dt>Essais faux</dt><dd id="rain-wrong"></dd></div>
+        </dl>
+        <p class="rain-note">Le taux de réussite compte les gouttes résolues parmi celles qui ont disparu. Un essai faux ne fait pas perdre de vie.</p>
+        <h3>Calculs à retravailler</h3>
+        <p id="rain-retry-list"></p>
+        <p id="rain-ambiguous" class="rain-note" hidden>Quand plusieurs gouttes étaient visibles, on ne sait pas laquelle tu visais. Ces essais ne sont donc pas repris dans l’entraînement.</p>
+        <h3>Déroulé de la partie</h3>
+        <p class="rain-note">Choisis un instant pour revoir le calcul.</p>
+        <ol class="history-list" id="rain-log"></ol>
+        <button type="button" id="rain-more">Afficher plus</button>
+      </section>
+      <section id="film" hidden>
+        <div class="film-stage">
+          <div class="board" id="film-board" data-phase="playing">
+            <div class="pool"><span class="pool-wave pool-wave-surface"></span><span class="pool-wave pool-wave-middle"></span></div>
+            <div class="drops"></div>
+            <div id="film-score"></div>
+          </div>
+          <div class="film-controls">
+            <input id="film-seek" type="range" min="0" step="1" value="0" aria-label="Position de lecture">
+            <div class="film-tools">
+              <button type="button" id="film-play" class="primary">Lecture</button>
+              <button type="button" id="film-back" aria-label="Reculer de 5 secondes">−5 s</button>
+              <button type="button" id="film-next" aria-label="Avancer de 5 secondes">+5 s</button>
+              <select id="film-speed" aria-label="Vitesse de lecture">
+                <option value=".25">×0,25</option><option value=".5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option><option value="4">×4</option>
+              </select>
+              <output id="film-time"></output>
+            </div>
+            <label class="film-toggle"><input type="checkbox" id="film-details" checked>Afficher les réponses et les corrections</label>
+            <div id="film-answers">
+              <p class="rain-note" id="film-empty">Les réponses apparaîtront au fil de la partie.</p>
+              <ol class="history-list" id="film-log"></ol>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="drill" hidden>
+        <p class="rain-note">Entraînement sans chronomètre, hors classement. Chaque calcul revient jusqu’à ce que tu le réussisses.</p>
+        <p id="drill-count"></p>
+        <form id="drill-form" autocomplete="off">
+          <label for="drill-answer" id="drill-question"></label>
+          <input id="drill-answer" inputmode="numeric" maxlength="3" pattern="[0-9]{1,3}" required aria-label="Ta réponse">
+          <button class="primary" type="submit">Valider</button>
+        </form>
+        <p id="drill-feedback" role="status"></p>
+        <button type="button" id="drill-again" hidden>Recommencer</button>
+      </section>
     </dialog>
   </main>
 </body>

@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  if (window.GameLive?.spectating || new URLSearchParams(location.search).has('replay')) return;
 
   const dialog = document.querySelector('#history-dialog');
   const list = document.querySelector('#history-list');
@@ -12,12 +13,9 @@
   const confirmClear = document.querySelector('#history-confirm-clear');
   const cancelClear = document.querySelector('#history-cancel-clear');
   const pageSize = 50;
-  const outcomes = {
-    correct: ['✓', 'Calcul réussi'],
-    missed: ['✕', 'Goutte manquée'],
-    wrong: ['✕', 'Réponse incorrecte'],
-    pending: ['–', 'Sans réponse'],
-  };
+  const filter = document.querySelector('#history-filter');
+  const {row, describe} = window.RainLog;
+  let filtered = [];
   const databases = new Map();
   let writes = Promise.resolve();
   let saveFailed = false;
@@ -73,6 +71,7 @@
 
   function resolveDrop(reference, kind) {
     const databaseKey = historyKey();
+    const time = Date.now();
     queueWrite(async () => {
       const key = await reference;
       if (key === undefined) return;
@@ -80,7 +79,7 @@
         const request = store.get(key);
         request.onsuccess = () => {
           const entry = request.result;
-          if (entry) store.put({ ...entry, kind }, key);
+          if (entry) store.put({ ...entry, kind, time }, key);
         };
         return request;
       }, databaseKey);
@@ -91,55 +90,47 @@
     add({ kind: 'wrong', answer, calculations });
   }
 
-  function solution({ label, result }) {
-    return `${label} = ${result}`;
+  function recordRound(recording, score, total) {
+    return add({kind: 'round', recording, score, total});
   }
 
-  function describe(entry) {
-    if (entry.kind !== 'wrong') return [solution(entry)];
-    const context = entry.calculations.map(solution).join(' · ');
-    return [`Tu as répondu ${entry.answer}.`, context ? `Solutions des gouttes visibles — ${context}` : 'Aucun calcul à l’écran.'];
+  function roundRow(entry, timestamp) {
+    const item = document.createElement('li');
+    item.dataset.kind = 'round';
+    const title = document.createElement('strong');
+    title.textContent = timestamp + ' · ' + entry.score + ' / ' + entry.total;
+    const button = document.createElement('button');
+    button.textContent = 'Bilan et relecture';
+    button.addEventListener('click', () => window.rainReview.open(entry.recording));
+    item.append(title, button);
+    return item;
   }
 
   function showMore() {
-    const batch = entries.slice(rendered, rendered + pageSize);
-    const rows = batch.map(entry => {
-      const [icon, label] = outcomes[entry.kind];
-      const [title, detail] = describe(entry);
-      const row = document.createElement('li');
-      const mark = document.createElement('span');
-      const content = document.createElement('div');
-      const heading = document.createElement('strong');
-      const description = document.createElement('small');
-      row.dataset.kind = entry.kind;
-      mark.setAttribute('aria-hidden', 'true');
-      mark.textContent = icon;
-      heading.textContent = title;
-      description.textContent = label;
-      content.append(heading, description);
-      if (detail) {
-        const context = document.createElement('small');
-        context.textContent = detail;
-        content.append(context);
-      }
-      row.append(mark, content);
-      return row;
-    });
-    list.append(...rows);
+    const dates = new Intl.DateTimeFormat(document.documentElement.lang, {dateStyle: 'short', timeStyle: 'medium'});
+    const batch = filtered.slice(rendered, rendered + pageSize);
+    for (const entry of batch) {
+      const timestamp = dates.format(entry.time);
+      list.append(entry.kind === 'round' ? roundRow(entry, timestamp) : row(entry, timestamp));
+    }
     rendered += batch.length;
-    more.hidden = rendered >= entries.length;
+    more.hidden = rendered >= filtered.length;
   }
 
   function renderHistory(message = '') {
+    filtered = entries.filter(({kind}) => filter.value === 'all' || filter.value === kind
+      || (filter.value === 'errors' && (kind === 'missed' || kind === 'wrong')));
     rendered = 0;
     list.replaceChildren();
     scroll.scrollTop = 0;
-    scroll.hidden = entries.length === 0;
-    download.disabled = scroll.hidden;
-    clear.disabled = scroll.hidden;
-    status.textContent = message || (entries.length === 0 ? 'Aucun calcul enregistré.' : '');
+    scroll.hidden = filtered.length === 0;
+    download.disabled = clear.disabled = entries.length === 0;
+    status.textContent = message || (entries.length === 0 ? 'Aucun calcul enregistré.' :
+      scroll.hidden ? 'Aucun résultat pour ce filtre.' : '');
     showMore();
   }
+
+  filter.addEventListener('change', () => renderHistory());
 
   async function open() {
     if (dialog.open) return;
@@ -147,9 +138,12 @@
     entries = [];
     renderHistory('Chargement de l’historique…');
     dialog.showModal();
+    const scope = historyKey();
     try {
       await writes;
-      entries = (await transact('readonly', store => store.getAll())).reverse();
+      const data = await transact('readonly', store => store.getAll(), scope);
+      if (scope !== historyKey() || !dialog.open) return;
+      entries = data.reverse().sort((a, b) => b.time - a.time);
       renderHistory(saveFailed ? 'Certains calculs n’ont pas pu être enregistrés.' : '');
     } catch {
       renderHistory('Impossible de lire l’historique dans ce navigateur.');
@@ -174,10 +168,13 @@
 
   download.addEventListener('click', () => {
     const translate = window.gameLanguage?.translate ?? (text => text);
-    const dates = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'short', timeStyle: 'short' });
+    const dates = new Intl.DateTimeFormat(document.documentElement.lang, { dateStyle: 'short', timeStyle: 'medium' });
     const lines = entries.map(entry => {
-      const [icon, label] = outcomes[entry.kind];
-      return [dates.format(entry.time), `${icon} ${translate(label)}`, ...describe(entry).map(translate)].join(' | ');
+      if (entry.kind === 'round') return [dates.format(entry.time), translate('Bilan de la partie'), entry.score + ' / ' + entry.total].join(' | ');
+      const {mark, name, fields, context} = describe(entry);
+      const values = fields.map(([label, value]) => translate(label) + ' → ' + translate(String(value)));
+      if (context) values.push(translate('Calcul visé inconnu. Solutions à l’écran') + ' → ' + context);
+      return [dates.format(entry.time), mark + ' ' + translate(name), ...values].join(' | ');
     });
     const file = new Blob(['\ufeff', translate('Historique des calculs'), '\r\n\r\n', lines.join('\r\n'), '\r\n'], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(file);
@@ -204,10 +201,11 @@
     if (cleared) {
       entries = [];
       saveFailed = false;
+      document.dispatchEvent(new Event('rain-history-cleared'));
     }
     renderHistory(cleared ? 'Historique effacé.' : 'Impossible de vider l’historique.');
     document.querySelector('#close-history').focus();
   });
 
-  window.pluieHistory = { recordDrop, resolveDrop, recordAttempt, open };
+  window.pluieHistory = { recordDrop, resolveDrop, recordAttempt, recordRound, open };
 })();

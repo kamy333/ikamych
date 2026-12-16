@@ -48,6 +48,13 @@ let lastFrame = 0;
 let previewJunction = null;
 let railAttempt;
 let railChallenge;
+const live = window.GameLive?.share(() => ({
+  level, correct, mistakes, speed: Number(speedPicker.value),
+  switches: board.switches.map(junction => junction.selected),
+  queue: queue.slice(0, 3).map(station => board.stations.indexOf(station)),
+  trains: trains.map(train => [board.stations.indexOf(train.destination), board.tracks.indexOf(train.edge), Math.round(train.distance)]),
+  arrivals: arrivals.map(item => [board.stations.indexOf(item.stop), item.isCorrect, Math.round((clock - item.time) * 1000)])
+}));
 
 function readSettings() {
   try {
@@ -169,6 +176,9 @@ function mountSwitches() {
       '<span class="switch-alt" aria-hidden="true"></span>';
     junction.currentLabel = button.querySelector(".switch-current span:last-child");
     junction.alternateLabel = button.querySelector(".switch-alt");
+    junction.button = button;
+    switchPanel.append(button);
+    if (window.GameLive?.spectating) continue;
     button.addEventListener("pointerenter", event => {
       if (event.pointerType !== "touch") showPreview(junction);
     });
@@ -187,8 +197,6 @@ function mountSwitches() {
       renderMap();
       updateTrainRoute();
     });
-    junction.button = button;
-    switchPanel.append(button);
   }
 }
 
@@ -199,6 +207,7 @@ function showPreview(junction) {
 }
 
 function prepareLevel(index) {
+  live?.reset();
   level = index;
   levelPicker.value = index;
   const rules = LEVELS[level];
@@ -269,6 +278,7 @@ function start() {
   railAttempt = railProfile?.attempt();
   railChallenge = challenge();
   phase = "playing";
+  live?.update("playing");
   updateControls();
   describeTraffic();
 }
@@ -287,6 +297,7 @@ function togglePause() {
     phase = "playing";
     describeTraffic();
   }
+  live?.update(phase);
   updateControls();
 }
 
@@ -330,6 +341,7 @@ function tick(dt) {
   arrivals = arrivals.filter(arrival => clock - arrival.time < 1.5);
   if (!queue.length && !trains.length) {
     phase = "results";
+    live?.update("finished");
     railProfile?.record(railAttempt, railChallenge, correct, rules.trains);
     const passed = correct >= rules.goal;
     setStatus(passed ? (level === LEVELS.length - 1 ? "Dernier niveau réussi !" : "Manche réussie !") :
@@ -521,45 +533,87 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-LEVELS.forEach((rules, index) => levelPicker.add(new Option((index + 1) + " · " + rules.name, index)));
-function loadPlayerSettings() {
-  const settings = readSettings();
-  speedPicker.value = Number.isFinite(settings.speed) ? settings.speed : speedPicker.defaultValue;
-  pacePicker.value = ["single", "manual", "convoy"].includes(settings.pace) ? settings.pace : "single";
-  prepareLevel(Number.isInteger(settings.level) && LEVELS[settings.level] ? settings.level : 0);
+function watchRailway() {
+  let animation;
+  window.GameLive.watch((data, status) => {
+    cancelAnimationFrame(animation);
+    if (!board || level !== data.level) {
+      level = data.level;
+      board = buildBoard(LEVELS[level].stations);
+      mountSwitches();
+      $("current-level").textContent = (level + 1) + " / " + LEVELS.length;
+    }
+    board.switches.forEach((junction, i) => { junction.selected = data.switches[i]; });
+    correct = data.correct;
+    mistakes = data.mistakes;
+    queue = data.queue.map(id => board.stations[id]);
+    trains = data.trains.map(([id, edge, distance]) => ({
+      destination: board.stations[id], edge: board.tracks[edge], distance
+    }));
+    arrivals = data.arrivals.map(([id, isCorrect, age]) => ({stop: board.stations[id], isCorrect, time: -age / 1000}));
+    clock = 0;
+    updateReadouts();
+    resize();
+    const received = performance.now();
+    function animate(now) {
+      const dt = Math.max(0, now - received) / 1000;
+      clock = dt * data.speed / 100;
+      // Only move along a confirmed track. The next packet picks the branch.
+      trains.forEach((train, i) => {
+        train.distance = Math.min(train.edge.length, data.trains[i][2] + TRAIN_SPEED * clock);
+      });
+      renderTraffic();
+      if (dt < .5) animation = requestAnimationFrame(animate);
+    }
+    if (status === "playing") animation = requestAnimationFrame(animate);
+  });
+  new ResizeObserver(() => { if (board) resize(); }).observe(canvas);
 }
-document.addEventListener("game-player-changed", loadPlayerSettings);
-loadPlayerSettings();
-new ResizeObserver(resize).observe(canvas);
-requestAnimationFrame(frame);
 
-document.addEventListener('game-language-change', renderMap);
+if (window.GameLive?.spectating) watchRailway();
+else setupRailway();
 
-levelPicker.addEventListener("change", () => prepareLevel(Number(levelPicker.value)));
-speedPicker.addEventListener("input", saveSettings);
-pacePicker.addEventListener("change", () => {
-  saveSettings();
-  updateControls();
-  if (phase === "playing") describeTraffic();
-});
-playButton.addEventListener("click", start);
-pauseButton.addEventListener("click", togglePause);
-launchButton.addEventListener("click", dispatchTrain);
-restartButton.addEventListener("click", () => {
-  prepareLevel(level);
-  start();
-  restartButton.focus({ preventScroll: true });
-});
-nextButton.addEventListener("click", () => {
-  prepareLevel(level + 1);
-  start();
-});
-document.addEventListener("game-window-open", () => {
-  if (phase === "playing") togglePause();
-});
-document.addEventListener("game-login-reload", event => {
-  if (phase === "playing" || phase === "paused") event.preventDefault();
-});
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden && phase === "playing") togglePause();
-});
+function setupRailway() {
+  LEVELS.forEach((rules, index) => levelPicker.add(new Option((index + 1) + " · " + rules.name, index)));
+  function loadPlayerSettings() {
+    const settings = readSettings();
+    speedPicker.value = Number.isFinite(settings.speed) ? settings.speed : speedPicker.defaultValue;
+    pacePicker.value = ["single", "manual", "convoy"].includes(settings.pace) ? settings.pace : "single";
+    prepareLevel(Number.isInteger(settings.level) && LEVELS[settings.level] ? settings.level : 0);
+  }
+  document.addEventListener("game-player-changed", loadPlayerSettings);
+  loadPlayerSettings();
+  new ResizeObserver(resize).observe(canvas);
+  requestAnimationFrame(frame);
+
+  document.addEventListener('game-language-change', renderMap);
+
+  levelPicker.addEventListener("change", () => prepareLevel(Number(levelPicker.value)));
+  speedPicker.addEventListener("input", saveSettings);
+  pacePicker.addEventListener("change", () => {
+    saveSettings();
+    updateControls();
+    if (phase === "playing") describeTraffic();
+  });
+  playButton.addEventListener("click", start);
+  pauseButton.addEventListener("click", togglePause);
+  launchButton.addEventListener("click", dispatchTrain);
+  restartButton.addEventListener("click", () => {
+    prepareLevel(level);
+    start();
+    restartButton.focus({ preventScroll: true });
+  });
+  nextButton.addEventListener("click", () => {
+    prepareLevel(level + 1);
+    start();
+  });
+  document.addEventListener("game-window-open", () => {
+    if (phase === "playing") togglePause();
+  });
+  document.addEventListener("game-login-reload", event => {
+    if (phase === "playing" || phase === "paused") event.preventDefault();
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && phase === "playing") togglePause();
+  });
+}

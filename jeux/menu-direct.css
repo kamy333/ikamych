@@ -1,0 +1,40 @@
+.navbar .ikamy-games-link { white-space: nowrap; }
+.navbar .ikamy-live-count[hidden],
+.navbar .ikamy-games-shortcut { display: none; }
+.navbar .ikamy-live-count:not([hidden]) {
+  display: inline-block;
+  vertical-align: 1px;
+  min-width: 19px;
+  margin-inline-start: 6px;
+  padding: 0 5px;
+  border-radius: 20px;
+  background: #c71f4c;
+  color: #fff;
+  font: 750 12px/19px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* Keep a direct link available while the main navigation is collapsed. */
+.navbar .navbar-toggle.collapsed ~ .ikamy-games-shortcut:not([hidden]) {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  margin: 8px 4px;
+  padding: 0 7px;
+  border-radius: 8px;
+  color: #0b2868;
+  background: #f1f5ff;
+  font: 700 13px/1.2 system-ui, sans-serif;
+  text-decoration: none;
+}
+.navbar .ikamy-games-shortcut:is(:hover, :focus-visible) { outline: 2px solid #0646c7; }
+@media (max-width: 370px) {
+  .navbar .navbar-toggle.collapsed ~ .ikamy-games-shortcut:not([hidden]) {
+    margin-inline: 0;
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  .navbar .ikamy-games-shortcut .ikamy-live-count { margin-inline-start: 3px; }
+}

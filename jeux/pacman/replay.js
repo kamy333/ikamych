@@ -70,6 +70,25 @@ const PacmanReplay = (() => {
       this.last = this.clock;
     }
 
+    // Keep enough overlapping frames to bridge a missed poll, bounded even
+    // during long games. A bit per tile lets a viewer join at any point.
+    liveSnapshot(dots) {
+      const last = (this.count - 1) * FRAME_BYTES;
+      const level = this.frames.getUint16(last + 8, true);
+      let first = last;
+      while (first > 0 && last - first < 47 * FRAME_BYTES) {
+        const previous = first - FRAME_BYTES;
+        if (this.frames.getUint16(previous + 8, true) !== level || this.last - this.frames.getUint32(previous, true) > 1400) break;
+        first = previous;
+      }
+      const remaining = new Uint8Array(58);
+      for (const key of dots.keys()) remaining[key >> 3] |= 1 << (key & 7);
+      return {
+        frames: "1:" + btoa(String.fromCharCode(...this.bytes.subarray(first, last + FRAME_BYTES))),
+        dots: btoa(String.fromCharCode(...remaining))
+      };
+    }
+
     encode() {
       if (!this.complete) return null;
       const chunks = [];
@@ -81,11 +100,11 @@ const PacmanReplay = (() => {
     }
   }
 
-  function decode(recording) {
+  function decode(recording, live = false) {
     if (typeof recording !== "string" || !recording.startsWith("1:")) throw new Error("Unknown replay version");
     const raw = atob(recording.slice(2));
     const count = raw.length / FRAME_BYTES;
-    if (!Number.isInteger(count) || count < 2 || count > MAX_FRAMES) throw new Error("Invalid replay length");
+    if (!Number.isInteger(count) || count < (live ? 1 : 2) || count > (live ? 48 : MAX_FRAMES)) throw new Error("Invalid replay length");
     const frames = new DataView(Uint8Array.from(raw, char => char.charCodeAt(0)).buffer);
     const time = index => frames.getUint32(index * FRAME_BYTES, true);
     const dot = index => frames.getUint16(index * FRAME_BYTES + 11, true);
@@ -99,7 +118,7 @@ const PacmanReplay = (() => {
     }
 
     return {
-      duration: time(count - 1), lastCollision, levelStart, dot,
+      start: time(0), duration: time(count - 1), count, lastCollision, levelStart, dot,
       indexAt(milliseconds) {
         let low = 0;
         let high = count;

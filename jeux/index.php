@@ -1,6 +1,13 @@
 <?php
+require_once dirname(__DIR__) . '/includes/GamePlayers.php';
+GamePlayers::secureSessionCookies();
 require_once dirname(__DIR__) . '/includes/initialize.php';
 require_once dirname(__DIR__) . '/includes/GameLanguage.php';
+
+header('Cache-Control: private, no-store');
+$liveAvailable = GamePlayers::available();
+$canWatch = $liveAvailable && (GamePlayers::player() !== null || GamePlayers::canManage());
+$liveToken = $canWatch ? GamePlayers::csrf() : null;
 
 $layout_context = 'public';
 $active_menu = 'games';
@@ -86,12 +93,24 @@ include NAVPUBLIC;
         </div>
     </header>
 
+    <?php if ($canWatch): ?>
+        <section class="game-live ikamy-games__live" data-game-live="all" data-token="<?= h($liveToken) ?>"
+                 aria-labelledby="games-live-title" translate="no" hidden></section>
+    <?php elseif ($liveAvailable): ?>
+        <div class="ikamy-games__live-login">
+            <button type="button" id="games-live-login" aria-haspopup="dialog">
+                <?= h(ikamy_game_tr('Sign in to watch live games', 'Me connecter pour regarder les parties en direct')) ?>
+                <span aria-hidden="true">→</span>
+            </button>
+        </div>
+    <?php endif; ?>
+
     <div class="ikamy-games__grid">
         <?php foreach ($games as $slug => $game) {
             $game_url = '/jeux/' . rawurlencode($slug) . '/';
             $play_label = $game['play_label'] ?? ikamy_game_tr('Play ', 'Jouer à ') . $game['title'];
             ?>
-            <article>
+            <article data-game-slug="<?= h($slug) ?>">
                 <a class="ikamy-games__card" href="<?php echo h($game_url); ?>"
                    aria-label="<?php echo h($play_label); ?>">
                     <img src="<?php echo h($game_url . 'apercu.webp'); ?>" alt="" width="810" height="510" decoding="async">
@@ -110,5 +129,17 @@ include NAVPUBLIC;
 </main>
 <script src="/jeux/game-translations.js?v=14" defer></script>
 <script src="/jeux/game-language.js?v=4" defer></script>
+<?php if ($canWatch): ?>
+<script src="/jeux/game-live.js?v=4" defer></script>
+<?php elseif ($liveAvailable): ?>
+<script src="/jeux/connexion-joueur.js?v=2" defer></script>
+<script src="/jeux/game-window.js?v=3" defer></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const open = window.createGameWindow('pacman', () => location.reload(), {personalLogin: true});
+    document.getElementById('games-live-login').addEventListener('click', () => open('connexion'));
+});
+</script>
+<?php endif; ?>
 
 <?php include FOOTERPUBLIC; ?>

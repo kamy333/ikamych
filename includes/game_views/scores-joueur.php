@@ -19,7 +19,7 @@
         <button class="ikamy-button ikamy-button--quiet" type="submit"><?= h(ikamy_game_tr('Show', 'Afficher')) ?></button>
     </form>
     <div data-game-ranking-results aria-live="polite">
-        <?php if ($game === 'pacman'): ?>
+        <?php if ($canViewReplays): ?>
             <h3><?= h(ikamy_game_tr('Top 10 replays', 'Les 10 meilleurs replays')) ?></h3>
             <?php if (!$profileReplays): ?>
                 <p class="game-club-note"><?= h(ikamy_game_tr('Replays will appear after this player finishes a game.', 'Les replays apparaîtront après une partie terminée par ce joueur.')) ?></p>
@@ -55,12 +55,14 @@
                             <td>#<?= h($result['place']) ?></td>
                             <td>
                                 <strong><?= h($formatScore((int) $result['best'], $rule['total'])) ?></strong>
+                                <?php $renderReplay((int) $result['result_id'], (int) $result['best']); ?>
                                 <?php if ($result['played_with'] !== null): ?><span class="game-club-origin"><?= h($formatOrigin($result['played_with'])) ?></span><?php endif; ?>
                             </td>
                             <?php if ($comparePersonal): ?>
                                 <td>
                                     <?php if ($personal): ?>
                                         <strong><?= h($formatScore((int) $personal['best'], $rule['total'])) ?></strong>
+                                        <?php $renderReplay((int) $personal['result_id'], (int) $personal['best']); ?>
                                         <span class="game-club-profile-rank"><?= h(sprintf(ikamy_game_tr('Rank #%d', 'Rang n° %d'), $personal['place'])) ?></span>
                                     <?php else: ?>
                                         —

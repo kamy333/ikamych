@@ -58,5 +58,6 @@ readfile(__DIR__ . '/game-icons.js');
 readfile(__DIR__ . '/connexion-joueur.js');
 readfile(__DIR__ . '/game-window.js');
 readfile(__DIR__ . '/game-replays.js');
+readfile(__DIR__ . '/game-live.js');
 readfile(__DIR__ . '/game-preferences.js');
 readfile(__DIR__ . '/game-profile.js');
