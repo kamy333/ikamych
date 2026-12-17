@@ -11,6 +11,16 @@
   const board = $('film-board');
   const layer = board.querySelector('.drops');
   const {decode, solution, row} = window.RainLog;
+  const sync = $('rain-sync');
+  let activeScore;
+  document.addEventListener('rain-score-status', ({detail}) => {
+    if (!activeScore || activeScore.attempt !== detail.attempt || activeScore.board !== detail.board) return;
+    sync.textContent = {
+      saved: 'Score et relecture enregistrés sur le serveur.',
+      pending: 'Enregistrement en attente. La synchronisation reprendra à la reconnexion.',
+      invalid: 'Partie non classée. La relecture reste sur cet appareil.',
+    }[detail.outcome];
+  });
   let game, rendered, clock, frame, lastTick, nextDrop, lastEntry, queue;
   const visible = new Map();
 
@@ -60,7 +70,8 @@
     }
     clock = time;
     seek.value = time;
-    const position = timestamp(time) + ' / ' + timestamp(duration);
+    const position = timestamp(time) + ' / ' + timestamp(duration)
+      + (game.minutes ? '  ·  ⏱ ' + timestamp(Math.ceil((duration - time) / 1000) * 1000) : '');
     if ($('film-time').textContent !== position) $('film-time').textContent = position;
 
     const index = through(events, time, event => event[0]);
@@ -142,10 +153,19 @@
     $('rain-more').hidden = rendered >= game.entries.length;
   }
 
-  function open(recording, nickname = '') {
+  function open(recording, nickname = '', score = null) {
     game = decode(recording);
+    $('explain-rain').hidden = !game.entries.length;
+    activeScore = score;
+    sync.hidden = !score;
+    if (score) sync.textContent = 'Enregistrement sur le serveur…';
     const {solved, missed, wrong, retry} = game;
     const total = solved + missed;
+    $('review-challenge').hidden = !game.minutes;
+    if (game.minutes) {
+      const level = ['Chrono · Facile', 'Chrono · Normal', 'Chrono · Difficile'][game.level];
+      $('review-challenge').textContent = window.gameLanguage.translate(level) + ' · ' + game.minutes + ' min';
+    }
     $('review-status').setAttribute('translate', 'no');
     $('review-status').textContent = nickname;
     $('review-nav').hidden = false;
@@ -200,6 +220,7 @@
     $('drill-feedback').textContent = (ok ? '✓ ' : '✕ ' + given + '   ·   ') + solution(target);
     question();
   });
+  $('explain-rain').onclick = () => Bilan.calculs(game);
   $('drill-again').addEventListener('click', startDrill);
   $('rain-more').addEventListener('click', more);
   for (const button of buttons) button.addEventListener('click', () => {
@@ -216,7 +237,7 @@
   });
   dialog.addEventListener('close', () => {
     pause();
-    game = queue = null;
+    game = queue = activeScore = null;
     visible.clear();
     $('rain-log').replaceChildren();
     if (remote && window.parent === window) location.replace(location.pathname);

@@ -1,7 +1,8 @@
 (() => {
   'use strict';
 
-  if (window.GameLive?.spectating || (window.ikamyGameConfig.game === 'pluie-de-calculs' && new URLSearchParams(location.search).has('replay'))) return;
+  const replayGames = ['port-azur', 'pluie-de-calculs', 'riviera-rush', 'la-chute-des-lettres', 'mot-mystere', 'embouteillage', 'coffre-secret'];
+  if (window.GameLive?.spectating || (replayGames.includes(window.ikamyGameConfig.game) && new URLSearchParams(location.search).has('replay'))) return;
 
   const {game} = window.ikamyGameConfig;
   const touchDevice = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0
@@ -55,6 +56,11 @@
     if (response.status === 409) {
       scope.sessionEnded = true;
       announce('Ce jeu a été remis à zéro. Recharge la page pour jouer.', scope);
+    }
+    if (action === 'score' && (payload.duel || replayGames.includes(scope.game)) && response.ok) {
+      const result = await response.json();
+      if (payload.duel && scope === current && result.saved) window.gameDuel?.result(payload.duel.code, result.turn);
+      return result.saved === true ? 'saved' : 'retry';
     }
     return response.ok ? 'saved' : response.status === 422 ? 'invalid' : 'retry';
   }
@@ -112,6 +118,12 @@
     }
   }
 
+  function notifyRainScore(scope, result, outcome) {
+    if (scope !== current || scope.game !== 'pluie-de-calculs') return;
+    const {attempt, board} = result;
+    document.dispatchEvent(new CustomEvent('rain-score-status', {detail: {attempt, board, outcome}}));
+  }
+
   function flushScores(scope = current) {
     if (!scope.player || scope.sessionEnded || scope.scoresRequest || !scope.scores.size) return scope.scoresRequest;
     scope.scoresRequest = (async () => {
@@ -119,6 +131,7 @@
         for (const [key, result] of scope.scores) {
           const outcome = await send(scope, 'score', result);
           if (outcome === 'retry') break;
+          notifyRainScore(scope, result, outcome);
           scope.scores.delete(key);
           try { localStorage.removeItem(key); } catch {}
           announce(outcome === 'saved' ? 'Score enregistré.' : 'Ce résultat ne peut pas être classé.', scope);
@@ -127,6 +140,7 @@
         // Pending results stay attached to this profile and game.
       } finally {
         scope.scoresRequest = null;
+        for (const result of scope.scores.values()) notifyRainScore(scope, result, 'pending');
         if (scope.scores.size && !scope.sessionEnded) announce('Scores en attente de synchronisation.', scope);
       }
     })();
@@ -136,8 +150,8 @@
   function record(attempt, board, score, total = null, replay = null) {
     if (!current.player || !attempt) return;
     const key = current.queuePrefix + attempt + '.' + board;
-    const result = {attempt, board, score, total};
-    if (replay && ['pacman', 'pluie-de-calculs'].includes(current.game)) result.replay = replay;
+    const result = {attempt, board, score, total, duel: window.gameDuel?.take(attempt)};
+    if (replay && (current.game === 'pacman' || replayGames.includes(current.game))) result.replay = replay;
     current.scores.set(key, result);
     try { localStorage.setItem(key, JSON.stringify(result)); } catch {}
     flushScores();
@@ -221,7 +235,9 @@
         return null;
       }
       if (!current.player) return null;
-      return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+      const attempt = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+      window.gameDuel?.begin(attempt);
+      return attempt;
     },
     record
   };
@@ -239,6 +255,7 @@
   }
   restorePending();
   sync();
+  document.addEventListener('duel-armed', e => announce('Tour activé. Lance une nouvelle partie' + (e.detail.pace ? ' · ' + e.detail.pace : '') + '.'));
 
   function applyProfile(config) {
     current = loadScope(config);

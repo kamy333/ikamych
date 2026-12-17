@@ -1,0 +1,53 @@
+<?php
+declare(strict_types=1);
+if (PHP_SAPI!=='cli') exit;
+require_once dirname(__DIR__).'/includes/RivieraRace.php';
+
+function checkRace(bool $pass,string $message): void
+{
+    if (!$pass) throw new RuntimeException($message);
+}
+function startRace(): array
+{
+    $room=RivieraRace::create('host','Alpha',100000);
+    RivieraRace::apply($room,'guest','Beta',['action'=>'join'],100020);
+    checkRace($room['phase']==='ready','Join');
+    RivieraRace::apply($room,'guest','Beta',['action'=>'start'],100030);
+    checkRace($room['phase']==='ready','Only host starts');
+    RivieraRace::apply($room,'host','Alpha',['action'=>'start'],100040);
+    checkRace($room['start']===103540 && count($room['traffic'])>8,'Countdown and course');
+    return $room;
+}
+$room=startRace();
+try {
+    RivieraRace::apply($room,'third','Other',['action'=>'join'],100050);
+    throw new RuntimeException('Unexpected third seat');
+} catch (DomainException $e) {checkRace($e->getCode()===409,'Third player refused');}
+$sync=['action'=>'sync','round'=>1];
+RivieraRace::apply($room,'guest','',$sync+['pedal'=>1,'lane'=>3,'distance'=>1000,'winner'=>1],100100);
+checkRace($room['elapsed']===0 && $room['cars'][1]['distance']===0 && $room['cars'][1]['lane']===1 && $room['winner']===null,'Ignore forged results');
+RivieraRace::apply($room,'host','',$sync+['pedal'=>-1],100300);
+for ($ms=0;$ms<90000 && $room['phase']==='race';$ms+=110) {
+    foreach (['host','guest'] as $key) RivieraRace::apply($room,$key,'',$sync,103540+$ms);
+}
+checkRace($room['winner']===1 && $room['reason']==='finish' && $room['cars'][1]['distance']==1000 && $room['cars'][0]['distance']==0,'Winner and brake');
+$again=['action'=>'rematch','round'=>1];
+RivieraRace::apply($room,'guest','',$again,103540+$ms);
+checkRace($room['phase']==='done','Both players must accept');
+RivieraRace::apply($room,'host','',$again,103550+$ms);
+checkRace($room['round']===2 && $room['cars'][1]['distance']==0,'New round');
+RivieraRace::apply($room,'host','',['action'=>'leave'],103560+$ms);
+checkRace($room['winner']===1 && $room['reason']==='leave','Forfeit');
+$room=startRace();
+RivieraRace::apply($room,'host','',$sync,106000);
+RivieraRace::apply($room,'host','',$sync,111000);
+checkRace($room['winner']===0 && $room['reason']==='offline','Timeout after disconnection');
+foreach ([0,-1] as $pedal) {
+    $room=startRace();
+    $room['traffic']=[];
+    for ($ms=0;$ms<=90000 && $room['phase']==='race';$ms+=500) {
+        foreach (['host','guest'] as $key) RivieraRace::apply($room,$key,'',$sync+['pedal'=>$pedal],103540+$ms);
+    }
+    checkRace($room['winner']===-1 && $room['reason']===($pedal===0?'finish':'time'),'Tie in equal conditions');
+}
+echo "Riviera Race checks passed.\n";

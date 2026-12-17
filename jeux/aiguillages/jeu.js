@@ -39,6 +39,7 @@ let board;
 let queue;
 let trains;
 let arrivals;
+let journeys = [];
 let correct;
 let mistakes;
 let phase = "ready";
@@ -215,6 +216,8 @@ function prepareLevel(index) {
   queue = makeQueue(board.stations, rules.trains);
   trains = [];
   arrivals = [];
+  journeys = [];
+  window.Bilan?.review?.dialog.close();
   correct = mistakes = 0;
   clock = 0;
   nextDeparture = 1.2;
@@ -271,6 +274,7 @@ function updateControls() {
   launchButton.hidden = !active || pacePicker.value !== "manual";
   launchButton.disabled = phase !== "playing" || !queue.length || trains.length > 0;
   restartButton.hidden = !active;
+  $("analyse").hidden = !window.Bilan?.review || (phase !== "paused" && phase !== "results") || !journeys.some(t => t.arrival);
 }
 
 function start() {
@@ -302,7 +306,9 @@ function togglePause() {
 }
 
 function dispatchTrain() {
-  trains.push({ destination: queue.shift(), edge: board.entry, distance: 0 });
+  const journey = { number: journeys.length + 1, destination: queue.shift(), decisions: [] };
+  journeys.push(journey);
+  trains.push({ destination: journey.destination, edge: board.entry, distance: 0, journey });
   nextDeparture = clock + LEVELS[level].interval;
   setStatus("Train " + trains.at(-1).destination.letter + " en route.");
   updateReadouts();
@@ -322,11 +328,15 @@ function tick(dt) {
 
     const stop = train.edge.to;
     if (stop.links) {
+      // In a convoy the same switch may change between two trains.
+      train.journey.decisions.push({ junction: stop, choice: stop.selected,
+        settings: board.switches.map(j => j.selected) });
       train.distance -= train.edge.length;
       train.edge = stop.links[stop.selected];
       return true;
     }
 
+    train.journey.arrival = stop;
     const isCorrect = stop === train.destination;
     if (isCorrect) correct++;
     else mistakes++;
@@ -483,7 +493,7 @@ function renderMap() {
     const currentStation = routeFrom(current).station.letter;
     const alternateStation = routeFrom(junction.links[1 - junction.selected]).station.letter;
     junction.currentLabel.textContent = currentStation;
-    junction.alternateLabel.textContent = "Clic " + alternateStation;
+    junction.alternateLabel.textContent = (matchMedia('(pointer:coarse)').matches ? "→ " : "Clic ") + alternateStation;
     junction.button.classList.toggle("lower", junction.selected === 1);
     junction.button.classList.toggle("on-route", route.edges.includes(current));
     junction.button.classList.toggle("preview-source", junction === previewJunction);
@@ -493,6 +503,7 @@ function renderMap() {
   entryRouteLabel.textContent = "Depuis l’entrée · gare " + route.station.letter;
   alternateRouteLabel.toggleAttribute("data-preview", Boolean(preview));
   alternateRouteLabel.textContent = preview ? "Après un clic sur cet aiguillage · gare " + preview.station.letter :
+    matchMedia('(pointer:coarse)').matches ? "Touche un aiguillage pour choisir la gare indiquée par la flèche." :
     "Survole un aiguillage pour voir la voie après le clic.";
 }
 
@@ -595,6 +606,7 @@ function setupRailway() {
     updateControls();
     if (phase === "playing") describeTraffic();
   });
+  $("analyse").addEventListener("click", reviewJourneys);
   playButton.addEventListener("click", start);
   pauseButton.addEventListener("click", togglePause);
   launchButton.addEventListener("click", dispatchTrain);
@@ -615,5 +627,103 @@ function setupRailway() {
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && phase === "playing") togglePause();
+  });
+}
+
+// Work from the train's crossings, independently of the switches on the live map.
+function reviewJourneys() {
+  const { begin, pages, box, node, btn } = window.Bilan.review;
+  const lower = "bas", upper = "haut";
+  const arrow = side => side ? "↘" : "↗";
+  function pathTo(edge, destination) {
+    const junction = edge.to;
+    if (!junction.links) return junction === destination ? [] : null;
+    for (const [choice, link] of junction.links.entries()) {
+      const tail = pathTo(link, destination);
+      if (tail) return [{ junction, choice }, ...tail];
+    }
+    return null;
+  }
+  const items = journeys.filter(t => t.arrival).map(t => {
+    const path = pathTo(board.entry, t.destination);
+    const miss = path.findIndex((step, i) => step.choice !== t.decisions[i].choice);
+    const label = `Train ${t.number} · ${t.destination.letter} ${miss < 0 ? "✓" : "→ " + t.arrival.letter + " · à revoir"}`;
+    return { t, path, miss, label };
+  });
+  if (!items.length) return;
+  const { body } = begin("Le trajet des trains",
+    `Niveau ${level + 1} · ${correct} sur ${items.length} à bon port. ${mistakes ? "Choisis un train pour revoir sa route." : "Tous les trains arrivés ont rejoint leur gare."} Les essais ne changent pas ton score.`);
+  const route = steps => steps.map(s => s.junction.number + " " + arrow(s.choice)).join("   ·   ");
+  pages(body, items, Math.max(0, items.findIndex(row => row.miss >= 0)), ({ t, path, miss }, root) => {
+    const goal = t.destination.letter;
+    const wrong = miss >= 0;
+    const first = wrong ? miss : 0;
+    const step = path[first];
+    const n = step.junction.number;
+    const recap = box(root, `Train ${t.number} · Gare visée ${goal} · Arrivée ${t.arrival.letter}`);
+    const map = node("canvas", null, "ls-rails");
+    map.width = WIDTH; map.height = HEIGHT;
+    map.setAttribute("aria-hidden", "true");
+    recap.append(node("p", "Ton trajet · " + route(t.decisions) + " → " + t.arrival.letter));
+    const tip = box(root, wrong ? "Le premier écart à l’aiguillage " + n : "Le bon itinéraire",
+      wrong ? `Le train est parti vers le ${step.choice ? upper : lower}. Il fallait choisir le ${step.choice ? lower : upper} avant son passage. Ensuite, aucune voie ne rejoignait ${goal}.` :
+        `Tu as bien orienté les ${path.length === 1 ? "voies" : "aiguillages"}. Une fois le train passé, tu peux préparer cet aiguillage pour le suivant.`, "ls-tip");
+    if (wrong) tip.append(node("p", "Trajet conseillé · " + route(path) + " → " + goal));
+    const drill = box(root, "À toi de guider le train",
+      `Repars de l’aiguillage ${n} pour atteindre ${goal} ★. En jaune, ta voie d’essai.${wrong ? " En pointillés roses, le trajet joué." : ""}`, "ls-practice");
+    // Keep the shared prefix locked, then restore the actual map just before the fork.
+    const original = t.decisions[first].settings.slice();
+    path.slice(0, first).forEach(s => { original[s.junction.number - 1] = s.choice; });
+    let settings = original.slice();
+    const controls = node("div", null, "ls-row");
+    const feedback = node("p", "", "ls-feedback");
+    feedback.setAttribute("role", "status");
+    const buttons = board.switches.map((junction, i) => {
+      const control = btn("", () => { settings[i] ^= 1; paint(); });
+      controls.append(control);
+      return control;
+    });
+    controls.append(btn("Réinitialiser", () => { settings = original.slice(); paint(); }));
+    drill.append(map, controls, feedback);
+    function paint() {
+      const c = map.getContext("2d");
+      const current = [board.entry];
+      while (current.at(-1).to.links) {
+        const j = current.at(-1).to;
+        current.push(j.links[settings[j.number - 1]]);
+      }
+      const end = current.at(-1).to;
+      c.fillStyle = "#112630"; c.fillRect(0, 0, WIDTH, HEIGHT);
+      function line(edge, color, size, dash = []) {
+        c.strokeStyle = color; c.lineWidth = size; c.setLineDash(dash);
+        c.beginPath();
+        for (const p of edge.points) c.lineTo(p.x, p.y);
+        c.stroke(); c.setLineDash([]);
+      }
+      board.tracks.forEach(e => line(e, "#587488", 9));
+      if (wrong) t.decisions.forEach(s => line(s.junction.links[s.choice], "#ff99ac", 14, [19, 12]));
+      current.forEach(e => line(e, "#ffd47b", 8));
+      c.textAlign = "center"; c.textBaseline = "middle"; c.font = "bold 40px system-ui";
+      c.fillStyle = "#ffd47b"; c.fillText("▶", entrance.x, entrance.y);
+      for (const s of board.stations) {
+        c.fillStyle = s.color;
+        c.beginPath(); c.roundRect(s.x - 25, s.y - 26, 68, 52, 10); c.fill();
+        c.fillStyle = "#10202d"; c.fillText(s.letter, s.x + 9, s.y);
+        if (s === t.destination) { c.fillStyle = "#95ffdc"; c.fillText("★", s.x + 76, s.y); }
+      }
+      board.switches.forEach((j, i) => {
+        const open = current.indexOf(j.links[settings[i]]) > first;
+        buttons[i].hidden = !open;
+        buttons[i].textContent = `Voie ${j.number} ${arrow(settings[i])} ${settings[i] ? lower : upper}`;
+        buttons[i].setAttribute("aria-label", `Inverser l’aiguillage ${j.number}, actuellement vers le ${settings[i] ? lower : upper}`);
+        c.fillStyle = open ? "#ffd47b" : "#7890ae";
+        c.beginPath(); c.arc(j.x,j.y,29,0,Math.PI*2); c.fill();
+        c.fillStyle = "#132039"; c.fillText(j.number,j.x,j.y);
+      });
+      const next = path.find(s => settings[s.junction.number - 1] !== s.choice);
+      feedback.textContent = !next ? `Bravo ! La voie mène bien à ${goal}.` :
+        `Tu irais en gare ${end.letter}. Inverse l’aiguillage ${next.junction.number} pour te rapprocher de ${goal}.`;
+    }
+    paint();
   });
 }

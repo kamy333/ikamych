@@ -44,7 +44,7 @@ final class PacmanReplays
         return true;
     }
 
-    private static function valid(mixed $recording, int $finalScore): bool
+    public static function valid(mixed $recording, int $finalScore): bool
     {
         if (!is_string($recording) || !str_starts_with($recording, '1:') || strlen($recording) > self::MAX_PAYLOAD) return false;
         $frames = base64_decode(substr($recording, 2), true);

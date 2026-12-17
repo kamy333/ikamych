@@ -39,8 +39,23 @@
     register('en', french, english);
   }
 
+  // Additional game text includes complete sentences and numbered insertions.
+  for (const [fr,en,pt] of window.espritText ?? []) {
+    if (!fr.includes('{')) {
+      register('en',fr,en);
+      register('pt-BR',fr,pt);
+    }
+  }
+  for (const [fr,en,pt] of window.ikamyPhrases ?? []) {
+    register('en',fr,en);
+    register('pt-BR',fr,pt);
+    register('pt-BR',en,pt);
+    register('fr',en,fr);
+  }
+  // A more specific phrase (e.g. "Record personnel …") wins over "Record …".
+  for (const rules of Object.values(patterns)) rules.sort((a,b)=>b.expression.source.length-a.expression.source.length);
   function loadPortuguese() {
-    portuguese ??= fetch('/jeux/pt-br.json?v=10').then(response => {
+    portuguese ??= fetch('/jeux/pt-br.json?v=20').then(response => {
       if (!response.ok) throw new Error('Language unavailable');
       return response.json();
     }).then(dictionary => {
@@ -71,6 +86,7 @@
         break;
       }
     }
+    result ||= window.extraGameText?.(value, language);
     return result ? source.replace(/\S[\s\S]*\S|\S/, () => result) : source;
   }
 
@@ -225,8 +241,8 @@
     if (changing) return;
     const request = ++revision;
     fetchLanguage().then(next => {
-      if (request === revision && !changing && next !== language) {
-        if (serverPage) location.reload();
+      if (request === revision && !changing && (next !== language || !codeDisplay.textContent)) {
+        if (serverPage && next !== language) location.reload();
         else return apply(next);
       }
     }).catch(() => {});
@@ -247,6 +263,7 @@
     changing = true;
     fetchLanguage(localLanguage).then(next => apply(next)).then(() => {
       address.searchParams.delete('idioma');
+      address.searchParams.delete('hover');
       history.replaceState(history.state, '', address);
     }).catch(() => {}).finally(() => { changing = false; });
   } else {

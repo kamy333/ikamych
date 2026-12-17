@@ -1,0 +1,285 @@
+@font-face{font-family:Nunito;src:url(nunito.woff2) format('woff2');font-weight:200 1000;font-display:swap}
+:root{color-scheme:dark;--gold:#ffcf76;--paper:#f7f5ff;--mint:#65e3bc;--faint:#a4c6cd;--edge:#34555f;--share-bg:#102f38;--share-line:#34555f}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(ellipse at 32% 25%,#123942,transparent 65%),#061920;color:var(--paper);font:700 16px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+#app,#panel{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+#app svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;width:22px;height:22px;flex:none}
+.top,.club,.top nav,.top h1,#size,.keyGuide div,.stats,.turn,.record,.bar,#panel label{display:flex;align-items:center}
+.top{gap:clamp(10px,1.6vw,24px)}
+.top nav,.club{gap:9px}
+.club{margin-left:auto;min-width:0}
+.club [data-game-player-slot]{min-width:0}
+.top nav{border-left:1px solid var(--edge);padding-left:clamp(10px,1.65vw,22px)}
+.top h1{font-size:clamp(26px,3vw,38px);letter-spacing:-.045em;gap:.18em;line-height:1.05;white-space:nowrap;font-weight:1000;margin:0}
+.top h1 b,.record svg{color:var(--gold);font-weight:inherit}
+#app h1 svg{color:var(--gold);width:1em;height:1em;margin-right:.08em;rotate:-8deg}
+#app :is(button,select),.tool,#panel :is(button,select){display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;border:1px solid #38606b;border-radius:12px;min-height:44px;background:#153740;padding:7px 14px;font:850 16px/1.2 Nunito,system-ui;color:var(--paper);text-decoration:none;touch-action:manipulation;transition:filter .12s,transform .12s}
+#app button:disabled{cursor:default}
+#app .tool{width:44px;padding:0;flex:none}
+#app :is(button:not(:disabled),.tool):hover,#panel button:hover{filter:brightness(1.18)}
+#app button:not(:disabled):active,#panel button:active{transform:translateY(2px)}
+#app :focus-visible,#panel :focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+#app .club :is(.game-player-picker,.game-player-name,.game-icon-button){background:#153740;border-color:#38606b;border-radius:12px;min-height:44px;font:800 14px Nunito}
+#app .club .game-player-picker select{background:transparent;border:none;min-height:42px;font-size:13px;padding:4px 5px 4px 29px;width:100%}
+#app .club .game-player-name{display:block;line-height:42px;text-align:center;text-overflow:ellipsis}
+#app .club button[data-connected=true]{color:var(--mint)}
+#app .club button[data-game-icon=leaderboard]{color:var(--gold);inline-size:auto;padding-inline:12px!important}
+#app .club .game-account-label,#app .club button .caption{display:inline;font:850 14px Nunito}
+#app #broadcast:not([hidden]){padding:1px 7px;margin:-5px 0;border-radius:12px}
+#app #broadcast :is(#broadcast-toggle,#broadcast-stop){font:800 14px Nunito;min-height:36px}
+#app #broadcast-toggle{background:transparent;border:0;padding:4px}
+#app #broadcast-stop{background:#ad2658;border:none}
+.case h2,#panel h2{margin:0;letter-spacing:-.035em;color:var(--gold);font-size:clamp(20px,1.8vw,26px);font-weight:950;line-height:1.2}
+#app button.held,#panel button.held{animation:ring var(--delay) linear forwards}
+@keyframes ring{from{outline:2px solid #fff9;outline-offset:5px}to{outline:4px solid var(--mint);outline-offset:-2px}}
+#panel{width:min(410px,94vw);padding:clamp(17px,3.4vh,30px);max-height:94dvh;color:var(--paper);background:#102f38;border:1px solid #54828e;border-radius:22px;box-shadow:0 20px 80px #03051488;overscroll-behavior:contain}
+#panel::backdrop{background:#02151fbc;backdrop-filter:blur(5px)}
+#panel h2{text-align:center;font-size:28px}
+#panel p{font-size:15px;color:#d2ebec}
+#panel label{justify-content:space-between;margin:8px 0}
+#panel select{min-height:39px}
+#panel small,#panel .note,#panel a{color:var(--faint);font-size:13px}
+#info{text-align:center;margin-top:13px;text-wrap:balance}
+#info strong{display:block;color:var(--mint);font-size:clamp(26px,4.8vh,37px);letter-spacing:.08em}
+#feedback .game-profile-status{position:static;margin-top:12px;text-align:center}
+.actions{margin-top:20px;display:grid;gap:9px}
+#panel #primary{background:var(--gold);color:#372819;border-color:#fff2a9;font-weight:950;font-size:18px}
+#panel #review,#panel #ranking{color:var(--mint)}
+#movie{display:grid;gap:8px;color:var(--gold)}
+.bar{justify-content:space-between;gap:8px}
+#seek{flex:1;min-width:70px;accent-color:var(--mint);touch-action:none}
+#step{color:var(--paper);font-variant-numeric:tabular-nums}
+#app #movie :is(button,select){min-height:36px;font-size:14px;padding:6px 11px}
+#app{width:min(1080px,97vw);margin:auto;min-height:100svh;padding:clamp(9px,2.3vh,26px) 12px;display:flex;flex-direction:column;gap:14px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:16px 22px;margin:auto 0;width:100%}
+.toolbar,.stats,.columns,.guess,#code,.record{display:flex;align-items:center}
+.toolbar{grid-column:1/-1;justify-content:space-between;gap:5px}
+.record{color:var(--faint);gap:7px}
+.record b{color:var(--gold);font-weight:1000}
+#size{padding:4px;gap:3px;border:1px solid var(--edge);background:#071c23;border-radius:14px}
+#app #size button{background:transparent;border:0;color:#bdd5d8;min-height:36px;font-size:15px;border-radius:10px}
+#app #size [aria-pressed=true]{background:var(--gold);color:#392613;box-shadow:inset 0 2px #ffebaa,inset 0 -2px #c99143}
+.safe,.ledger{border-radius:24px;border:1px solid #375e67;background:linear-gradient(160deg,#153942,#0e2831);box-shadow:0 16px 36px #00101755,inset 0 1px #e5ffff0c;overflow:hidden}
+.safe{display:flex;flex-direction:column;justify-content:center;background:linear-gradient(#1a4048,#08232b);border-color:#477279}
+.engraving{position:relative;flex:1;display:grid;place-items:center;min-height:155px;background:url(rayons.svg) center/cover no-repeat,radial-gradient(ellipse at center,#3c7275,#153e46 55%,#0c2933);box-shadow:inset 0 3px 24px #02131d66}
+.engraving:before{content:"";position:absolute;inset:10px;border:1px solid #edc37a55;border-radius:16px 16px 7px 7px}
+.vault{position:relative;aspect-ratio:1;height:clamp(155px,30vh,285px);filter:drop-shadow(0 9px 8px #041920a8)}
+.vault img{display:block;width:100%;height:100%}
+#wheel{position:absolute;inset:0;transform:rotate(var(--angle,-22deg));filter:drop-shadow(2px 7px 4px #0008);transition:transform .45s cubic-bezier(.3,.85,.15,1)}
+.opened .vault{filter:drop-shadow(0 0 22px #5be6c5)}
+.console{background:linear-gradient(#0e3038,#0c232d);border-top:1px solid #bf9e5d;padding:16px clamp(16px,2.65vw,34px) 22px}
+#code{gap:10px;justify-content:center}
+#code span{display:grid;place-items:center;width:clamp(47px,7.6vh,68px);height:clamp(51px,8.1vh,74px);background:#06181d;border-radius:10px;border:2px solid #42646b;box-shadow:inset 0 5px 12px #030e145e,0 1px #ffffff30;font:1000 clamp(28px,5.2vh,42px)/1 Nunito;color:#ffe7ac}
+#code .cursor{border-color:#ffcd76;box-shadow:0 0 12px #ffcd7629}
+#code span:empty:after{content:"";width:36%;height:3px;border-radius:4px;background:#688990}
+#code .cursor:after{background:var(--gold)}
+#code .clue{color:var(--mint);border-style:dashed}
+#message{display:grid;place-items:center;min-height:42px;text-align:center;color:#c6e4e5;font-size:15px;line-height:1.2}
+#message[data-tone=warn]{color:#ffb4a2}
+#message[data-tone=ok]{color:var(--mint)}
+#keys{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px}
+#app #keys button{grid-column:span 2;background:linear-gradient(#315660,#1d424d);border-color:#527681;box-shadow:inset 0 1px #d6ffff24,0 3px #041a22;min-height:clamp(43px,6.6vh,61px);font-size:25px;font-weight:950}
+#app #keys button.used{opacity:.45;box-shadow:none}
+#app #keys #erase,#app #keys #valid{grid-column:span 5;font-size:18px;margin-top:3px}
+#app #keys #erase{background:#122e38}
+#app #keys #valid{background:linear-gradient(#ffe39a,#f7b950);color:#332512;border-color:#ffde93;box-shadow:0 3px #96581c}
+.ledger{display:flex;flex-direction:column;padding:clamp(15px,2vw,25px)}
+.stats{gap:10px;min-height:44px}
+.stats h2{font-size:clamp(20px,2vw,26px);letter-spacing:-.04em;margin:0}
+.turn{color:var(--faint);font-size:17px;gap:5px;margin-right:auto}
+.turn b{color:var(--paper);font-weight:950}
+#app #hint{color:var(--gold);padding:7px 11px}
+#app #hint:disabled{opacity:.55}
+.columns,.guess{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:4px;text-align:center;font-size:14px}
+.columns{padding:16px 0 11px;color:var(--faint)}
+.columns b:first-of-type,.exact{color:var(--mint)}
+.columns b:last-child,.near{color:var(--gold)}
+#board{display:grid;grid-template-rows:repeat(8,1fr);flex:1;gap:6px}
+.guess{border:1px solid #32525d;background:#0a252e88;border-radius:11px;min-height:36px}
+.guess .digits{font:950 clamp(18px,2.8vh,27px)/1 Nunito;letter-spacing:.15em;font-variant-numeric:tabular-nums;padding-left:.15em}
+.guess .digits:empty:after{content:"· · ·";color:#688990}
+.guess.active{border-color:#c8964e;background:#684d212e}
+.guess.active .digits:empty:after{content:"?";color:#e4bc71}
+.guess.past{background:#173d46}
+.guess b{justify-self:center;font-size:18px;line-height:1.5;min-width:38px;border-radius:8px;font-weight:950}
+.past .exact{background:#18534e}
+.past .near{background:#59482b}
+.past .zero{background:transparent;color:#a5babc}
+#note{margin:14px 0 0;color:var(--faint);font-size:14px;line-height:1.3;text-align:center;text-wrap:balance}
+#panel #analyse{background:var(--mint);color:#062928}
+#panel p b{color:var(--gold)}
+#lesson .ls-lock{font-size:24px;letter-spacing:.14em;color:#ffcf76}
+#lesson .ls-practice input{letter-spacing:.16em}
+#lesson .ls-practice input::placeholder{letter-spacing:normal}
+@media(prefers-reduced-motion:no-preference){.arrive{animation:appear .42s ease-out}@keyframes appear{from{opacity:.35;transform:translateY(-5px)}}}
+@media(prefers-reduced-motion:reduce){#wheel{transition:none}}
+@media(max-height:730px) and (min-width:751px){
+ #app{padding:9px 12px;gap:9px}
+ main{row-gap:9px}
+ .console{padding:10px 25px 14px}
+ .vault{height:clamp(126px,26vh,186px)}
+ .engraving{min-height:126px}
+ #keys{gap:7px}
+ .ledger{padding:13px 18px}
+ #board{gap:4px}
+ #message{min-height:36px}
+ .columns{padding:10px 0}
+ #note{margin-top:9px}
+}
+@media(max-width:960px){
+ .top{gap:8px}
+ .top nav,.club{gap:5px}
+ #app .club .game-player-tools :is(.game-player-name,.game-player-picker){max-inline-size:106px}
+ #app .club button.game-icon-button .caption{display:none}
+ #app .club button[data-game-icon=leaderboard]{inline-size:var(--game-hit);padding:0!important}
+ main{column-gap:12px}
+ .columns{font-size:13px}
+}
+@media(max-width:750px){
+ #app{width:100%;padding:calc(7px + env(safe-area-inset-top)) 9px calc(10px + env(safe-area-inset-bottom));gap:8px;min-height:100dvh}
+ .top{flex-wrap:wrap;gap:6px}
+ .top h1{font-size:clamp(19px,5.9vw,26px)}
+ .top nav{margin-left:auto;padding:0;border:none}
+ .club{order:4;flex:1 0 100%;justify-content:center;--game-hit-size:37px}
+ #app .club button.game-icon-button{inline-size:auto;flex-direction:row;padding-inline:8px!important}
+ #app .club button.game-icon-button .caption,#app .club button .game-account-label{display:inline;font-size:12px!important}
+ #app .club :is(.game-player-picker,.game-player-name,.game-icon-button),#app .tool,#app #hint,#app #reopen{min-height:36px;min-block-size:36px;height:36px;border-radius:10px}
+ #app .club .game-player-picker select{min-height:34px;padding-left:23px}
+ #app .club .game-player-name{line-height:35px}
+ #app .tool{width:36px}
+ #app #broadcast:not([hidden]){padding:0 4px;margin:0}
+ #app #broadcast :is(#broadcast-stop,#broadcast-toggle){font-size:12px;min-height:32px}
+ main{display:flex;flex-direction:column;gap:8px;max-width:495px;align-self:center;flex:1}
+ .safe,.ledger{border-radius:17px}
+ .ledger{order:1;flex:1;padding:8px 10px}
+ .safe{order:2;display:block;position:relative}
+ .toolbar{order:0}
+ #app #size button{font-size:13px;padding:5px 7px;min-height:33px}
+ #size{padding:2px}
+ .record{font-size:13px;gap:4px}
+ #app .record svg{width:17px}
+ .stats{gap:8px;min-height:36px}
+ .turn{font-size:15px}
+ #app #hint,#app #reopen{font-size:14px;padding:6px}
+ #app #hint svg{width:17px}
+ #note{margin-top:7px;font-size:12px}
+ .columns{padding:6px 0;font-size:12px}
+ #board{gap:3px;max-height:360px}
+ .guess{min-height:24px;border-radius:7px}
+ .guess b{font-size:15px;line-height:1.25}
+ .guess .digits{font-size:18px}
+ .engraving{position:absolute;inset:4px auto auto 5px;background:none;box-shadow:none;min-height:0}
+ .engraving:before{display:none}
+ .vault{height:clamp(58px,17vw,77px)}
+ .console{border:0;padding:10px 12px 13px}
+ #code{padding-left:17%;gap:6px}
+ #code span{width:clamp(36px,11vw,52px);height:clamp(43px,6.2vh,60px);font-size:29px}
+ #keys{gap:8px}
+ #app #keys button{min-height:clamp(40px,5.6vh,57px);font-size:22px;padding:4px}
+ #app #keys #valid,#app #keys #erase{font-size:16px}
+ #message{font-size:14px;min-height:38px;padding-top:4px}
+}
+@media(max-width:380px){#recLabel{display:none}#app .tool{width:33px}.top nav{gap:4px}#app .club button.game-icon-button .caption{display:none!important}}
+@media(max-width:750px) and (max-height:755px){
+ .started .club{display:none}
+ #note{display:none}
+ #app,main{gap:5px}
+ .columns{padding:3px 0}
+ #board{gap:2px}
+ .guess{min-height:21px}
+ .console{padding:7px 10px 10px}
+ .vault{height:49px}
+ #message{min-height:33px;padding:2px 0}
+}
+body[data-view] :is(.top,#broadcast,#hint,#pause,#keys,#size,#reopen,.engraving){display:none!important}
+body[data-view] #app{min-height:0;height:100dvh;padding:7px;gap:6px;width:min(565px,100%)}
+body[data-view] main{display:flex;flex-direction:column;position:relative;flex:1;gap:5px;min-height:0}
+body[data-view] .toolbar{position:absolute;top:10px;right:15px;z-index:2}
+body[data-view] .ledger{order:0;flex:1;padding:8px 11px}
+body[data-view] .safe{order:1;flex:none}
+body[data-view] .stats{min-height:28px}
+body[data-view] .console{padding:5px}
+body[data-view] #code{display:none}
+body[data-view] #message{min-height:24px}
+body[data-view] #board{gap:3px;max-height:none}
+body[data-view] .guess{min-height:0}
+body[data-view] .columns{padding:5px 0}
+body[data-view] #note{display:none}
+body[data-view] .bar{gap:5px}
+#name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#app #movie :is(button,select){font-size:13px;padding:6px}
+@media(max-height:540px){
+ body[data-view] .guess :is(b,.digits){font-size:14px}
+ body[data-view] .ledger{overflow:auto}
+ body[data-view] #app{overflow:auto}
+ body[data-view] main{min-height:306px}
+}
+#movie,.bar{min-width:0;grid-template-columns:minmax(0,1fr)}
+#movie .bar{width:100%;max-width:100%}
+#movie .bar :is(button,select){flex-shrink:0}
+#movie #seek{min-width:34px;width:0}
+#movie #step{white-space:nowrap;font-size:13px}
+#lesson .ls-practice .ls-example{margin-top:10px}
+#lesson button.held{outline:3px solid #ffcd76}
+#lesson .ls-feedback{margin-bottom:8px}
+@media(max-width:390px){
+ #app #movie :is(button,select){padding:5px;font-size:12px}
+ #app #movie #speed{max-width:56px}
+ #name{font-size:14px}
+}
+@media(max-width:750px) and (max-height:675px){
+ #app{padding-top:4px;padding-bottom:5px}
+ .started #size{display:none}
+ .started .toolbar{position:absolute;right:13px;padding-top:8px;z-index:1}
+ .started .toolbar .record{display:none}
+ .started .ledger{padding-block:5px}
+ .stats h2{font-size:17px}
+ #board{gap:2px}
+ .guess{min-height:20px}
+ .guess .digits,.guess b{font-size:14px}
+ #app #keys button{min-height:37px}
+ #keys{gap:6px}
+ #app #keys #valid,#app #keys #erase{margin-top:1px}
+}
+@media(max-height:530px) and (min-width:570px){
+ body:not([data-view]) #app{width:100%;padding:4px 10px;gap:4px}
+ body:not([data-view]) main{display:grid;grid-template-columns:1fr 1fr;max-width:none;gap:6px 10px}
+ .top{flex-wrap:nowrap;gap:6px}
+ .top h1{font-size:18px}
+ .top nav{padding:0;border:0;margin-left:0}
+ .top #full,#app .club .game-account-label,#app .club button.game-icon-button .caption,#note{display:none}
+ .club{order:0;flex:0 1 auto;--game-hit-size:34px}
+ #app .club button.game-icon-button{padding:0!important;inline-size:36px}
+ #app .tool,#app #hint,#app #reopen,#app .club :is(.game-player-picker,.game-player-name,.game-icon-button){min-height:34px;min-block-size:34px;height:34px;border-radius:10px}
+ #app .club .game-player-picker select{min-height:31px;padding-left:23px}
+ #app .tool{width:34px}
+ #app .club .game-player-name{line-height:33px}
+ #app #broadcast:not([hidden]){margin:0;padding:0 4px}
+ #app #broadcast :is(#broadcast-stop,#broadcast-toggle){font-size:12px;min-height:28px}
+ body:not([data-view]) .toolbar{order:0}
+ body:not([data-view]).started .toolbar{display:none}
+ #app #size button{font-size:13px;padding:4px 8px;min-height:30px}
+ #size{padding:2px}
+ .ledger,.safe{border-radius:15px;order:1}
+ .ledger{padding:5px 9px}
+ .stats{min-height:30px;gap:5px}
+ .stats h2,.turn{font-size:15px}
+ #app #hint{font-size:13px;padding:4px 7px}
+ #app #hint svg{display:none}
+ .columns{font-size:11px;padding:3px 0}
+ .guess{min-height:21px;border-radius:6px}
+ .guess b,.guess .digits{font-size:15px;line-height:1.1}
+ #board{gap:2px}
+ .safe{position:relative;display:flex}
+ .engraving{position:absolute;top:9px;left:6px;min-height:0;background:none;box-shadow:none}
+ .engraving:before{display:none}
+ .vault{height:min(8vw,56px)}
+ .console{padding:10px;border:0}
+ #code{padding-left:17%;gap:5px}
+ #code span{height:47px;width:min(6vw,45px);font-size:25px}
+ #message{min-height:34px;font-size:13px}
+ #keys{gap:7px}
+ #app #keys button{min-height:41px;font-size:21px;padding:4px}
+ #app #keys #valid,#app #keys #erase{font-size:15px}
+}

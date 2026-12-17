@@ -1,0 +1,29 @@
+#app .club .game-language-slot,.shell .club .game-language-slot,#club .game-language-slot{z-index:12;position:relative}
+.game-language-menu{margin:0}
+#app .game-language-slot .game-language-toggle,.shell .game-language-slot .game-language-toggle,#club .game-language-toggle{display:flex;align-items:center;gap:4px;border-radius:11px;min-height:38px;min-block-size:38px;color:white;font:800 12px system-ui;padding:3px 6px}
+#app .game-language-options button,.shell .game-language-options button,#club .game-language-options button{font:800 13px system-ui;gap:6px;display:flex;justify-content:start;align-items:center;min-height:39px;padding:6px 8px;color:white;border:0;border-radius:8px}
+.game-language-options{min-width:110px;z-index:100}
+.game-language-slot img{width:17px!important;height:17px!important;position:static!important}
+#app .club,.shell .club,#club{overflow:visible}
+#app .top,.shell .top{position:relative;z-index:5;overflow:visible}
+@media(max-width:1050px){
+ #app .club .game-player-picker,.shell .club .game-player-picker,#club .game-player-picker{max-width:110px}
+ #app .club .game-icon-button .caption,.shell .club .game-icon-button .caption,#club .rank-label{display:none!important}
+}
+@media(max-width:480px){
+ #app .club .game-player-name,.shell .club .game-player-name,#club .game-player-name{max-width:98px}
+ #app .club .game-icon-button .game-account-label,.shell .club .game-icon-button .game-account-label,#club .game-account-label{display:none!important}
+ #app .club button.game-icon-button,.shell .club button.game-icon-button{inline-size:37px!important;padding:0!important}
+ .top .game-language-toggle img{display:none!important}
+ #club .game-language-toggle img{display:none!important}
+ #app .top h1,.shell .top h1{font-size:clamp(16px,5vw,22px)}
+ #app .top h1:before{display:none}
+}
+@media(max-width:355px){#app .top h1,.shell .top h1{font-size:16px}#app #full,.shell #full{display:none}}
+@media(max-width:1050px){.shell .club button.game-icon-button .legend{display:none!important}}
+html[lang="en"] #word:empty:after{content:"Pick at least 3 letters"}
+html[lang="pt-BR"] #word:empty:after{content:"Escolha 3 letras ou mais"}
+@media(max-width:480px){.shell .club .game-player-tools .game-player-name{max-inline-size:104px;font-size:13px}}
+
+html[lang="en"] .town{background-image:url(parking-en.svg)}
+html[lang="pt-BR"] .town{background-image:url(parking-pt-BR.svg)}

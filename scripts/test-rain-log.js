@@ -39,4 +39,13 @@ for (let i = 0; i < 100; i++) {
     assert.equal(checkpoint.retry.length, 0);
   }
 }
+for (const minutes of [1, 2, 5, 10, 15]) {
+  const timed = new Recorder(false, true, 'small', {minutes, level: 'normal'});
+  for (let i = 0; i < 4; i++) timed.resolve(i + 1, timed.spawn(i, i, '4 × 7'), false);
+  timed.resolve(15, timed.spawn(14, 1, '1 + 1'), true);
+  timed.spawn(minutes * 60 - .5, 2, '2 + 4');
+  const replay = decode(timed.snapshot(minutes * 60));
+  assert.deepEqual([replay.duration, replay.minutes, replay.level], [minutes * 60000, minutes, 1]);
+  assert.deepEqual([replay.solved, replay.missed], [1, 4]);
+}
 console.log('Rain log checks passed.');

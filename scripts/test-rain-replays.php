@@ -72,6 +72,33 @@ RainReplays::retain(1, $public['attempt'], $public['board'], 1, null, json_encod
 $leader = GameScores::leaderboard($game, 'classic-easy')[0];
 checkRain(RainReplays::find($leader['result_id'], ['id' => 2], false)['recording'] === json_encode($classic), 'Public leaderboard');
 checkRain(count(RainReplays::bestForPlayers([1], null, ['classic-easy'])) === 1, 'Ranked replays');
+// Each timer is its own challenge. A replay must match both the level and the duration.
+$ranked = GameScores::rankedBoards($game);
+checkRain(count($ranked) === 24 && isset($ranked['classic-normal'], $ranked['continuous-hard-100']), 'Legacy rankings');
+foreach ([1, 2, 5, 10, 15] as $minutes) {
+    foreach (['easy', 'normal', 'hard'] as $levelId => $level) {
+        $challenge = "timed-$level-$minutes";
+        checkRain(isset($ranked[$challenge]), "Missing $challenge");
+        $timed = [2, 0, 1, 2, $recording[4], $minutes, $levelId];
+        $timed[4][5][0] = $minutes * 60000;
+        $data = ['board' => $challenge, 'attempt' => md5($challenge), 'score' => 1, 'total' => 2, 'replay' => json_encode($timed)];
+        checkRain(GameScores::record(1, $game, $data), 'Timed score');
+        for ($retry = 0; $retry < 2; $retry++) {
+            checkRain(RainReplays::retain(1, $data['attempt'], $challenge, 1, null, $data['replay'], 2), 'Idempotent save');
+        }
+        $row = GameScores::leaderboard($game, $challenge)[0];
+        checkRain((int) $row['total'] === 2 && (int) $row['plays'] === 1, 'Time and difficulty isolation');
+        checkRain(RainReplays::find($row['result_id'], ['id' => 2], false)['recording'] === $data['replay'], 'Timed camera');
+        checkRain(count(GameScores::overallTopTen($game, null, [$challenge])) === 1, 'Overall top 10 filter');
+        checkRain(count(GameScores::topTen(1, $game, null, [$challenge])) === 1, 'Player top 10 filter');
+        $timed[4][5][0]--;
+        checkRain(!GameScores::record(1, $game, ['replay' => json_encode($timed)] + $data), 'Premature end');
+        checkRain(!GameScores::record(1, $game, ['replay' => null] + $data), 'Missing timer recording');
+    }
+}
+checkRain(!GameScores::record(1, $game, ['board' => 'timed-easy-15'] + $data), 'Wrong difficulty');
+checkRain(!GameScores::record(1, $game, ['board' => 'timed-hard-3'] + $data), 'Unknown duration');
+checkRain(!GameScores::record(1, $game, ['board' => 'timed-hard-1'] + $data), 'Wrong duration');
 $database->query('DELETE FROM game_group_members WHERE player_id = 1');
 checkRain(!RainReplays::find($id, ['id' => 2], false), 'Player left group');
 ob_end_clean();

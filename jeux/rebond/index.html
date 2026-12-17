@@ -169,10 +169,27 @@
     body[data-live-view] :is(.topbar, .setup, .game-status, .help, .overlay) { display: none; }
     body[data-live-view] main.shell { width: min(100%, calc((100dvh - 78px) * 16 / 9)); padding: 0; }
     body[data-live-view] .scoreboard { min-height: 0; padding-block: 6px; }
+    @media (any-pointer:coarse) and (orientation:landscape) and (max-height:540px) {
+      body:not([data-live-view]) .shell { width:calc(100% - 16px); }
+      .topbar-inner { display:flex; justify-content:space-between; min-height:50px; }
+      body:not([data-live-view]) main.shell { display:grid; grid-template-columns:145px minmax(0,1fr); gap:8px; align-items:center; padding:5px 0; }
+      main .game-share { grid-column:1/-1; }
+      .setup { display:grid; margin:0; gap:5px; }
+      #start-level,#restart { min-width:0; width:100%; }
+      main .game { width:min(100%,calc((100dvh - 110px) * 16 / 9)); justify-self:center; }
+      .scoreboard { padding:4px 6px; }
+      .score-label,.score-value,#level,#total { display:inline; margin:0; }
+      .score-value { font-size:18px; margin-left:5px; }
+      #total { display:block; }
+      .game-status,.help { display:none; }
+      .overlay-card { padding:7px; }
+      .overlay-card h2 { font-size:18px; margin-bottom:3px; }
+      #action { margin-top:5px; }
+    }
   </style>
   <script src="/jeux/profil-jeu.php?jeu=rebond"></script>
   <script src="/jeux/game-translations.js?v=18" defer></script>
-  <script src="/jeux/game-language.js?v=7" defer></script>
+  <script src="/jeux/game-language.js?v=20" defer></script>
   <script src="/jeux/fullscreen-exit.js?v=2" defer></script>
 </head>
 <body>
@@ -588,6 +605,10 @@
       if (event.target instanceof Element && event.target.closest("button, a, select, label")) return;
       const bounds = court.getBoundingClientRect();
       if (bounds.height > 0) player.target = clamp((event.clientY - bounds.top) * HEIGHT / bounds.height, 0, HEIGHT);
+    }
+
+    if (matchMedia('(any-pointer:coarse)').matches) {
+      $('mouse-help').textContent = 'Fais glisser ton doigt de haut en bas sur le terrain pour déplacer la raquette de gauche.';
     }
 
     if (window.GameLive?.spectating) {

@@ -609,3 +609,54 @@ body[data-live-view] .scores dd { font-size: clamp(14px, 4vw, 22px); }
   .drop-impact, .board[data-phase="playing"] .pool-wave { animation: none; }
   .drop-impact::before, .drop-impact::after { display: none; }
 }
+
+.scores:has(#timer-stat:not([hidden])) > div { padding-inline: 5px; }
+.scores:has(#timer-stat:not([hidden])) dd { font-size: clamp(1rem, 4.3vw, 1.4rem); white-space: nowrap; }
+#round-clock[data-urgent] { color: var(--warn); }
+#timed-options { margin-bottom: 10px; }
+#timed-options .rain-note { font-size: .83rem; }
+
+.game-window .game-club-filter label { color: #344d6a; }
+@media (max-width: 820px) {
+  .dashboard:has(#timer-stat:not([hidden])):has(#round-preset:disabled) :is(.round-preset, #timed-options) { display: none; }
+}
+
+/* During touch play, keep the drops, answer and keypad on the same screen.
+   Pause restores the full set of settings. Voice play keeps its own controls. */
+@media (any-pointer:coarse) and (max-width:1100px) {
+  body:not([data-live-view]) .page:has(> .game > .board[data-phase="playing"]):has(#voice-toggle[aria-pressed="false"]) {
+    width:100%; padding:6px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));
+    min-height:100dvh;
+    & .game { gap:6px; height:calc(100dvh - 6px - max(6px,env(safe-area-inset-bottom))); width:100%; }
+    & :is(.heading,.round-preset,#timed-options,.dashboard-extra-actions,.checkpoint-records,.expanded-drop-settings,
+      .voice-controls,#voice-guide,#voice-status,#voice-input,#replay-notice,#options-toggle,#game-options,#restart,#expand-game,[data-game-expanded-player]) { display:none; }
+    & .dashboard { display:flex; align-items:center; gap:5px; padding:5px; }
+    & .continuous-summary { margin:0; padding:0; border:none; }
+    & .scores { flex:auto; margin:0; }
+    & .scores > div { padding:0 4px; }
+    & .scores dt { font-size:11px; line-height:1.1; }
+    & .scores dd { font-size:17px; }
+    & #round,& #stop-round { font-size:13px; min-width:0; padding-inline:9px; }
+    & .board { align-self:stretch; min-height:0; height:auto; aspect-ratio:auto; position:relative; top:auto; }
+    & .answers { --answer-padding:6px; }
+    & .answer-row { grid-template-columns:auto minmax(0,1fr); margin:0; }
+    & .feedback { margin:3px 0; font-size:12px; }
+    & .keypad-frame { display:grid; grid-template:"digits erase" 1fr "digits submit" 2fr / 1fr 26%; gap:6px; }
+    & .keypad-slot { padding:0; }
+    & .keypad { gap:min(6px,var(--keypad-gap)); }
+    & .keypad button { min-height:clamp(40px,6.5dvh,58px); }
+    & .submit-frame { grid-area:submit; position:static; font-size:22px; }
+    & .submit-frame span { position:static; height:auto; }
+    & .erase-answer { border-radius:12px; font-size:13px; }
+    @media (orientation:portrait) {
+      & .game { max-width:540px; margin:auto; grid-template:"dashboard" auto "board" minmax(155px,1fr) "answers" auto / minmax(0,1fr); }
+    }
+    @media (orientation:landscape) {
+      & .game { grid-template:"board dashboard" auto "board answers" 1fr / minmax(0,1fr) clamp(268px,42vw,420px); }
+      & .keypad button { min-height:clamp(39px,12dvh,62px); }
+      & .keypad { gap:4px; }
+      & .feedback { min-height:14px; margin:2px 0; }
+      & #answer { min-height:36px; }
+    }
+  }
+}

@@ -43,8 +43,10 @@
         choices('Mode de partie', 'round-preset', 'classic:normal', {
           'classic:easy': 'Facile', 'classic:normal': 'Normal', 'classic:hard': 'Difficile',
           'practice:practice': 'Entraînement continu', 'continuous:easy': 'Facile en continu',
-          'continuous:normal': 'Normal en continu', 'continuous:hard': 'Difficile en continu'
+          'continuous:normal': 'Normal en continu', 'continuous:hard': 'Difficile en continu',
+          'timed:easy': 'Chrono · Facile', 'timed:normal': 'Chrono · Normal', 'timed:hard': 'Chrono · Difficile'
         }, 'round-preset'),
+        choices('Durée du chrono', math + 'minutes', '5', {1: '1 min', 2: '2 min', 5: '5 min', 10: '10 min', 15: '15 min'}, 'round-minutes'),
         choices('Taille du clavier', math + 'keypadSize', 'normal', {compact: 'Petit', normal: 'Standard', large: 'Grand'}, 'keypad-size'),
         choices('Espacement', math + 'keypadSpacing', 'normal', {tight: 'Serré', normal: 'Standard', wide: 'Espacé'}, 'keypad-spacing'),
         choices('Taille des gouttes', math + 'dropSize', 'small', {mini: 'Mini', tiny: 'Très petites', small: 'Petites', medium: 'Moyennes', large: 'Grandes'}, 'drop-size'),
@@ -63,6 +65,58 @@
     rebond: {
       label: 'Rebond',
       fields: [choices('Niveau de départ', 'ikamy-rebond-start-level', '0', levels(['Trajectoires', 'Placement', 'Échanges', 'Réflexes', 'Finale']), 'start-level')]
+    },
+    'coffre-secret': {
+      label: 'Le Coffre secret',
+      fields: [
+        choices('Longueur du prochain code', 'coffre.length', '3', {3:'3 chiffres',4:'4 chiffres',5:'5 chiffres'}),
+        choices('Jouer par survol', 'coffre.dwell', '0', {'0': 'Désactivé', '450': '0,45 s', '750': '0,75 s', '1200': '1,2 s'}),
+        choices('Son', 'coffre.sound', 'off', {off: 'Désactivé', on: 'Activé'})
+      ]
+    },
+    embouteillage: {
+      label: 'Embouteillage',
+      fields: [
+        choices('Parking de départ', 'parking.level', '1', Object.fromEntries(Array.from({length:12}, (_,i)=>[i+1, 'Parking '+String(i+1).padStart(2,'0')]))),
+        choices('Jouer par survol', 'parking.dwell', '0', {'0': 'Désactivé', '450': '0,45 s', '750': '0,75 s', '1200': '1,2 s'}),
+        choices('Son', 'parking.sound', 'off', {off: 'Désactivé', on: 'Activé'})
+      ]
+    },
+    'mot-mystere': {
+      label: 'Mot Mystère',
+      fields: [
+        choices('Longueur du prochain mot', 'mystere.length', '5', {'5': '5 lettres', '6': '6 lettres', '7': '7 lettres'}),
+        choices('Clavier', 'mystere.keys', 'azerty', {azerty: 'AZERTY', qwertz: 'QWERTZ', qwerty: 'QWERTY'}),
+        choices('Jouer par survol', 'mystere.dwell', '0', {'0': 'Désactivé', '450': '0,45 s', '750': '0,75 s', '1200': '1,2 s'}),
+        choices('Son', 'mystere.sound', 'off', {off: 'Désactivé', on: 'Activé'})
+      ]
+    },
+    'la-chute-des-lettres': {
+      label: 'La Chute des lettres',
+      fields: [
+        choices('Vitesse de chute', 'lettres.pace', 'easy', {easy: 'Douce', normal: 'Normale', fast: 'Rapide'}),
+        choices('Jouer par survol', 'lettres.dwell', '0', {'0': 'Désactivé', '450': '0,45 s', '750': '0,75 s', '1200': '1,2 s'}),
+        choices('Son', 'lettres.sound', 'off', {off: 'Désactivé', on: 'Activé'})
+      ]
+    },
+    'port-azur': {
+      label: 'Port Azur',
+      fields: [
+        choices('Jouer par survol', 'azur.hover', '0', {'0': 'Désactivé', '800': '0,8 s', '1200': '1,2 s', '1800': '1,8 s'}),
+        choices('Tir automatique', 'azur.fire', 'no', {no: 'Désactivé', yes: 'Activé'}),
+        choices('Vitesse', 'azur.pace', '1', {'1': '100 %', '0.65': '65 %'}),
+        choices('Son', 'azur.sound', 'yes', {yes: 'Activé', no: 'Désactivé'})
+      ]
+    },
+    'riviera-rush': {
+      label: 'Riviera Rush',
+      fields: [
+        choices('Rythme de la prochaine course', 'riviera.pace', 'easy', {easy: 'Balade', arcade: 'Arcade'}, 'pace'),
+        range('Mouvement minimum de la souris', 'riviera.sensitivity', '5', 2, 20, 1, 'px', 'sensitivity'),
+        choices('Disposition des flèches', 'riviera.layout', 'split', {split: 'Réparties', left: 'Pavé à gauche', right: 'Pavé à droite'}, 'layout'),
+        choices('Taille des commandes', 'riviera.size', 'normal', {small: 'Compacte', normal: 'Normale', large: 'Grande'}, 'size'),
+        choices('Son', 'riviera.sound', 'off', {off: 'Désactivé', on: 'Activé'})
+      ]
     },
     snake: {label: 'Snake', fields: []},
     solitaire: {label: 'Solitaire', fields: [choices('Tirage', 'ikamy.solitaire.draw-count', '1', {'1': 'Une carte', '3': 'Trois cartes'}, 'draw-count')]}

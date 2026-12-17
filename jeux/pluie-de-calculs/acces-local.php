@@ -22,5 +22,6 @@ if (GamePlayers::hasGameSession()) {
 }
 
 $group = filter_var($_GET['groupe'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
-$query = http_build_query(['groupe' => $group, 'idioma' => ikamy_game_language()], '', '&', PHP_QUERY_RFC3986);
+$delay = (int) ($_GET['hover'] ?? 0);
+$query = http_build_query(['groupe' => $group, 'idioma' => ikamy_game_language(), 'hover' => isset($_GET['hover']) && in_array($delay, [0,450,750,1200,1800], true) ? $delay : null], '', '&', PHP_QUERY_RFC3986);
 header('Location: http://ikamy.localhost/jeux/pluie-de-calculs/?' . $query, true, 302);

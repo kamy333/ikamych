@@ -178,3 +178,20 @@ body[data-live-view] .readouts { justify-content: space-evenly; gap: 8px; min-he
   .actions { margin-inline-start: 0; }
   .feedback, .route-guide { padding-inline: 10px; }
 }
+
+@media (any-pointer:coarse) and (orientation:landscape) and (max-height:540px) {
+  body:not([data-live-view]) .shell { width:calc(100% - 16px); }
+  .topbar-inner {display:flex;justify-content:space-between;min-height:50px;gap:5px}
+  .topbar h1 {font-size:18px}
+  body:not([data-live-view]) main.shell {padding:4px 0}
+  .dispatch {display:grid;grid-template-columns:minmax(145px,23%) minmax(0,1fr);align-items:center}
+  .board {grid-area:1/2;width:min(100%,calc((100dvh - 65px) * 960 / 510));justify-self:center}
+  .readouts {display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px;min-height:0;border:0}
+  .readouts .label {font-size:12px}
+  .readout strong {font-size:16px}
+  .departures,.actions,.error-readout {grid-column:1/-1}
+  .error-readout {display:flex;align-items:center;gap:6px}
+  .actions {margin:0;gap:5px}
+  .actions button {min-height:44px;padding:5px;font-size:13px}
+  .route-guide,.feedback {grid-column:1/-1}
+}

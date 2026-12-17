@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head><script defer src="/jeux/esprit/langues.js?v=1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11132b">
+<title>Mot Mystère | iKamy.ch</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/jeux/game-profile.css?v=13">
+<link rel="stylesheet" href="jeu.css?v=1">
+<script src="/jeux/profil-jeu.php?jeu=mot-mystere"></script>
+<link rel="stylesheet" href="/jeux/bilans/bilan.css?v=1">
+<script defer src="/jeux/bilans/bilan.js?v=20261217c"></script>
+<script defer src="jeu.js?v=20261217d"></script>
+<link rel="stylesheet" href="/jeux/game-language.css?v=2">
+<link rel="stylesheet" href="/jeux/esprit/legacy.css?v=1">
+<script defer src="/jeux/game-translations.js?v=18"></script>
+<script defer src="/jeux/game-language.js?v=20"></script>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+ <symbol id="return" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+ <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.1 2.8q-1.1.4-1.1 2m0 3v.1"/></symbol>
+ <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6-6 6"/></symbol>
+ <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+ <symbol id="reduce" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5m0 6h-5m-6 0H4M9 20v-5m6 5v-5"/></symbol>
+ <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v5q0 7-6 7T6 8V3ZM6 5H2q0 8 5 7m11-7h4q0 8-5 7m-5 3v5m-5 1h10"/></symbol>
+ <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Zm0 3h6m-4 2h2m-1-6v-5m-2-2 2 2 2-2"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path stroke-width="3" d="M4 12l5 5L20 6"/></symbol>
+ <symbol id="remove" viewBox="0 0 24 24"><path d="M9 5H22v14H9l-7-7ZM12 9l6 6m0-6-6 6"/></symbol>
+ <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+ <symbol id="lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.6"/><path stroke-width="3.5" d="m16 16 5 5"/><path d="M6 10Q6 6 10 6"/></symbol>
+</svg>
+<div id="app">
+ <header class="top">
+  <a href="/jeux/" title="Retour aux jeux" aria-label="Retour aux jeux" class="tool"><svg><use href="#return"/></svg></a>
+  <h1><svg><use href="#lens"/></svg>Mot <b>Mystère</b></h1>
+  <div class="club"><div data-game-player-slot></div><div class="game-language-slot" data-game-language></div></div>
+  <nav aria-label="Options">
+   <button class="tool" id="sound" aria-label="Activer le son"><svg><use href="#silent"/></svg></button>
+   <button class="tool" id="full" title="Plein écran" aria-label="Plein écran"><svg><use href="#expand"/></svg></button>
+   <button class="tool" id="helpBtn" title="Aide et réglages" aria-label="Aide et réglages"><svg><use href="#help"/></svg></button>
+  </nav>
+ </header>
+ <div id="broadcast" class="game-share" hidden></div>
+ <main>
+  <aside>
+   <div class="picture"><img src="hibou.svg" alt="Un hibou détective, sa loupe à la main, veille sur une pile de livres."></div>
+   <div class="case">
+    <h2>À toi de mener l’enquête !</h2>
+    <p>Trouve le mot en <b>6 essais</b>. Chaque proposition te donne de nouveaux indices.</p>
+    <div id="size" role="group" aria-label="Nombre de lettres">
+     <button data-length="5" aria-pressed="true">5 lettres</button>
+     <button data-length="6" aria-pressed="false">6 lettres</button>
+     <button data-length="7" aria-pressed="false">7 lettres</button>
+    </div>
+   </div>
+   <div class="keyGuide">
+    <div><span data-state="2">M</span>Bien placée</div>
+    <div><span data-state="1">O</span>Mal placée</div>
+    <div><span data-state="0">T</span>Absente</div>
+   </div>
+  </aside>
+  <section class="surface" aria-label="Partie de Mot Mystère">
+   <div class="stats">
+    <div class="turn">Essai <b id="turn">1</b><span>/ 6</span></div>
+    <div class="record"><svg><use href="#cup"/></svg><span id="recLabel">Record</span><b id="best">0</b></div>
+    <button id="hint" title="Révéler une lettre contre 50 points"><svg><use href="#bulb"/></svg>Indice</button>
+    <button id="reopen" hidden>Résultat</button>
+    <button class="tool" id="pause" title="Pause" aria-label="Pause" hidden><svg><use href="#pauseIcon"/></svg></button>
+   </div>
+   <div class="boardWrap"><div id="board" role="group" aria-label="Les six essais"></div></div>
+   <div id="message" role="status"></div>
+   <div id="keys" aria-label="Clavier du jeu" data-game-touch></div>
+  </section>
+ </main>
+ <section id="movie" hidden>
+  <div class="bar"><b id="name">Chargement du replay…</b><button id="exit">Retour</button></div>
+  <div class="bar" id="controls" hidden>
+   <button id="play">Pause</button>
+   <input type="range" id="seek" min="0" max="100" value="0" aria-label="Position dans la partie">
+   <span id="step"></span>
+   <select id="speed" aria-label="Vitesse de lecture"><option value=".5">× 0,5</option><option value="1" selected>× 1</option><option value="2">× 2</option><option value="4">× 4</option></select>
+   <button id="next">Essai suivant</button>
+  </div>
+ </section>
+</div>
+<dialog id="panel" aria-labelledby="title">
+ <h2 id="title"></h2>
+ <section id="guide" hidden>
+  <p>Choisis un mot français de la longueur demandée et valide-le. Les lettres changent de couleur pour t’aider à trouver le mot caché.</p>
+  <p>Ignore les accents et écris Œ avec O et E. Chaque lettre du mot caché ne compte qu’une fois par occurrence. Un mot refusé ne consomme aucun essai.</p>
+  <p><b>600 points</b> si tu trouves au premier essai, puis 100 de moins par essai. L’indice coûte 50 points en cas de victoire. Il n’y a pas de limite de temps.</p>
+  <label>Clavier<select id="layout"><option>AZERTY</option><option>QWERTZ</option><option>QWERTY</option></select></label>
+  <label>Jouer par survol<select id="dwell"><option value="0">Désactivé</option><option value="450">0,45 s</option><option value="750">0,75 s</option><option value="1200">1,2 s</option></select></label>
+  <small>Laisse la souris sur une touche pour la sélectionner sans clic. Pour doubler une lettre, quitte la touche puis reviens dessus.</small>
+  <p class="note">Lexique français · <a href="lexique-LICENSE.txt" target="_blank" rel="noopener">Licence MIT</a></p>
+ </section>
+ <div id="info"></div>
+ <div id="feedback"></div>
+ <div class="actions">
+  <button id="primary"></button><button id="cancel">Annuler</button>
+  <button id="review">Revoir ma partie</button><button id="ranking">Voir le classement</button>
+  <button id="login">Me connecter</button><button id="change">Changer de mot</button>
+  <button id="leave">Voir la grille</button>
+ </div>
+</dialog>
+</body>
+</html>

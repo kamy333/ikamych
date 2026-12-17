@@ -198,9 +198,17 @@ $roster = $canViewProfiles && $panel !== 'connexion' ? GamePlayers::roster() : [
 $profilePlayers = array_column($groupId && $roster ? GameGroups::players($groupId) : $roster, null, 'id');
 $defaultProfile = $profilePlayers[$player['id'] ?? 0] ?? $profilePlayers[$leaders[0]['id'] ?? 0] ?? reset($profilePlayers);
 $showOverallTopTen = $rankedBoards && $canViewProfiles && $panel !== 'connexion' && ($_GET['vue'] ?? null) === 'top-10';
-$overallTopTen = $showOverallTopTen ? GameScores::overallTopTen($game, $groupId) : [];
+$rain = $game === 'pluie-de-calculs';
+$selectedRankings = ($rain || $game === 'defi-du-jour') ? [$board] : null;
+$overallTopTen = $showOverallTopTen ? GameScores::overallTopTen($game, $groupId, $selectedRankings) : [];
 $replayStore = match ($game) {
     'pacman' => PacmanReplays::class,
+    'port-azur' => AzurReplays::class,
+    'riviera-rush' => RivieraReplays::class,
+    'la-chute-des-lettres' => LettresReplays::class,
+    'mot-mystere' => MystereReplays::class,
+    'embouteillage' => ParkingReplays::class,
+    'coffre-secret' => CoffreReplays::class,
     'pluie-de-calculs' => RainReplays::class,
     default => null,
 };
@@ -214,18 +222,18 @@ $renderLive = static function () use ($canViewProfiles, $game, $groupId, $csrf):
 };
 $overallReplays = [];
 if ($showOverallTopTen && $canViewReplays) {
-    $eligible = array_filter(GameScores::leaderboard($game, null, $groupId), static fn(array $entry): bool => isset($profilePlayers[$entry['id']]));
+    $eligible = array_filter($rain ? $leaders : GameScores::leaderboard($game, null, $groupId), static fn(array $entry): bool => isset($profilePlayers[$entry['id']]));
     $topPlayers = array_column(array_slice($eligible, 0, 10), 'id');
-    $rankedResultBoards = array_keys(array_filter($boards, static fn(array $rule): bool => $rule['ranked']));
+    $rankedResultBoards = $selectedRankings ?? array_keys(array_filter($boards, static fn(array $rule): bool => $rule['ranked']));
     $overallReplays = $replayStore::bestForPlayers($topPlayers, $groupId, $rankedResultBoards);
 }
 $rankingView = __DIR__ . '/../includes/game_views/' . ($showOverallTopTen ? 'top-10.php' : 'classement.php');
 $profileId = filter_var($_GET['profil'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 $profile = $showOverallTopTen || !$rankedBoards ? null : ($profilePlayers[$profileId] ?? null);
 $profileRanks = $profile ? array_intersect_key(GameScores::playerRanks($profileId, $game, $groupId), $rankedBoards) : [];
-$profileTopTen = $profile ? GameScores::topTen($profileId, $game, $groupId) : [];
-$profileReplays = $profile && $canViewReplays ? $replayStore::bestForPlayer($profileId, $groupId) : [];
-$profileRecent = $profile ? GameScores::latest($profileId, $game, array_keys($rankedBoards), $groupId) : [];
+$profileTopTen = $profile ? GameScores::topTen($profileId, $game, $groupId, $selectedRankings) : [];
+$profileReplays = $profile && $canViewReplays ? $replayStore::bestForPlayers([$profileId], $groupId, $selectedRankings ?? []) : [];
+$profileRecent = $profile ? GameScores::latest($profileId, $game, $rain ? null : array_keys($rankedBoards), $groupId) : [];
 $comparePersonal = $profile && $player && (int) $player['id'] !== $profileId;
 $personalRanks = $comparePersonal ? GameScores::playerRanks((int) $player['id'], $game, $groupId) : [];
 $picker = !$panel ? GamePlayers::playerPicker($player) : null;
@@ -256,6 +264,29 @@ $formatScore = static function (int $score, ?int $total = null): string {
     return $total === null ? (string) $score : "$score / $total";
 };
 $formatOrigin = static fn(string $host): string => sprintf(ikamy_game_tr('With %s', 'Avec %s'), $host);
+$renderBoardSelect = static function (string $id) use ($game, $board, $rankedBoards): void {
+    $groups = [];
+    foreach ($rankedBoards as $key => $rule) {
+        $category = $game === 'pluie-de-calculs' ? match (explode('-', $key)[0]) {
+            'timed' => ikamy_game_tr('Timed', 'Chrono'),
+            'continuous' => ikamy_game_tr('Continuous', 'En continu'),
+            default => ikamy_game_tr('Classic', 'Classique'),
+        } : '';
+        $groups[$category][$key] = $rule['label'];
+    }
+    ?>
+    <label for="<?= h($id) ?>"><?= h($game === 'pacman' ? ikamy_game_tr('Game pace', 'Rythme de jeu') : ikamy_game_tr('Challenge', 'Épreuve')) ?></label>
+    <select name="epreuve" id="<?= h($id) ?>">
+        <?php foreach ($groups as $category => $options): ?>
+            <?php if ($category !== ''): ?><optgroup label="<?= h($category) ?>"><?php endif; ?>
+            <?php foreach ($options as $key => $label): ?>
+                <option value="<?= h($key) ?>" <?= $key === $board ? 'selected' : '' ?>><?= h($label) ?></option>
+            <?php endforeach; ?>
+            <?php if ($category !== ''): ?></optgroup><?php endif; ?>
+        <?php endforeach; ?>
+    </select>
+    <?php
+};
 $profileUrl = static fn(int $id): string => $panelUrl . '&profil=' . $id . '#scores-joueur';
 $visibleResults = [$leaders, $recent, $overallTopTen, $overallReplays, $profileTopTen, $profileReplays, $profileRecent, $profileRanks, $personalRanks];
 $replayIds = $canViewReplays ? $replayStore::availableIds(array_merge(...array_map(
@@ -435,7 +466,7 @@ include NAVPUBLIC;
                                 <div><dt><?= h(ikamy_game_tr('Your rank', 'Ton rang')) ?></dt><dd>#<?= h($myRanking['place']) ?></dd></div>
                                 <div>
                                     <dt><?= h(ikamy_game_tr('Your record', 'Ton record')) ?></dt>
-                                    <dd><?= h($formatScore((int) $myRanking['best'], $rankedBoards[$board]['total'])) ?></dd>
+                                    <dd><?= h($formatScore((int) $myRanking['best'], $myRanking['total'])) ?></dd>
                                     <?php if ($myRanking['played_with'] !== null): ?><dd class="game-club-origin"><?= h($formatOrigin($myRanking['played_with'])) ?></dd><?php endif; ?>
                                 </div>
                             </dl>
@@ -673,8 +704,8 @@ include NAVPUBLIC;
 </main>
 <script src="/jeux/connexion-joueur.js?v=2" defer></script>
 <script src="/jeux/joueurs.js?v=8" defer></script>
-<script src="/jeux/game-replays.js?v=2" defer></script>
+<script src="/jeux/game-replays.js?v=7" defer></script>
 <script src="/jeux/game-live.js?v=2" defer></script>
 <script src="/jeux/game-translations.js?v=14" defer></script>
-<script src="/jeux/game-language.js?v=4" defer></script>
+<script src="/jeux/game-language.js?v=11" defer></script>
 <?php include FOOTERPUBLIC; ?>

@@ -1,5 +1,11 @@
 <?php
 require_once __DIR__ . '/PacmanReplays.php';
+require_once __DIR__ . '/RivieraReplays.php';
+require_once __DIR__ . '/AzurReplays.php';
+require_once __DIR__ . '/LettresReplays.php';
+require_once __DIR__ . '/MystereReplays.php';
+require_once __DIR__ . '/ParkingReplays.php';
+require_once __DIR__ . '/CoffreReplays.php';
 require_once __DIR__ . '/LiveSnapshots.php';
 
 final class GameLive
@@ -7,6 +13,12 @@ final class GameLive
     // Each adapter validates a bounded, self-contained snapshot and extracts its score.
     private const ADAPTERS = [
         'pacman' => [PacmanReplays::class, 'liveScore'],
+        'port-azur' => [AzurReplays::class, 'liveScore'],
+        'riviera-rush' => [RivieraReplays::class, 'liveScore'],
+        'la-chute-des-lettres' => [LettresReplays::class, 'liveScore'],
+        'mot-mystere' => [MystereReplays::class, 'liveScore'],
+        'embouteillage' => [ParkingReplays::class, 'liveScore'],
+        'coffre-secret' => [CoffreReplays::class, 'liveScore'],
         'snake' => [LiveSnapshots::class, 'snake'],
         'rebond' => [LiveSnapshots::class, 'paddle'],
         'aiguillages' => [LiveSnapshots::class, 'rail'],

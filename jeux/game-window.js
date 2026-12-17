@@ -111,6 +111,7 @@
           return;
         }
         content.innerHTML = html;
+        if (panel === 'classement') window.gameDuel?.mount(content);
         stopLive = window.GameLive?.mount(content);
         content.scrollTop = 0;
         const rankingSubmit = content.querySelector('[data-game-ranking-filter] [type="submit"]');
@@ -174,7 +175,9 @@
       const url = new URL(form.getAttribute('action'), location.origin);
       url.search = new URLSearchParams(new FormData(form));
       url.searchParams.set('panneau', 'classement');
-      load(url, form.matches('[data-game-ranking-filter]') ? form : null);
+      // Math Rain's challenge also changes the links to the two top tens.
+      const refreshPanel = url.searchParams.get('jeu') === 'pluie-de-calculs' || form.querySelector('optgroup');
+      load(url, !refreshPanel && form.matches('[data-game-ranking-filter]') ? form : null);
     });
     content.addEventListener('click', event => {
       const login = event.target.closest('[data-game-panel-login]');

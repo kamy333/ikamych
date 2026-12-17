@@ -75,6 +75,11 @@ final class LiveSnapshots
 
     public static function rain(array $s): ?int
     {
+        if (isset($s['minutes'])) {
+            if (!in_array($s['minutes'], [1, 2, 5, 10, 15], true) || !self::number($s['remaining'] ?? null, 60 * $s['minutes'])
+                || ($s['continuous'] ?? null) !== true || ($s['units'] ?? null) !== true) return null;
+            unset($s['minutes'], $s['remaining']);
+        }
         if (count($s) !== 8 || !self::number($s['resolved'] ?? null, 1000000)
             || !self::number($s['successful'] ?? null, $s['resolved']) || !self::number($s['lives'] ?? null, 3)
             || !is_bool($s['continuous'] ?? null) || !is_bool($s['units'] ?? null)

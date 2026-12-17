@@ -260,3 +260,20 @@ button:focus-visible { position: relative; z-index: 1; outline: 2px solid var(--
   .display { padding: 7px 4px 5px; }
   .controls { padding: 16px 9px 0; }
 }
+
+@media (any-pointer:coarse) and (orientation:landscape) and (max-height:540px) {
+  body:not([data-live-view]) { min-block-size:100dvh; padding:4px 0; }
+  body:not([data-live-view]) .game { width:min(1048px,calc(100% - 16px)); }
+  .game-nav { margin-bottom:4px; }
+  .console { display:grid; grid-template-columns:minmax(0,1fr) 154px; align-items:center; gap:8px; padding:9px; }
+  h1,.game-footer { display:none; }
+  .display-frame { width:min(100%,calc((100dvh - 135px)*2.4)); padding:6px; justify-self:center; }
+  .display { padding:5px; }
+  .scoreboard { font-size:clamp(10px,2.1vw,18px); margin:0 0 4px; padding:2px 2px 5px; border-width:2px; }
+  .board-message { font-size:15px; }
+  .controls { display:grid; padding:0; gap:12px; justify-content:center; justify-items:center; }
+  .d-pad { --key:44px; gap:2px; }
+  .actions { display:flex; align-items:center; gap:7px; }
+  .action { min-width:0; width:100px; min-height:44px; font-size:10px; }
+  .restart { min-height:44px; }
+}

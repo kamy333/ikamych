@@ -25,18 +25,17 @@
         <input type="hidden" name="jeu" value="<?= h($game) ?>">
         <?php if ($groupId): ?><input type="hidden" name="groupe" value="<?= h($groupId) ?>"><?php endif; ?>
         <?php if ($panel): ?><input type="hidden" name="panneau" value="classement"><?php endif; ?>
-        <label for="game-board"><?= h($game === 'pacman' ? ikamy_game_tr('Game pace', 'Rythme de jeu') : ikamy_game_tr('Challenge', 'Épreuve')) ?></label>
-        <select name="epreuve" id="game-board">
-            <?php foreach ($rankedBoards as $key => $rule): ?>
-                <option value="<?= h($key) ?>" <?= $key === $board ? 'selected' : '' ?>><?= h($rule['label']) ?></option>
-            <?php endforeach; ?>
-        </select>
+        <?php $renderBoardSelect('game-board'); ?>
         <button class="ikamy-button ikamy-button--quiet" type="submit"><?= h(ikamy_game_tr('Show', 'Afficher')) ?></button>
     </form>
     <?php if ($game === 'aiguillages'): ?>
         <p class="game-club-note"><?= h(ikamy_game_tr('Play the full round at 55% or 100% to enter the matching leaderboard. Other speeds are saved in your history.', 'Termine la manche à 55 % ou 100 % pour rejoindre le classement correspondant. Les autres vitesses sont gardées dans ton historique.')) ?></p>
     <?php elseif ($game === 'pluie-de-calculs'): ?>
+        <?php if (str_starts_with($board, 'timed-')): ?>
+        <p class="game-club-note"><?= h(ikamy_game_tr('Timed games are ranked by correct answers for the same duration and difficulty. Drops still falling when time runs out are excluded.', 'En mode chrono, on compare les bonnes réponses à durée et difficulté égales. Les gouttes encore en vol à la fin ne comptent pas.')) ?></p>
+        <?php else: ?>
         <p class="game-club-note"><?= h(ikamy_game_tr('Classic counts correct answers until the end of the round. In continuous mode, the 50th and 100th calculations each record a result.', 'Le mode classique compte les bonnes réponses jusqu’à la fin de la partie. En continu, un résultat est enregistré aux paliers de 50 et 100 calculs.')) ?></p>
+        <?php endif; ?>
     <?php elseif ($game === 'pacman'): ?>
         <p class="game-club-note"><?= h(ikamy_game_tr('Mouse and arrow-key scores share the same leaderboard for each pace. Practice and custom speeds are saved in your history.', 'Les scores à la souris et aux flèches sont réunis pour chaque rythme. L’entraînement et les vitesses personnalisées restent dans ton historique.')) ?></p>
     <?php endif; ?>
@@ -57,7 +56,10 @@
                                 <?php endif; ?>
                             </th>
                             <td>
-                                <strong><?= h($formatScore((int) $entry['best'], $rankedBoards[$board]['total'])) ?></strong>
+                                <strong><?= h($formatScore((int) $entry['best'], $entry['total'])) ?></strong>
+                                <?php if ($rain && $entry['total']): ?>
+                                    <small><?= h((int) round(100 * $entry['best'] / $entry['total']) . ' %') ?></small>
+                                <?php endif; ?>
                                 <?php $renderReplay((int) $entry['result_id'], (int) $entry['best']); ?>
                                 <?php if ($entry['played_with'] !== null): ?><span class="game-club-origin"><?= h($formatOrigin($entry['played_with'])) ?></span><?php endif; ?>
                             </td>

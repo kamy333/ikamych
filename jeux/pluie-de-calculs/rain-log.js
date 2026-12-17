@@ -13,7 +13,8 @@
   // Each event stores game time and cumulative travel in ten-thousandths
   // of a fall. Pauses and changes in board dimensions do not shift the film.
   class Recorder {
-    constructor(classic, units, size) {
+    constructor(classic, units, size, timed = null) {
+      this.timed = timed;
       this.header = [1, Number(classic), Number(units), Math.max(0, sizes.indexOf(size))];
       this.travel = 0;
       this.events = [];
@@ -39,13 +40,18 @@
     }
 
     snapshot(seconds) {
-      return JSON.stringify([...this.header, [...this.events, [...this.stamp(seconds), 4]]]);
+      const data = [...this.header, [...this.events, [...this.stamp(seconds), 4]]];
+      if (this.timed) {
+        data[0] = 2;
+        data.push(this.timed.minutes, ['easy', 'normal', 'hard'].indexOf(this.timed.level));
+      }
+      return JSON.stringify(data);
     }
   }
 
   function decode(recording) {
-    const [version, classic, units, size, events] = JSON.parse(recording);
-    if (version !== 1) throw new Error('Unsupported replay');
+    const [version, classic, units, size, events, minutes, level] = JSON.parse(recording);
+    if (version !== 1 && version !== 2) throw new Error('Unsupported replay');
     const active = new Map();
     const drops = [];
     const entries = [];
@@ -83,7 +89,7 @@
       }
       entries.push({...entry, time, solved, missed});
     }
-    return {events, drops, classic, units, size: sizes[size], duration: events.at(-1)[0],
+    return {events, drops, classic, units, minutes, level, size: sizes[size], duration: events.at(-1)[0],
       entries, solved, missed, wrong, ambiguous, retry: [...retry.values()]};
   }
 

@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/GameLanguage.php';
+require_once dirname(__DIR__) . '/jeux/esprit/catalogue.php';
+require_once __DIR__ . '/RainReplays.php';
 
 final class GameScores
 {
@@ -43,7 +45,7 @@ final class GameScores
                 return null;
             }
             $saved = $write();
-            $database->query('COMMIT');
+            $database->query($saved ? 'COMMIT' : 'ROLLBACK');
             return $saved;
         } catch (Throwable $error) {
             $database->query('ROLLBACK');
@@ -83,22 +85,34 @@ final class GameScores
     {
         return [
             'pacman' => 'Pacman',
+            'port-azur' => 'Port Azur',
+            'riviera-rush' => 'Riviera Rush',
+            'la-chute-des-lettres' => ['La Chute des lettres','Falling Letters','Chuva de letras'][espritLanguage()],
+            'mot-mystere' => ['Mot Mystère','Mystery Word','Palavra misteriosa'][espritLanguage()],
+            'embouteillage' => ['Embouteillage','Traffic Jam','Engarrafamento'][espritLanguage()],
+            'coffre-secret' => ['Le Coffre secret','The Secret Safe','O Cofre secreto'][espritLanguage()],
             'pluie-de-calculs' => ikamy_game_tr('Math Rain', 'Pluie de calculs'),
             'aiguillages' => ikamy_game_tr('Rail Switches', 'Aiguillages'),
             'snake' => 'Snake',
             'rebond' => ikamy_game_tr('Paddle', 'Rebond'),
-        ];
+        ] + espritNames();
     }
 
     public static function referenceBoards(): array
     {
         return [
             'pacman' => 'relaxed',
+            'port-azur' => 'story',
+            'riviera-rush' => 'easy',
+            'la-chute-des-lettres' => 'easy',
+            'mot-mystere' => 'mot-5',
+            'embouteillage' => 'parking-1',
+            'coffre-secret' => 'code-3',
             'pluie-de-calculs' => 'classic-normal',
             'aiguillages' => 'level-1-single-55',
             'snake' => 'classic',
             'rebond' => 'level-1',
-        ];
+        ] + array_combine(array_keys(espritTitles()), array_map('espritBoard', array_keys(espritTitles())));
     }
 
     public static function rankingKey(string $game, string $board): string
@@ -140,7 +154,9 @@ final class GameScores
         $add = static function (string $key, string $label, int $max, ?int $total = null, bool $ranked = true) use (&$boards): void {
             $boards[$key] = compact('label', 'max', 'total', 'ranked');
         };
-        if ($game === 'pluie-de-calculs') {
+        if (isset(espritTitles()[$game])) {
+            $add(espritBoard($game), $game === 'defi-du-jour' ? espritDay() : ['Partie', 'Game', 'Partida'][espritLanguage()], 1000);
+        } elseif ($game === 'pluie-de-calculs') {
             $levels = ['normal' => ikamy_game_tr('Normal', 'Normal'), 'easy' => ikamy_game_tr('Easy', 'Facile'), 'hard' => ikamy_game_tr('Hard', 'Difficile')];
             foreach ($levels as $level => $name) {
                 $add("classic-$level", ikamy_game_tr('Classic', 'Classique') . ' · ' . $name, 20000);
@@ -150,6 +166,12 @@ final class GameScores
                 $add("continuous-$level", $name . ' · ' . ikamy_game_tr('Continuous session', 'Partie en continu'), 20000, null, false);
             }
             $add('practice', ikamy_game_tr('Practice', 'Entraînement'), 20000, null, false);
+            foreach (RainReplays::MINUTES as $minutes) {
+                foreach ($levels as $level => $name) {
+                    $label = ikamy_game_tr('Timed', 'Chrono') . " · $minutes min · $name";
+                    $add("timed-$level-$minutes", $label, 20000);
+                }
+            }
         } elseif ($game === 'aiguillages') {
             $paces = [
                 'single' => ikamy_game_tr('One at a time', 'Un par un'),
@@ -171,6 +193,27 @@ final class GameScores
                 }
             }
             $add('free', ikamy_game_tr('Practice or custom settings', 'Entraînement ou réglages libres'), 2000000, null, false);
+        } elseif ($game === 'coffre-secret') {
+            foreach ([3, 4, 5] as $n) {
+                $add("code-$n", sprintf(['%d chiffres','%d digits','%d dígitos'][espritLanguage()], $n), 1000);
+            }
+        } elseif ($game === 'embouteillage') {
+            for ($n = 1; $n <= 12; ++$n) {
+                $add("parking-$n", sprintf('Parking %02d', $n), 1000);
+            }
+        } elseif ($game === 'mot-mystere') {
+            foreach ([5, 6, 7] as $n) {
+                $add("mot-$n", sprintf(['%d lettres','%d letters','%d letras'][espritLanguage()], $n), 600);
+            }
+        } elseif ($game === 'la-chute-des-lettres') {
+            $add('easy', ikamy_game_tr('Gentle', 'Douce'), 2000000);
+            $add('normal', ikamy_game_tr('Normal', 'Normale'), 2000000);
+            $add('fast', ikamy_game_tr('Fast', 'Rapide'), 2000000);
+        } elseif ($game === 'port-azur') {
+            $add('story', 'Fréquence pirate', 16000);
+        } elseif ($game === 'riviera-rush') {
+            $add('easy', ikamy_game_tr('Cruise', 'Balade'), 2000000);
+            $add('arcade', 'Arcade', 2000000);
         } elseif ($game === 'snake') {
             $add('classic', ikamy_game_tr('Classic', 'Classique'), 194);
         } elseif ($game === 'rebond') {
@@ -194,6 +237,7 @@ final class GameScores
             return false;
         }
 
+        if ($game === 'riviera-rush' && $score % 100 !== 0) return false;
         if ($rule['total'] !== null) {
             if ($total !== $rule['total']) return false;
         } elseif ($game === 'pluie-de-calculs') {
@@ -204,6 +248,9 @@ final class GameScores
         } elseif ($total !== null) {
             return false;
         }
+
+        if ($game === 'pluie-de-calculs' && (isset($payload['replay']) || str_starts_with($board, 'timed-'))
+            && !RainReplays::valid($payload['replay'] ?? null, $board, $score, $total)) return false;
 
         $database->execute_prepared(
             'INSERT INTO game_results (player_id, game, board, attempt, score, total, played_with, group_id, played_at)
@@ -223,6 +270,32 @@ final class GameScores
         $settings = [];
         while ($row = $database->fetch_array($result)) {
             $settings[$row['preference']] = $row['value'];
+        }
+        if (in_array($game, ['mot-mystere', 'embouteillage', 'coffre-secret'], true)) {
+            $prefix = match ($game) {
+                'mot-mystere' => 'mystere.best.',
+                'coffre-secret' => 'coffre.best.',
+                default => 'parking.best.',
+            };
+            $rows = $database->query_prepared(
+                'SELECT board, MAX(score) AS best FROM game_results WHERE player_id = ? AND game = ? GROUP BY board',
+                [$player, $game]
+            );
+            while ($row = $database->fetch_array($rows)) {
+                $settings[$prefix . $row['board']] = (string) $row['best'];
+            }
+        }
+        if (in_array($game, ['port-azur', 'riviera-rush', 'la-chute-des-lettres'], true)) {
+            // The personal best follows the player and only counts completed races.
+            $row = $database->fetch_array($database->query_prepared(
+                'SELECT MAX(score) AS best FROM game_results WHERE player_id = ? AND game = ?', [$player, $game]
+            ));
+            $key = match ($game) {
+                'port-azur' => 'azur.best',
+                'riviera-rush' => 'riviera.record',
+                default => 'lettres.best',
+            };
+            $settings[$key] = (string) ($row['best'] ?? 0);
         }
         return $settings;
     }
@@ -253,6 +326,7 @@ final class GameScores
 
     private static function settingKey(string $game, string $key): bool
     {
+        if (isset(espritTitles()[$game])) return in_array($key, ['esprit.history', 'esprit.review', 'esprit.best'], true);
         if ($key === 'live-sharing') return isset(self::games()[$game]) || $game === 'solitaire';
         $devicePreference = preg_match('/^(?:mobile|tablet|desktop)\.(.+)$/D', $key, $matches) === 1;
         if ($devicePreference) $key = $matches[1];
@@ -262,7 +336,15 @@ final class GameScores
             'aiguillages' => $key === 'ikamy-aiguillages-settings-v1',
             'rebond' => $key === 'ikamy-rebond-start-level' || (!$devicePreference && $key === 'ikamy-rebond-record-v1'),
             'snake' => !$devicePreference && $key === 'ikamy.snake.best',
-            'pluie-de-calculs' => preg_match('/^ikamy\.pluie-de-calculs\.(gameMode|difficulty|keypadSize|keypadSpacing|dropSize|scoreMode|voiceLanguage)$/D', $key) === 1
+            'la-chute-des-lettres' => $devicePreference && in_array($key, ['lettres.pace', 'lettres.dwell', 'lettres.sound'], true),
+            'coffre-secret' => $devicePreference && in_array($key, ['coffre.length', 'coffre.dwell', 'coffre.sound'], true),
+            'embouteillage' => $devicePreference && in_array($key, ['parking.level', 'parking.dwell', 'parking.sound'], true),
+            'mot-mystere' => $devicePreference && in_array($key, ['mystere.length', 'mystere.dwell', 'mystere.sound', 'mystere.keys'], true),
+            'port-azur' => $devicePreference ? in_array($key, ['azur.fire', 'azur.hover', 'azur.sound', 'azur.pace'], true) : $key === 'azur.best',
+            'riviera-rush' => $devicePreference && in_array($key, [
+                'riviera.pace', 'riviera.layout', 'riviera.size', 'riviera.sensitivity', 'riviera.sound',
+            ], true),
+            'pluie-de-calculs' => preg_match('/^ikamy\.pluie-de-calculs\.(gameMode|difficulty|minutes|keypadSize|keypadSpacing|dropSize|scoreMode|voiceLanguage)$/D', $key) === 1
                 || (!$devicePreference && preg_match('/^ikamy\.pluie-de-calculs\.record\.(?:(easy|normal|hard|practice)|continuous\.(easy|normal|hard)\.(50|100))$/D', $key) === 1),
             'solitaire' => $devicePreference && $key === 'ikamy.solitaire.draw-count',
             default => false,
@@ -278,11 +360,11 @@ final class GameScores
         if (!$boards) return [];
         $placeholders = implode(', ', array_fill(0, count($boards), '?'));
         $result = $database->query_prepared(
-            'SELECT p.id, p.nickname, ranked.id AS result_id, ranked.score AS best, ranked.plays, ranked.played_with
+            'SELECT p.id, p.nickname, ranked.id AS result_id, ranked.score AS best, ranked.total, ranked.plays, ranked.played_with
              FROM (
-                 SELECT id, player_id, score, played_with,
+                 SELECT id, player_id, score, total, played_with,
                      COUNT(*) OVER (PARTITION BY player_id) AS plays,
-                     ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY score DESC, played_at, id) AS attempt_rank
+                     ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY score DESC, CASE WHEN board LIKE \'timed-%\' THEN total END, played_at, id) AS attempt_rank
                  FROM game_results WHERE game = ? AND group_id <=> ? AND board IN (' . $placeholders . ')
              ) ranked JOIN game_players p ON p.id = ranked.player_id
              WHERE ranked.attempt_rank = 1 ORDER BY best DESC, p.nickname',
@@ -320,17 +402,17 @@ final class GameScores
         }
         $result = $database->query_prepared(
             'WITH scoped AS (
-                 SELECT ' . $boardColumn . ' AS ranking, player_id, score, played_with, played_at, id
+                 SELECT ' . $boardColumn . ' AS ranking, player_id, score, total, played_with, played_at, id
                  FROM game_results WHERE game = ? AND group_id <=> ?
              ), records AS (
-                 SELECT ranking, player_id, id AS result_id, score, played_with,
-                     ROW_NUMBER() OVER (PARTITION BY ranking, player_id ORDER BY score DESC, played_at, id) AS attempt_rank
+                 SELECT ranking, player_id, id AS result_id, score, total, played_with,
+                     ROW_NUMBER() OVER (PARTITION BY ranking, player_id ORDER BY score DESC, CASE WHEN ranking LIKE \'timed-%\' THEN total END, played_at, id) AS attempt_rank
                  FROM scoped
              ), ranked AS (
-                 SELECT ranking, player_id, result_id, score AS best, played_with,
+                 SELECT ranking, player_id, result_id, score AS best, total, played_with,
                      RANK() OVER (PARTITION BY ranking ORDER BY score DESC) AS place
                  FROM records WHERE attempt_rank = 1
-             ) SELECT ranking AS board, result_id, best, played_with, place FROM ranked WHERE player_id = ?',
+             ) SELECT ranking AS board, result_id, best, total, played_with, place FROM ranked WHERE player_id = ?',
             [...$params, $game, $group, $player]
         );
         return array_column($result->fetch_all(MYSQLI_ASSOC), null, 'board');
@@ -372,14 +454,14 @@ final class GameScores
         return self::results($player, $game, $rankings, $group, false);
     }
 
-    public static function topTen(int $player, string $game, ?int $group = null): array
+    public static function topTen(int $player, string $game, ?int $group = null, ?array $rankings = null): array
     {
-        return self::results($player, $game, array_keys(self::rankedBoards($game)), $group, true);
+        return self::results($player, $game, $rankings ?? array_keys(self::rankedBoards($game)), $group, true);
     }
 
-    public static function overallTopTen(string $game, ?int $group = null): array
+    public static function overallTopTen(string $game, ?int $group = null, ?array $rankings = null): array
     {
-        return self::results(null, $game, array_keys(self::rankedBoards($game)), $group, true);
+        return self::results(null, $game, $rankings ?? array_keys(self::rankedBoards($game)), $group, true);
     }
 
     private static function results(?int $player, string $game, ?array $rankings, ?int $group, bool $topTen): array

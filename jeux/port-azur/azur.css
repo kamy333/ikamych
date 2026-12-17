@@ -1,0 +1,168 @@
+@font-face{font-family:Azur;src:url(russo-one.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:#06192b;color:#fff6e1;font:17px/1.45 system-ui,sans-serif}
+#app{--gold:#ffd27a;--ice:#70f5df;position:relative;height:100dvh;overflow:hidden;isolation:isolate;background:linear-gradient(90deg,#03182ce6,transparent 63%),url(baie.webp) 66% center/cover}
+#app [hidden]{display:none!important}
+#app :is(button,a){cursor:pointer;border:1px solid #f2f6ff54;color:inherit;background:#081f34e8;font:inherit;font-weight:700;line-height:1.2;text-decoration:none;padding:12px 18px;min-height:48px;border-radius:9px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;touch-action:manipulation}
+#app .big{background:var(--gold);border-color:var(--gold);color:#142539;font-family:Azur;font-weight:400}
+#app :is(button,a):is(:hover,:focus-visible){outline:3px solid white;outline-offset:2px;filter:brightness(1.18)}
+#app [aria-pressed=true]{border-color:var(--ice);color:var(--ice)}
+.waiting:before{content:'';background:#31d6bd;height:6px;position:absolute;bottom:0;left:0;animation:fill var(--delay) linear forwards}
+@keyframes fill{from{width:0}to{width:100%}}
+#top,#club,#actions,#film,.row{display:flex;align-items:center;gap:10px}
+#top{position:absolute;inset:0 0 auto;padding:clamp(12px,2.5vw,32px) 4vw;z-index:3;background:linear-gradient(#05182b89,transparent)}
+#club{margin-left:auto}
+#app #club .game-icon-button{width:auto;padding:9px 15px;min-width:48px}
+#app #club .game-icon-button:before{display:none}
+#app #club .game-icon-button span.caption{display:inline;font:700 16px system-ui;padding:0 12px}
+#app #screen{font-size:27px;padding:5px;width:48px}
+#app #broadcast{position:absolute;right:3vw;bottom:2vh;margin:0}
+#app #broadcast button{font-size:14px;min-height:38px;padding:6px 12px}
+#welcome{height:100%;overflow-y:auto;padding:clamp(95px,15vh,175px) 0 42px 8vw}
+h1,h2,.tag,small,#score,#task{font-family:Azur,sans-serif;font-weight:400}
+.tag,small{color:var(--ice);letter-spacing:.14em;font-size:clamp(13px,1.25vw,19px)}
+.tag{display:flex;align-items:center;gap:13px}
+.tag i{display:inline-block;width:42px;height:16px;background:linear-gradient(#71f6df 20%,transparent 20% 40%,#71f6df 40% 60%,transparent 60% 80%,#71f6df 80%);transform:skew(-25deg)}
+h1{font-size:min(10.9vw,16vh);line-height:.81;letter-spacing:-.055em;margin:2.3vh 0 5vh;transform:skew(-9deg);width:max-content;text-shadow:0 .04em #132037,0 .07em #0c4958}
+h1 b{color:#ff8254;font-weight:400}
+nav{display:grid;gap:clamp(7px,1.25vh,14px);width:clamp(285px,26vw,410px)}
+#app nav button{justify-content:space-between;padding:clamp(11px,1.8vh,18px) 22px;font-size:clamp(17px,1.5vw,22px)}
+#app nav button:not(.big):after{content:'›';color:var(--ice)}
+#welcome .hint{display:block;color:#a6fff1;font:500 13px system-ui;margin-top:4px}#best{margin:18px 0;font-size:15px;font-weight:650;text-shadow:0 2px 4px #031526}
+#scene,#world,#veil{position:absolute;inset:0;width:100%;height:100%}
+#world{touch-action:none}
+#scene{background:#0a2635}
+#dash{position:absolute;inset:3vh 2vw auto;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.panel,#mapbox,#message,#film{padding:14px 20px;border:1px solid #fff4;border-radius:13px;background:#05182ce8;box-shadow:0 5px 25px #06152938}
+.panel small,#mapbox small{font-size:13px}
+#task,#score{display:block;font-size:clamp(20px,2vw,32px);line-height:1.18}
+#score{color:var(--gold)}
+#stats{text-align:right;min-width:164px}
+#stats label,#speed,#tip{font-size:15px;font-weight:600}
+meter{width:78px}
+#mapbox{position:absolute;bottom:3vh;left:2vw;width:clamp(135px,18vw,245px);padding:8px;text-align:center}
+#map{width:100%;display:block;cursor:crosshair;touch-action:none}
+#actions{position:absolute;bottom:3vh;left:53%;transform:translateX(-50%)}
+#app #actions button{min-height:64px;min-width:95px;white-space:nowrap;font-size:19px}
+#app #actions #go{min-width:180px}
+#message{position:absolute;top:28%;left:50%;transform:translateX(-50%);text-align:center;color:var(--gold);font:20px Azur;pointer-events:none}
+#message:empty{display:none}
+#veil{background:#02112673;display:grid;align-items:center;justify-items:start;padding:4vh 7vw;overflow:auto;z-index:4}
+#card{background:linear-gradient(135deg,#0c3047f7,#07192ff7);box-shadow:0 28px 80px #00112669;padding:clamp(20px,3.3vw,52px);width:min(570px,100%);border:1px solid #fff4;border-radius:20px}
+#card h2{font-size:clamp(28px,3.3vw,48px);line-height:1.04;margin:15px 0;color:var(--gold)}
+#card p{margin:12px 0 18px}
+#card strong{color:var(--ice)}
+.row{flex-wrap:wrap;margin:10px 0}
+#card .row button{flex-grow:1}
+#card .row .big{min-height:55px}
+#film{position:absolute;inset:auto 2vw 2vh;justify-content:center;flex-wrap:wrap}
+#film input{width:min(36vw,440px)}
+.watching #mapbox{bottom:17vh}
+@media(max-width:960px),(max-height:590px){
+#app #actions button{min-width:0;min-height:50px;font-size:16px;padding:10px}
+#app #actions #go{min-width:140px}
+#actions{left:auto;transform:none;right:2vw}
+#mapbox{width:145px}
+#top,#club{gap:6px}
+#top{padding:10px}
+#app #top :is(button,a),#app #club .game-icon-button{font-size:14px;padding:8px}
+#app #broadcast{bottom:1vh;right:1vw}
+#app #broadcast-info{display:none}
+}
+@media(max-width:680px){
+#app{background-position:76% center}
+#welcome{padding:115px 6vw 85px;background:linear-gradient(0deg,#051328da,transparent 75%)}
+#top{flex-wrap:wrap}#app #club .game-icon-button span.caption{font-size:13px;padding:0 6px}
+#club{flex-grow:1;justify-content:flex-end}
+#app #club .game-icon-button{min-width:0}
+#top .game-player-tools{max-width:85px}
+#app #screen{display:none}
+#app #audio{position:absolute;top:68px;right:10px;min-height:38px}
+#app #broadcast{bottom:8px}
+nav{width:min(330px,90%)}
+h1{font-size:clamp(74px,12vh,107px);margin-bottom:5vh}
+.panel{padding:9px;max-width:63vw}
+#stats{min-width:94px}
+#stats label,#speed,#tip,.panel small,#mapbox small{font-size:12px;letter-spacing:0}
+meter{display:block;margin-left:auto}
+#score,#task{font-size:17px}
+#actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;left:3vw}
+#mapbox{bottom:calc(3vh + 115px);width:120px}
+#message{width:max-content;max-width:95vw;padding:8px;font-size:16px}
+#veil{padding:14px}
+#card{font-size:16px}
+.watching #mapbox{display:none}
+}
+@media(max-height:520px){#mapbox{width:105px}#area{display:none}.panel{padding:6px 12px}#message{top:32%}#top{position:relative}#welcome{height:calc(100% - 68px);padding:16px 5vw 90px}h1{font-size:62px}#app #broadcast{max-width:230px}}
+
+
+#app #club .game-language-options{z-index:20;min-width:105px}
+#app #club [data-language-choice]{font:700 14px system-ui;justify-content:flex-start;padding:7px}
+#app #club #game-language{font:700 14px system-ui}
+#app #actions{max-width:76%;justify-content:center}
+#app #actions button{font-size:clamp(15px,1.45vw,19px)}
+@media(max-width:800px){#top .game-player-tools{display:none}#app #actions{max-width:none}}
+@media(max-width:525px){#top{padding:7px}#app #club .game-icon-button span.caption{padding:0 5px}#app #top #back{font-size:0;padding:4px;min-width:38px}#app #back:after{content:'←';font-size:20px}#club{gap:4px}#app #club #game-language{padding-inline:5px}#app #actions #go{min-width:0;white-space:normal}#app #top #audio{top:62px}}
+@media(max-width:390px){#app #club #game-language img{display:none}#app #club .game-icon-button span.caption{font-size:12px}}
+
+/* Keep the road clear between the two thumbs. */
+#drive-pad,#welcome .touch-hint,.touch-hint{display:none}
+@media (any-pointer:coarse){
+ #app{--az-left:max(12px,env(safe-area-inset-left));--az-right:max(12px,env(safe-area-inset-right));--az-bottom:max(12px,env(safe-area-inset-bottom));--pedal:clamp(48px,15vw,66px)}
+ #welcome .hint{display:none}
+ #welcome .touch-hint,.touch-hint{display:block}
+ #drive-pad{position:absolute;inset:auto var(--az-right) var(--az-bottom) var(--az-left);display:flex;justify-content:space-between;pointer-events:none}
+ #drive-pad>div{display:flex;gap:7px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+ #app #drive-pad button{width:var(--pedal);height:var(--pedal);padding:0;border-radius:35%;background:#081f34ed;box-shadow:inset 0 -4px #0004,0 2px 8px #03162666;font:700 31px/1 system-ui;color:var(--ice);touch-action:none;outline:none;filter:none}
+ #app #drive-pad [data-drive=up]{color:var(--gold);border-color:var(--gold)}
+ #app #drive-pad [data-drive=down]{color:#ff987e}
+ #app #drive-pad button.held{background:var(--ice);color:#062537;transform:translateY(2px);box-shadow:0 0 16px #70f5df77}
+ #app #drive-pad button:focus-visible{outline:3px solid white}
+ #dash{left:var(--az-left);right:var(--az-right);top:max(9px,env(safe-area-inset-top))}
+ #app #actions{display:flex;flex-wrap:wrap;transform:none;inset:auto var(--az-right) var(--az-bottom) var(--az-left);max-width:none;gap:5px;pointer-events:none}
+ #app #actions button,#app #actions #go{min-width:0;min-height:46px;white-space:normal;padding:6px 8px;pointer-events:auto;font-size:14px;line-height:1.15}
+ #app #scene:has(#drive-pad:not([hidden])) #actions{bottom:calc(var(--az-bottom) + var(--pedal) + 9px)}
+ #mapbox{left:var(--az-left);bottom:calc(var(--az-bottom) + var(--pedal) + 64px);width:clamp(88px,25vw,120px);padding:5px}
+ #area{display:none}
+ #app #actions button{flex:1 1 0}
+ #app #actions #go{flex:1.65 1 0}
+ #app #actions :is(#pause,#fire){flex:1.25 1 0}
+ #app #actions button:hover:not(:focus-visible){outline:none;filter:none}
+ #app #actions button:active{background:var(--ice);color:#06192b}
+ @media(max-width:365px){
+  #app #actions button,#app #actions #go{font-size:12px;padding:5px 3px}
+ }
+ @media(min-width:680px) and (orientation:landscape){
+  #app{--pedal:clamp(49px,7.2vw,66px)}
+  #app #scene:has(#drive-pad:not([hidden])) #actions,#app #actions{bottom:var(--az-bottom);left:calc(var(--az-left) + 2 * var(--pedal) + 18px);right:calc(var(--az-right) + 2 * var(--pedal) + 18px);height:var(--pedal)}
+  #mapbox{bottom:calc(var(--az-bottom) + var(--pedal) + 10px);width:clamp(88px,26dvh,135px)}
+  #app #actions button,#app #actions #go{font-size:clamp(12px,1.65vw,16px);padding-inline:4px}
+ }
+ @media(max-height:520px) and (orientation:landscape){
+  #app #top #audio{position:static;min-height:44px}
+  #top{flex-wrap:nowrap;padding:6px var(--az-right) 6px var(--az-left)}
+  #welcome .touch-hint{letter-spacing:normal}
+  #app #dash .panel{padding:5px 9px;min-width:0}
+  #score,#task{font-size:16px}
+  .panel small,#stats label,#speed,#tip{font-size:12px;letter-spacing:0}
+  #message{top:29%;font-size:15px;padding:6px 10px}
+  #welcome{display:grid;grid-template-columns:1fr 1fr;align-content:center;align-content:safe center;padding:8px 5vw 16px;gap:6px}
+  #welcome nav{grid-row:1/4;grid-column:2;width:100%}
+  #app nav button{min-height:44px;padding:7px 12px;font-size:15px}
+  #welcome .tag{align-self:end;font-size:12px}
+  #welcome h1{font-size:min(17dvh,12vw);margin:10px 0}
+  #best{margin:4px 0}
+  #app #broadcast{left:4vw;right:auto;max-width:40vw}
+ }
+ @media(max-width:679px) and (max-height:520px) and (orientation:landscape){
+  #app{--pedal:48px}
+  #mapbox{width:78px}
+  #app #actions button,#app #actions #go{min-height:42px}
+  #app #scene:has(#drive-pad:not([hidden])) #actions{bottom:var(--az-bottom);left:calc(var(--az-left) + 110px);right:calc(var(--az-right) + 110px)}
+  #app #actions button,#app #actions #go{font-size:12px;padding-inline:2px}
+  #mapbox{bottom:calc(var(--az-bottom) + 58px)}
+ }
+ @media(max-width:549px) and (orientation:landscape){
+  #app #scene:has(#drive-pad:not([hidden])) #actions{display:grid;grid-template-columns:1fr 1fr}
+ }
+}

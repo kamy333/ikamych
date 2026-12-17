@@ -236,6 +236,26 @@
     }
   }
 
+  // Accumulate very small pointer movements, without a drag or pointer lock.
+  function explainMouse() {
+    const text=window.ikamyPointer?.enabled ? 'Survole une flèche ou bouge la souris sur le plateau pour tourner.' : 'Arrow keys start and steer. Swipe to turn. Space pauses.';
+    window.gameLanguage.write(document.querySelector('#controls-help'),text);
+  }
+  document.addEventListener('ikamy-pointer-change',explainMouse);
+  explainMouse();
+  let origin;
+  board.addEventListener('pointermove',event=>{
+    if (event.pointerType !== 'mouse' || !window.ikamyPointer?.enabled || state !== 'running' || event.buttons) {
+      origin = null; return;
+    }
+    const point={x:event.clientX,y:event.clientY};
+    if (!origin) {origin=point;return}
+    const dx=point.x-origin.x,dy=point.y-origin.y;
+    if (Math.max(Math.abs(dx),Math.abs(dy))<6)return;
+    const dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+    steer(directions[dir]);origin=point;
+  });
+  board.addEventListener('pointerleave',()=>{origin=null});
   action.addEventListener('click', toggle);
   restart?.addEventListener('click', () => start());
   document.querySelectorAll('[data-direction]').forEach((button) => {

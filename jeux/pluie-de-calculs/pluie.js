@@ -16,6 +16,11 @@
   const startPractice = document.querySelector('#start-practice');
   const stopRound = document.querySelector('#stop-round');
   const roundPreset = document.querySelector('#round-preset');
+  const quitTimer = document.querySelector('#quit-timer');
+  const minutes = document.querySelector('#round-minutes');
+  const timerStat = document.querySelector('#timer-stat');
+  const clock = document.querySelector('#round-clock');
+  const timedOptions = document.querySelector('#timed-options');
   const scoreLabel = document.querySelector('#score-label');
   const scoreText = document.querySelector('#score');
   const bestText = document.querySelector('#best');
@@ -48,6 +53,7 @@
   const settingsStatus = document.querySelector('#settings-status');
 
   const preferences = {
+    minutes: {control: minutes},
     keypadSize: { control: document.querySelector('#keypad-size'), target: form },
     keypadSpacing: { control: document.querySelector('#keypad-spacing'), target: form },
     dropSize: { control: document.querySelector('#drop-size'), target: board },
@@ -102,6 +108,7 @@
     playerProfile?.record(attempt, challenge, successful, resolved, recording.length <= 1857000 ? recording : null);
   }
   let roundConfig = presets.get(roundPreset.value);
+  let timeLimit = 0;
   let drops = [];
   let successful = 0;
   let resolved = 0;
@@ -120,12 +127,27 @@
     return roundConfig.mode !== 'classic';
   }
 
+  function displayClock(seconds) {
+    const value = Math.max(0, Math.ceil(seconds));
+    const text = String(Math.floor(value / 60)).padStart(2, '0') + ':' + String(value % 60).padStart(2, '0');
+    if (clock.textContent !== text) {
+      clock.textContent = text;
+      clock.toggleAttribute('data-urgent', value <= 10);
+    }
+  }
+
+  function roundBoard() {
+    if (timeLimit) return 'timed-' + roundConfig.level + '-' + timeLimit / 60;
+    if (roundConfig.mode === 'practice') return 'practice';
+    return roundConfig.mode + '-' + roundConfig.level;
+  }
+
   function roundInProgress() {
     return phase === 'playing' || phase === 'paused';
   }
 
   function showsUnits() {
-    return preferences.scoreMode.control.value === 'units';
+    return Boolean(timeLimit) || preferences.scoreMode.control.value === 'units';
   }
 
   function recordKey() {
@@ -163,7 +185,7 @@
   function settleDrop(correct) {
     resolved++;
     if (correct) successful++;
-    if (isContinuous() && checkpointOutputs.has(resolved)) {
+    if (!timeLimit && isContinuous() && checkpointOutputs.has(resolved)) {
       saveBest(checkpointKey(resolved), successful, resolved);
       if (roundConfig.mode === 'continuous') recordScore('continuous-' + roundConfig.level + '-' + resolved, recorder.snapshot(elapsed));
     }
@@ -182,8 +204,10 @@
     successText.textContent = ratio;
     livesLabel.textContent = continuous ? 'Manquées' : 'Vies';
     livesText.textContent = continuous ? resolved - successful : lives;
-    continuousSummary.hidden = !continuous;
-    if (continuous) {
+    timerStat.hidden = timedOptions.hidden = !timeLimit;
+    if (timeLimit) displayClock(timeLimit - elapsed);
+    continuousSummary.hidden = !continuous || Boolean(timeLimit);
+    if (continuous && !timeLimit) {
       for (const [target, output] of checkpointOutputs) {
         const record = records.get(checkpointKey(target));
         output.textContent = record === undefined ? '—' : `${record} / ${target}`;
@@ -207,9 +231,10 @@
     answerControls.disabled = !canAnswer;
     answer.disabled = !canAnswer;
     const active = roundInProgress();
-    roundPreset.disabled = active;
+    roundPreset.disabled = minutes.disabled = active;
+    quitTimer.hidden = !timeLimit || phase !== 'paused';
     startPractice.hidden = active || roundConfig.mode === 'practice';
-    stopRound.hidden = !isContinuous() || !active;
+    stopRound.hidden = !isContinuous() || Boolean(timeLimit) || !active;
     overlay.hidden = phase !== 'paused' && phase !== 'ended';
     overlayMessage.textContent = phase === 'paused' ? 'Pause' : 'Partie terminée';
   }
@@ -330,7 +355,9 @@
     successful = data.successful;
     resolved = data.resolved;
     lives = data.lives;
-    roundConfig = {mode: data.continuous ? 'continuous' : 'classic'};
+    timeLimit = data.minutes ? data.minutes * 60 : 0;
+    elapsed = timeLimit ? timeLimit - data.remaining : 0;
+    roundConfig = {mode: timeLimit ? 'timed' : data.continuous ? 'continuous' : 'classic'};
     preferences.scoreMode.control.value = data.units ? 'units' : 'points';
     board.dataset.dropSize = data.size;
     displayScores();
@@ -348,15 +375,22 @@
   })) return;
   const live = window.GameLive?.share(() => ({
     successful, resolved, lives, continuous: isContinuous(), units: showsUnits(),
+    ...(timeLimit ? {minutes: timeLimit / 60, remaining: Math.max(0, Math.ceil(timeLimit - elapsed))} : {}),
     size: preferences.dropSize.control.value, speed: Math.round(fallSpeed * 100),
     drops: drops.map(drop => [drop.label, drop.lane, Math.round(drop.height * 100)])
   }));
+  if (playerProfile) playerProfile.getLeaderboardBoard = () => {
+    if (timeLimit || !isContinuous()) return roundBoard();
+    if (roundConfig.mode === 'continuous') return roundBoard() + (resolved >= 100 ? '-100' : '-50');
+    return 'classic-normal';
+  };
   loadPlayerSettings();
   for (const [name, { control }] of Object.entries(preferences)) {
     control.addEventListener('change', () => {
       if (name === 'dropSize' && page.hasAttribute('data-expanded')) pause();
       setPreference(name, control.value);
       if (name === 'scoreMode') displayScores();
+      if (name === 'minutes' && timeLimit && !roundInProgress()) prepare();
       settingsLink.hidden = true;
       showSettingsMessage('');
     });
@@ -380,7 +414,7 @@
       throw new Error('Réglages invalides');
     }
     const values = Object.entries(preferences).map(([name, { control }]) => {
-      const value = name === 'scoreMode' && !Object.hasOwn(settings, name) ? control.value : settings[name];
+      const value = ['scoreMode', 'minutes'].includes(name) && !Object.hasOwn(settings, name) ? control.value : settings[name];
       if (!acceptsSetting(control, value)) throw new Error('Réglages invalides');
       return [name, value];
     });
@@ -392,7 +426,7 @@
     pause();
     for (const [name, value] of values) setPreference(name, value);
     setRoundPreset(nextPreset);
-    const presetChanged = roundConfig !== presets.get(nextPreset);
+    const presetChanged = roundConfig !== presets.get(nextPreset) || Boolean(timeLimit && timeLimit !== Number(minutes.value) * 60);
     if (presetChanged && !roundInProgress()) prepare();
     else displayScores();
     settingsLink.hidden = true;
@@ -533,8 +567,24 @@
   }
 
   function tick(now) {
-    const step = lastTime === null ? 0 : Math.min((now - lastTime) / 1000, .1);
-    lastTime = now;
+    advance(now);
+    if (phase === 'playing') frame = requestAnimationFrame(tick);
+  }
+
+  // Count active time, independent of the display refresh rate. Subdivide
+  // slow frames so drops still spawn and reach the water in the right order.
+  function advance(now) {
+    const delta = lastTime === null ? 0 : Math.max(0, now - lastTime) / 1000;
+    lastTime = Math.max(lastTime ?? now, now);
+    if (!timeLimit) return stepGame(Math.min(delta, .1));
+    const target = Math.min(timeLimit, elapsed + delta);
+    while (target - elapsed > .1) stepGame(.1);
+    if (target > elapsed) stepGame(target - elapsed);
+    displayClock(timeLimit - target);
+    if (target >= timeLimit) finishRound('Temps écoulé', 'info');
+  }
+
+  function stepGame(step) {
     elapsed += step;
     const profile = profiles[roundConfig.level];
     const progress = Math.min(1, elapsed / profile.rampSeconds);
@@ -572,15 +622,15 @@
       report(isContinuous() ? message : `${message} ${lives} ${lives > 1 ? 'vies restantes' : 'vie restante'}.`, 'error');
     }
 
-    if (elapsed >= nextDropAt) {
+    if (elapsed >= nextDropAt && (!timeLimit || elapsed < timeLimit)) {
       spawnDrop();
       nextDropAt = elapsed + profile.interval - (profile.interval - profile.minInterval) * progress;
     }
-    frame = requestAnimationFrame(tick);
   }
 
   function resetRound() {
     roundConfig = presets.get(roundPreset.value);
+    timeLimit = roundConfig.mode === 'timed' ? Number(minutes.value) * 60 : 0;
     successful = 0;
     resolved = 0;
     lives = startingLives;
@@ -591,7 +641,7 @@
     layer.replaceChildren();
     effects.replaceChildren();
     refreshRecord(recordKey());
-    if (isContinuous()) {
+    if (isContinuous() && !timeLimit) {
       for (const target of checkpointOutputs.keys()) refreshRecord(checkpointKey(target), target);
     }
     displayScores();
@@ -611,11 +661,12 @@
     showPhase('playing');
     report();
     answer.focus({ preventScroll: true });
-    lastTime = null;
+    lastTime = timeLimit ? performance.now() : null;
     frame = requestAnimationFrame(tick);
   }
 
   function pause() {
+    if (timeLimit && phase === 'playing') advance(performance.now());
     if (phase !== 'playing') return;
     cancelAnimationFrame(frame);
     showPhase('paused');
@@ -628,7 +679,8 @@
     fallSpeed = 0;
     attempt = playerProfile?.attempt();
     resetRound();
-    recorder = new window.RainLog.Recorder(!isContinuous(), showsUnits(), board.dataset.dropSize);
+    recorder = new window.RainLog.Recorder(!isContinuous(), showsUnits(), board.dataset.dropSize,
+      timeLimit ? {minutes: timeLimit / 60, level: roundConfig.level} : null);
     spawnDrop();
     resume();
   }
@@ -637,18 +689,16 @@
     cancelAnimationFrame(frame);
     lastRecording = recorder.snapshot(elapsed);
     reviewButton.hidden = false;
-    calculationHistory.recordRound(lastRecording, successful, resolved);
-    if (resolved) {
-      const challenge = roundConfig.mode === 'practice' ? 'practice' : roundConfig.mode + '-' + roundConfig.level;
-      recordScore(challenge, lastRecording);
-    }
+    calculationHistory.recordRound(lastRecording, successful, resolved, timeLimit / 60);
+    if (resolved) recordScore(roundBoard(), lastRecording);
     showOptions(false);
     showPhase('ended');
     overlayMessage.textContent = title;
     const result = isContinuous() || showsUnits() ? `Résultat : ${successful} / ${resolved}.` : `Score : ${successful * pointsPerDrop}.`;
     report(`${title}. ${result}`, kind);
     round.focus({ preventScroll: true });
-    window.rainReview.open(lastRecording);
+    const syncing = resolved && attempt && lastRecording.length <= 1857000;
+    window.rainReview.open(lastRecording, '', syncing ? {attempt, board: roundBoard()} : null);
   }
 
   round.addEventListener('click', () => {
@@ -657,13 +707,19 @@
     else start();
   });
   restart?.addEventListener('click', start);
+  quitTimer.addEventListener('click', () => {
+    if (!timeLimit || phase !== 'paused') return;
+    recorder = attempt = null;
+    prepare();
+    roundPreset.focus();
+  });
   startPractice.addEventListener('click', () => {
     if (roundInProgress()) return;
     setRoundPreset(practicePreset);
     start();
   });
   stopRound.addEventListener('click', () => {
-    if (isContinuous() && roundInProgress()) finishRound('Partie arrêtée', 'info');
+    if (isContinuous() && !timeLimit && roundInProgress()) finishRound('Partie arrêtée', 'info');
   });
   viewToggle.addEventListener('click', () => {
     if (page.hasAttribute('data-expanded')) reduceGame();
@@ -741,6 +797,7 @@
 
   form.addEventListener('submit', event => {
     event.preventDefault();
+    if (timeLimit && phase === 'playing') advance(performance.now());
     if (phase !== 'playing') return;
     answer.focus({ preventScroll: true });
     if (!answer.value) return;

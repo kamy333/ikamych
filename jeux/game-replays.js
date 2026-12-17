@@ -7,7 +7,7 @@
     if (typeof HTMLDialogElement === 'undefined') return;
 
     const url = new URL(link.href);
-    if (url.origin !== location.origin || !['/jeux/pacman/', '/jeux/pluie-de-calculs/'].includes(url.pathname) || !url.searchParams.has('replay')) return;
+    if (url.origin !== location.origin || !['/jeux/pacman/', '/jeux/pluie-de-calculs/', '/jeux/port-azur/', '/jeux/riviera-rush/', '/jeux/la-chute-des-lettres/', '/jeux/mot-mystere/', '/jeux/embouteillage/', '/jeux/coffre-secret/'].includes(url.pathname) || !url.searchParams.has('replay')) return;
     event.preventDefault();
     url.searchParams.set('embed', '1');
 

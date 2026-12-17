@@ -217,6 +217,15 @@
     .instructions { margin: 7px 0 0; font-size: 13px; line-height: 1.55; color: var(--muted); }
     body[data-touch-control-size="compact"] { --touch-size-adjustment: -8px; }
     body[data-touch-control-size="large"] { --touch-size-adjustment: 14px; }
+    /* Keep long presses and repeated taps on the controls out of Safari's
+       text selection, drag and callout handling, even without the club CSS. */
+    #steering, #steering *, #arrow-help, #arrow-note {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    #steering, #steering * { touch-action: none; }
     .dpad {
       --key-size: max(44px, calc(52px + var(--touch-size-adjustment, 0px)));
       --key-gap: 6px;
@@ -590,7 +599,8 @@
         padding: 0;
       }
       .top-actions .icon { display: inline-block; }
-      .top-actions .plain-button > span:not(.icon), .hero, .direction-label {
+      .direction-label { display: none; }
+      .top-actions .plain-button > span:not(.icon), .hero {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -1005,7 +1015,7 @@
   <link rel="stylesheet" href="/jeux/game-profile.css?v=13">
   <script src="/jeux/profil-jeu.php?jeu=pacman"></script>
   <script src="/jeux/game-translations.js?v=23" defer></script>
-  <script src="/jeux/game-language.js?v=12" defer></script>
+  <script src="/jeux/game-language.js?v=20" defer></script>
 </head>
 <body data-steering-mode="mouse" data-arrow-layout="keypad" data-arrow-side="right">
   <header class="topbar">
@@ -1122,10 +1132,10 @@
         </div>
         <div class="dpad" id="steering" role="group" aria-label="Steering" aria-describedby="steering-help" data-game-touch="direct" hidden>
           <div class="dpad-keys">
-            <button class="direction" data-dir="up" type="button" aria-keyshortcuts="ArrowUp"><span class="direction-face"><span class="arrow" aria-hidden="true"></span><span class="direction-label">Up</span></span></button>
-            <button class="direction" data-dir="left" type="button" aria-keyshortcuts="ArrowLeft"><span class="direction-face"><span class="arrow" aria-hidden="true"></span><span class="direction-label">Left</span></span></button>
-            <button class="direction" data-dir="right" type="button" aria-keyshortcuts="ArrowRight"><span class="direction-face"><span class="arrow" aria-hidden="true"></span><span class="direction-label">Right</span></span></button>
-            <button class="direction" data-dir="down" type="button" aria-keyshortcuts="ArrowDown"><span class="direction-face"><span class="arrow" aria-hidden="true"></span><span class="direction-label">Down</span></span></button>
+            <button class="direction" data-dir="up" type="button" aria-label="Up" aria-keyshortcuts="ArrowUp"><span class="direction-face"><span class="arrow" aria-hidden="true"></span><span class="direction-label">Up</span></span></button>
+            <button class="direction" data-dir="left" type="button" aria-label="Left" aria-keyshortcuts="ArrowLeft"><span class="direction-face"><span class="arrow" aria-hidden="true"></span><span class="direction-label">Left</span></span></button>
+            <button class="direction" data-dir="right" type="button" aria-label="Right" aria-keyshortcuts="ArrowRight"><span class="direction-face"><span class="arrow" aria-hidden="true"></span><span class="direction-label">Right</span></span></button>
+            <button class="direction" data-dir="down" type="button" aria-label="Down" aria-keyshortcuts="ArrowDown"><span class="direction-face"><span class="arrow" aria-hidden="true"></span><span class="direction-label">Down</span></span></button>
           </div>
         </div>
         <div id="mouse-controls">
@@ -1676,7 +1686,7 @@
       if (copy) {
         const [title, description, action] = copy;
         $("overlay-title").textContent = title;
-        const mouseHelp = canCaptureMouse() ? CAPTURE_MOUSE_HELP
+        const mouseHelp = window.ikamyPointer?.enabled ? "Move over the maze or pad. Rest the pointer to stop the runner." : canCaptureMouse() ? CAPTURE_MOUSE_HELP
           : gameExpanded ? "Move your mouse anywhere in the play area to steer." : "Steer with your mouse over the maze or pad.";
         $("overlay-description").textContent = next === "ready" && steeringMode === "mouse"
           ? mouseHelp
@@ -1906,7 +1916,7 @@
 
     function updateMouseHelp() {
       $("mouse-capture").hidden = !maze.requestPointerLock || !finePointer.matches;
-      $("mouse-steering-help").textContent = canCaptureMouse()
+      $("mouse-steering-help").textContent = window.ikamyPointer?.enabled ? "Move over the maze or pad. Rest the pointer to stop the runner." : canCaptureMouse()
         ? CAPTURE_MOUSE_HELP
         : "Move over the maze or pad to steer. Left-click to stop Pacman. Right-click or double-click to pause. You can also use the keyboard arrows.";
       updateMouseCaptureNotice();
@@ -2290,7 +2300,7 @@
     }
 
     function canCaptureMouse() {
-      return mouseContinueAtEdge && finePointer.matches && typeof maze.requestPointerLock === "function";
+      return !window.ikamyPointer?.enabled && mouseContinueAtEdge && finePointer.matches && typeof maze.requestPointerLock === "function";
     }
 
     function updateMouseCaptureNotice() {
@@ -2449,7 +2459,7 @@
     }
 
     function updateMouseStopTimer(point) {
-      if (mouseStopMode !== "rest" || !heldDirection) return;
+      if ((!window.ikamyPointer?.enabled && mouseStopMode !== "rest") || !heldDirection) return;
       const restDistance = Math.min(mouseSteerDistance, DEFAULT_MOUSE_STEER_DISTANCE);
       if (mouseRestOrigin && Math.max(Math.abs(point.x - mouseRestOrigin.x), Math.abs(point.y - mouseRestOrigin.y)) < restDistance) return;
       mouseRestOrigin = { ...point, time: performance.now() };
@@ -3289,6 +3299,23 @@
       if (!heldPointers.delete(event.pointerId)) return;
       if (!heldPointers.size && event.type === "pointerup" && event.pointerType === "touch" && finishShortArrowStep()) return;
       steerWithActivePointer();
+    }
+    document.addEventListener("ikamy-pointer-change",updateMouseHelp);
+    steering.addEventListener("ikamy-step", event => {
+      const button = event.target.closest("[data-dir]");
+      if (!window.ikamyPointer?.enabled || !button || button.disabled || heldPointers.size || heldArrows.size || heldKey !== null) return;
+      finishArrowStep = false;
+      steer(button.dataset.dir);
+      arrowStart = { x: runner.x, y: runner.y };
+      if (!finishShortArrowStep()) releaseSteering();
+    });
+    // Pointer events still handle movement, two thumbs and release. Cancel
+    // only native gestures that start on this pad, never page-wide touches.
+    function blockPadGesture(event) {
+      if (event.cancelable) event.preventDefault();
+    }
+    for (const type of ["touchstart", "touchmove", "selectstart", "dragstart", "contextmenu"]) {
+      steering.addEventListener(type, blockPadGesture, { passive: false });
     }
     steering.addEventListener("pointerdown", (event) => {
       const button = event.target.closest("[data-dir]");

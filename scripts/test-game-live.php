@@ -71,6 +71,10 @@ checkLive(LiveSnapshots::rail(['trains' => [[0, 90, 12]]] + $games['aiguillages'
 checkLive(LiveSnapshots::rain(['drops' => [['Private text', 0, 500]]] + $games['pluie-de-calculs'][0]) === null, 'Unexpected text');
 checkLive(LiveSnapshots::solitaire(['stock' => [1, 2, 3]] + $games['solitaire'][0]) === null, 'Hidden deck');
 
+$timer = ['minutes' => 2, 'remaining' => 87, 'continuous' => true, 'units' => true] + $games['pluie-de-calculs'][0];
+checkLive(LiveSnapshots::rain($timer) === 3, 'Timed spectator score');
+checkLive(LiveSnapshots::rain(['remaining' => 121] + $timer) === null, 'Timer overflow');
+checkLive(LiveSnapshots::rain(['minutes' => 3] + $timer) === null, 'Unknown timer');
 $start = GameLive::publish('pacman', 8, 1, null, 0, 'playing', $packet);
 $id = $start['stream'];
 $home = GameLive::overview(2, false);

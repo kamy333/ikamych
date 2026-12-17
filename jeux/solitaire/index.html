@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="fr">
-<head>
+<head><script defer src="/jeux/esprit/langues.js?v=1"></script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102520">
@@ -15,10 +15,12 @@
   <link rel="stylesheet" href="solitaire.css?v=6">
   <script src="/jeux/game-translations.js?v=18" defer></script>
   <script src="translations.js?v=3" defer></script>
-  <script src="/jeux/game-language.js?v=7" defer></script>
+  <script src="/jeux/game-language.js?v=20" defer></script>
   <script src="/jeux/fullscreen-exit.js?v=2" defer></script>
   <script src="rules.js?v=2" defer></script>
-  <script src="solitaire.js?v=8" defer></script>
+  <link rel="stylesheet" href="/jeux/bilans/bilan.css?v=20261217b">
+  <script src="/jeux/bilans/bilan.js?v=20261217c" defer></script>
+  <script src="solitaire.js?v=20261217e" defer></script>
 </head>
 <body>
   <main class="game" aria-labelledby="game-title">
@@ -46,6 +48,7 @@
         <button type="button" id="undo"><span aria-hidden="true">↶</span> <span>Annuler le coup</span></button>
         <button type="button" id="hint"><span aria-hidden="true">◇</span> <span>Indice</span></button>
         <button type="button" id="solve"><span aria-hidden="true">✧</span> <span>Solution</span></button>
+        <button type="button" id="analyse" title="Comprendre ma partie"><span aria-hidden="true">◎</span> Bilan</button>
         <label class="draw-setting"><span>Tirage</span>
           <select id="draw-count">
             <option value="1">Une carte</option>

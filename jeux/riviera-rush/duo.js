@@ -1,0 +1,461 @@
+// The split screen uses the solo game's renderer, but never its scores or replay tape.
+(()=>{
+'use strict';
+if(spectator)return;
+const ui=$('#rr-menu'),entry=$('#two'),split=$('#split'),bar=$('#rr-line'),stop=$('#rr-break');
+const t=(fr,en,pt)=>({en,'pt-BR':pt})[window.gameLanguage?.current||document.documentElement.lang]||fr;
+const invitation=()=>/^#course=([a-f0-9]{32})$/.exec(location.hash)?.[1];
+const label=i=>t('Joueur ','Player ','Jogador ')+(i+1);
+const set=(el,str)=>{if(el.textContent!==str)el.textContent=str};
+const clock=ms=>(Math.max(0,ms)/1000).toFixed(2)+' s';
+const raceTitle=()=>t('Course à deux','Two-player race','Corrida em dupla');
+const keys=[['KeyA','KeyD','KeyS','KeyW'],['ArrowLeft','ArrowRight','ArrowDown','ArrowUp']];
+const arrows=['←','→','↓','↑'];
+const codes=[['A','D','S','W'],arrows];
+const initialCar=lane=>({x:lane*2/3,lane,distance:0,speed:0,pedal:0,last:-1,hit:0});
+const two=()=>t('À deux','Two players','Dupla');
+let ticket=0,room=null,screen='',timer,requesting=false,pending='',lastSent=0,latest=0;
+let race=null,online=false,seat=0,started=0,paused=null,networkIssue=false;
+let inputs=[],drivers=[],nameCache=['',''],roundId=0;
+const pads=[...split.querySelectorAll('.rr-view')];
+const activeSeat=i=>!online||i===seat;
+let sharedMouse=0,onlineMouse=true,mousePedal=0;
+const mouseSeat=()=>online?(onlineMouse?seat:-1):sharedMouse;
+const arrowsSeat=()=>sharedMouse===1?0:1;
+const mouseTitle=()=>t('Souris sans clic','Click-free mouse','Mouse sem clique');
+const shared=()=>t('Même écran','Shared screen','Mesma tela');
+const separate=()=>t('En ligne','Online','On-line');
+const dismiss=()=>t('Retour','Back','Voltar');
+const rematch=()=>t('Revanche','Rematch','Revanche');
+const alias=()=>profile?.player?.nickname||'';
+function el(root,tag,text,cls=''){
+ const node=document.createElement(tag);if(cls)node.className=cls;
+ if(text)node.textContent=text;root.append(node);return node;
+}
+function button(text,fn,cls=''){
+ const b=el(ui,'button',text,cls);b.type='button';b.onclick=fn;return b;
+}
+function show(id,title){
+ screen=id;ui.replaceChildren();
+ el(ui,'small','Riviera Rush   /   1 000 m');
+ el(ui,'h2',title).id='rr-title';
+ if(!ui.open)ui.showModal();
+ ui.scrollTop=0;
+}
+function status(text){
+ let p=ui.querySelector('[role=status]');
+ if(!p){p=el(ui,'p');p.setAttribute('role','status')}
+ set(p,text);
+}
+function directions(){
+ if(!matchMedia('(any-pointer:fine)').matches&&matchMedia('(any-pointer:coarse)').matches){
+  el(ui,'p',t('Chaque pilote utilise les flèches de sa vue. Touche ← ou → pour changer de voie. Maintiens ↑ pour accélérer ou ↓ pour freiner.',
+   'Use the arrows in your view. Tap ← or → to change lanes. Hold ↑ to accelerate or ↓ to brake.',
+   'Use as setas da sua tela. Toque em ← ou → para mudar de faixa. Segure ↑ para acelerar ou ↓ para frear.'));
+  return;
+ }
+ const l=el(ui,'label',mouseTitle(),'rr-mouse');
+ const select=el(l,'select');select.id='rr-mouse';select.setAttribute('aria-label',mouseTitle());
+ const off=t('Désactivée','Off','Desativado');
+ const choices=online?[t('Ma voiture','My car','Meu carro'),off]:[label(0),label(1),off];
+ choices.forEach((text,i)=>el(select,'option',text).value=String(i===choices.length-1?-1:i));
+ select.value=String(online?(onlineMouse?0:-1):sharedMouse);
+ const hint=el(ui,'p');
+ function describe(){
+  const gestures=t('Petit geste ← ou → pour changer de voie, ↑ pour accélérer, ↓ pour freiner. Tu peux ensuite laisser la souris immobile.',
+    'Move slightly ← or → to switch lanes, ↑ to accelerate or ↓ to brake. You can then rest the mouse.',
+    'Mova um pouco para ← ou → para mudar de faixa, ↑ para acelerar ou ↓ para frear. Depois, pode deixar o mouse parado.');
+  const arrows=t('flèches du clavier','arrow keys','setas do teclado');
+  hint.textContent=(mouseSeat()>=0?gestures+' ':'')+(online?
+   t('Clavier · flèches.','Keyboard · arrow keys.','Teclado · setas.'):
+   (sharedMouse<0?label(0)+' · ZQSD / WASD. ':'')+label(arrowsSeat())+' · '+arrows+'.');
+ }
+ select.onchange=()=>{
+  if(online)onlineMouse=select.value!=='-1';else sharedMouse=Number(select.value);
+  describe();
+ };
+ describe();
+}
+function openMenu(){
+ if(mode!=='ready'||room||splitRace)return;
+ ++ticket;
+ release();online=false;
+ show('menu',raceTitle());
+ el(ui,'p',t('Le premier à franchir la ligne gagne. Les deux voitures peuvent se dépasser sans se bloquer. Un choc avec le trafic ralentit la voiture.',
+ 'First over the line wins. You can pass each other freely. Hitting traffic slows you down.',
+ 'Quem cruzar a linha primeiro vence. Vocês podem se ultrapassar. Bater no trânsito reduz a velocidade.'));
+ button(shared(),()=>setup('local'),'major');
+ button(t('En ligne · créer une course','Online · create a race','On-line · criar corrida'),()=>setup('create'));
+ el(ui,'p',t('Course amicale, hors classement. En ligne, partage le lien avec un seul adversaire.','Unranked race. Online, share the link with one opponent.','Corrida sem classificação. Compartilhe o link com um adversário.'));
+ button(dismiss(),exit,'minor');
+}
+function setup(action){
+ online=action!=='local';
+ const join=action==='join';
+ show('setup',join?t('Rejoindre la course','Join race','Entrar na corrida'):online?separate():shared());
+ const fields=[];
+ const inputsBox=el(ui,'div','','rr-inputs');
+ for(let i=0;i<(online?1:2);i++){
+  const fieldBox=el(inputsBox,'div');
+  const l=el(fieldBox,'label',online?t('Ton pseudo','Your nickname','Seu apelido'):label(i)+(i?t(' · en bas',' · bottom',' · embaixo'):t(' · en haut',' · top',' · em cima')));
+  const field=el(fieldBox,'input');field.id='rr-name'+i;l.htmlFor=field.id;
+  field.autocomplete='off';field.maxLength=28;field.required=true;field.minLength=2;
+  field.value=(i===0&&alias())||nameCache[i]||label(join?1:i);
+  field.readOnly=Boolean(online&&alias());
+  field.onfocus=()=>field.select();fields.push(field);
+ }
+ directions();
+ el(ui,'p',t('Départ automatique après le compte à rebours. À 90 secondes, le pilote le plus loin gagne.','Auto-start after the countdown. At 90 seconds the leader wins.','Largada automática após a contagem. Aos 90 segundos, vence quem estiver na frente.'));
+ const submit=button(join?t('Rejoindre','Join','Entrar'):online?t('Créer le lien privé','Create private link','Criar link privado'):t('Lancer la course','Start race','Iniciar corrida'),async()=>{
+  const names=fields.map(f=>f.value.trim());
+  if(names.some(n=>!/^([\p{L}\p{N}][\p{L}\p{M}\p{N} ._'’-]{1,27})$/u.test(n))){
+    status(t('Choisis un pseudo de 2 à 28 caractères commençant par une lettre ou un chiffre.','Use 2 to 28 characters starting with a letter or number.','Use de 2 a 28 caracteres começando por letra ou número.'));return;
+  }
+  if(!online&&names[0].toLowerCase()===names[1].toLowerCase()){status(errorText('same'));return}
+  audioSetup();names.forEach((n,i)=>nameCache[i]=n);
+  if(!online){localRace(names);return}
+  submit.disabled=true;
+  const attempt=++ticket;
+  try{
+   const reply=await post({action,code:join?invitation():'',name:names[0]});
+   if(attempt!==ticket){post({action:'leave',code:reply.code}).catch(()=>{});return}
+   history.replaceState(null,'','#course='+reply.code);
+   seat=reply.seat;receive(reply,0);schedule();
+  }catch(err){if(attempt===ticket){submit.disabled=false;status(errorText(err.message))}}
+ },'major');
+ button(dismiss(),()=>join?exit():openMenu(),'minor');
+}
+function errorText(code){
+ if(code==='same')return t('Choisissez deux pseudos différents.','Use different nicknames.','Escolham apelidos diferentes.');
+ if(code==='closed')return t('Cette course est déjà complète ou fermée.','Race full or closed.','Corrida cheia ou encerrada.');
+ if(code==='expired'||code==='session')return t('Lien expiré. Demande une nouvelle invitation.','Link expired. Ask for a new invitation.','Link expirado. Peça outro convite.');
+ if(code==='slow')return t('Attends trois secondes avant de recréer une course.','Wait three seconds before creating a new race.','Aguarde três segundos antes de criar outra corrida.');
+ return t('Connexion impossible. Vérifie le réseau et réessaie.','Cannot connect. Check your network and retry.','Sem conexão. Verifique a rede e tente novamente.');
+}
+async function post(payload){
+ const controller=new AbortController(),abort=setTimeout(()=>controller.abort(),4300);
+ try{
+  const r=await fetch('course.php',{method:'POST',cache:'no-store',credentials:'same-origin',
+   headers:{'Content-Type':'application/json','X-Riviera-Race':'1'},body:JSON.stringify(payload),signal:controller.signal});
+  const data=await r.json();
+  if(!r.ok||data.error)throw Error(data.error||'server');
+  return data;
+ }finally{clearTimeout(abort)}
+}
+function lobby(data){
+ if(screen!==data.phase){
+  show(data.phase,data.phase==='waiting'?t('Invite ton adversaire','Invite your opponent','Convide seu adversário'):raceTitle());
+  if(data.phase==='waiting'){
+   el(ui,'p',t('Envoie ce lien en privé. Ton adversaire doit l’ouvrir sur un autre appareil, puis toucher « Rejoindre ».','Send this private link. Your opponent opens it on a different device and taps Join.','Envie este link privado. O outro piloto abre em outro aparelho e toca em Entrar.'));
+   const link=el(ui,'input');link.readOnly=true;link.value=location.origin+location.pathname+'#course='+data.code;
+   link.setAttribute('aria-label',t('Lien privé','Private link','Link privado'));link.onclick=()=>link.select();
+   button(t('Copier le lien','Copy link','Copiar link'),async e=>{
+    const b=e.currentTarget;let ok=false;
+    try{await navigator.clipboard.writeText(link.value);ok=true}catch{link.select();try{ok=document.execCommand('copy')}catch{}}
+    b.textContent=ok?t('Lien copié','Link copied','Link copiado'):t('Copie le lien sélectionné','Copy selected link','Copie o link selecionado');
+   },'major').dataset.noHover='';
+   el(ui,'p',data.names[0]+' · '+t('En attente du deuxième pilote…','Waiting for the other driver…','Aguardando o outro piloto…'));
+  }else{
+   data.names.forEach((n,i)=>resultLine(i,n,i===seat?t('Toi','You','Você'):label(i)));
+   directions();
+   if(!seat)button(t('Donner le départ','Start race','Dar a largada'),()=>schedule('start'),'major').id='rr-start';
+   else el(ui,'p',t('Le premier pilote va donner le départ.','The host will start the race.','O primeiro piloto vai dar a largada.'));
+  }
+  button(t('Quitter','Leave','Sair'),exit,'minor').dataset.noHover='';
+ }
+ if(data.phase==='ready'){
+   const start=$('#rr-start');if(start)start.disabled=!data.connected;
+   status(data.connected?'':t('En attente de la connexion…','Waiting for connection…','Aguardando conexão…'));
+ }
+}
+function schedule(action=''){
+ if(action)pending=action;
+ clearTimeout(timer);
+ if(!room||requesting||room.phase==='closed')return;
+ const interval=room.phase==='race'?135:room.phase==='done'?1500:720;
+ timer=setTimeout(exchange,Math.max(0,lastSent+(pending?65:interval)-performance.now()));
+}
+async function exchange(){
+ if(!room||requesting)return;
+ const action=pending||'sync',attempt=ticket;
+ pending='';requesting=true;lastSent=performance.now();
+ try{
+  const data=await post({code:room.code,action,round:room.round,...inputs[seat]});
+  if(ticket!==attempt)return;
+  const latency=performance.now()-lastSent;
+  networkIssue=false;receive(data,Math.min(latency/2,260));
+ }catch(e){
+  if(ticket!==attempt)return;
+  networkIssue=true;
+  if(['expired','session','closed','denied'].includes(e.message)){
+   room=null;show('error',errorText(e.message));button(dismiss(),exit);return;
+  }
+  if(ui.open)status(errorText(e.message));
+  if(action==='rematch')pending='rematch';
+  lastSent=performance.now()+450;
+ }finally{
+  if(attempt===ticket){requesting=false;schedule()}
+ }
+}
+function receive(data,latency){
+ const now=performance.now();
+ if(!data.traffic)data.traffic=room?.traffic||[];
+ room=data;
+ if(data.phase==='closed'){
+  show('closed',t('Course annulée','Race cancelled','Corrida cancelada'));button(dismiss(),exit);return;
+ }
+ if(data.phase==='waiting'||data.phase==='ready'){lobby(data);return}
+ if(data.phase==='race'){
+   started=now+data.start-data.now-latency;latest=now;
+   if(data.round!==roundId){roundId=data.round;begin(data)}
+   // Predict only the local display between snapshots. The server decides the result.
+   race={...data,cars:data.cars.map(car=>({...car}))};
+   return;
+ }
+ if(data.phase==='done'){
+   if(screen!=='done'){race=data;finish()}
+   if(!data.connected)status(t('Ton adversaire est déconnecté.','Your opponent is offline.','O outro piloto está desconectado.'));
+   else if(data.rematch[seat])status(t('Revanche demandée. En attente…','Rematch requested. Waiting…','Revanche solicitada. Aguardando…'));
+   else if(data.rematch[1-seat])status(t('Ton adversaire propose une revanche.','Your opponent wants a rematch.','Seu adversário quer uma revanche.'));
+   else status('');
+ }
+}
+function localRace(names){
+ online=false;seat=0;
+ const traffic=[];
+ for(let z=70;z<1000;z+=69+Math.floor(Math.random()*24)){
+  const lane=Math.floor(Math.random()*3);
+  traffic.push([z,lane-1,2+Math.floor(Math.random()*4)]);
+  if(z>200&&Math.random()<.25)traffic.push([z,(lane+1+Math.floor(Math.random()*2))%3-1,2+Math.floor(Math.random()*4)]);
+ }
+ started=performance.now()+3000;
+ begin({phase:'race',names,traffic,cars:[initialCar(-1),initialCar(1)],elapsed:0});
+}
+const pointers=new Map(),downKeys=new Map();
+function releaseAll(){
+ mousePedal=0;origin=null;lastGesture='';
+ pointers.clear();downKeys.clear();
+ for(const input of inputs)input.pedal=0;
+ split.querySelectorAll('.on').forEach(b=>b.classList.remove('on'));
+}
+function mouseGesture(direction){
+ const i=mouseSeat();
+ if(i<0||ui.open||race?.phase!=='race')return;
+ // Like solo, keep the pedal setting after the mouse comes to rest.
+ if(direction==='up')mousePedal=mousePedal<0?0:1;
+ if(direction==='down')mousePedal=-1;
+ drive(i,direction==='left'?0:direction==='right'?1:-1,true);
+}
+function drive(i,d,down){
+ if(!race||race.phase!=='race'||!activeSeat(i)||ui.open)return;
+ const input=inputs[i];
+ if(down&&d<2)input.lane=clamp(input.lane+(d?1:-1),-1,1);
+ const heldDirs=new Set([...pointers.values(),...downKeys.values()].filter(p=>p.i===i).map(p=>p.d));
+ if(i===mouseSeat()&&down&&d>=2)mousePedal=0;
+ input.pedal=heldDirs.has(2)?-1:heldDirs.has(3)?1:i===mouseSeat()?mousePedal:0;
+ for(const el of pads[i].querySelectorAll('[data-index]')){
+  const index=+el.dataset.index;
+  el.classList.toggle('on',index>=2?input.pedal===(index===3?1:-1):heldDirs.has(index));
+ }
+ if(online)schedule('sync');
+}
+function createView(view,i){
+ view.replaceChildren();
+ const hud=el(view,'div','','rr-hud'),info=el(hud,'div','','rr-info');
+ el(info,'div',(i?'P2  ':'P1  ')+race.names[i]+(online&&seat===i?t(' · Toi',' · You',' · Você'):''),'rr-name');
+ const distance=el(info,'b'),speed=el(hud,'div','','rr-speed'),km=el(speed,'span');
+ el(speed,'small',' KM/H');
+ const progress=el(el(speed,'div','','rr-track'),'i');
+ if(activeSeat(i)){
+  const pad=el(view,'div','','rr-controls');
+  for(const group of [[0,1],[2,3]]){
+   const pair=el(pad,'div');
+   for(const d of group){
+    const symbol=i===mouseSeat()?arrows[d]:codes[online||i===arrowsSeat()?1:0][d];
+    const k=el(pair,'kbd',symbol);k.dataset.index=d;
+    const b=el(pair,'button',arrows[d]);b.type='button';b.dataset.index=d;b.dataset.noHover='';
+    b.setAttribute('aria-label',label(i)+' · '+[t('Gauche','Left','Esquerda'),t('Droite','Right','Direita'),t('Freiner','Brake','Frear'),t('Accélérer','Accelerate','Acelerar')][d]);
+    b.onpointerdown=e=>{
+     if(e.button!==0||ui.open)return;
+     e.preventDefault();b.setPointerCapture(e.pointerId);
+     pointers.set(e.pointerId,{i,d});drive(i,d,true);
+    };
+    b.onpointermove=e=>{
+     const p=pointers.get(e.pointerId);if(!p)return;
+     const node=document.elementFromPoint(e.clientX,e.clientY)?.closest('button');
+     const next=pair.contains(node)?Number(node.dataset.index):-1;
+     if(p.d!==next){p.d=next;drive(i,next,next>=0)}
+    };
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{if(pointers.delete(e.pointerId))drive(i,d,false)};
+   }
+  }
+ }
+ const mouse=i===mouseSeat()?el(hud,'span',mouseTitle(),'rr-mouse-badge'):null;
+ return {distance,km,progress,mouse};
+}
+function begin(data){
+ if(ui.open)ui.close();
+ race=data;screen='run';paused=null;networkIssue=false;
+ inputs=race.cars.map(c=>({lane:c.lane,pedal:0}));releaseAll();
+ release();broadcast?.reset();mode='duo';audioSetup();
+ document.body.classList.add('rr-active');split.hidden=false;
+ drivers=pads.map(createView);
+ stop.textContent=online?t('Quitter','Leave','Sair'):'Ⅱ Pause';
+ stop.toggleAttribute('data-no-hover',online);
+ splitRace={frame:raceFrame,draw:drawRace,mouseGesture};
+ lastCount=null;resize();
+}
+function exit(){
+ ++ticket;clearTimeout(timer);pending='';requesting=false;
+ if(room&&room.phase!=='done'&&room.phase!=='closed')post({code:room.code,action:'leave'}).catch(()=>{});
+ room=null;roundId=0;race=null;splitRace=null;paused=null;screen='';
+ releaseAll();document.body.classList.remove('rr-active');split.hidden=true;
+ if(ui.open)ui.close();
+ if(invitation())history.replaceState(null,'',location.pathname+location.search);
+ if(mode==='duo'){home();resize()}else go.focus({preventScroll:true});
+}
+function resume(){
+ if(paused!==null)started+=performance.now()-paused;
+ ui.close();screen='run';paused=null;
+}
+function pause(){
+ if(!race||race.phase!=='race'||ui.open)return;
+ releaseAll();
+ if(!online)paused=performance.now();
+ show('pause',online?t('Abandonner la course ?','Leave the race?','Abandonar a corrida ?'):t('En pause','Paused','Pausa'));
+ if(online)el(ui,'p',t('La course continue. Si tu quittes, ton adversaire gagne.','The race continues. If you leave, your opponent wins.','A corrida continua. Se sair, o outro piloto vence.'));
+ button(t('Reprendre','Resume','Continuar'),resume,'major');
+ button(online?t('Abandonner','Forfeit','Desistir'):t('Recommencer','Restart','Recomeçar'),()=>online?exit():localRace(race.names)).dataset.noHover='';
+ if(!online)button(t('Retour au menu','Main menu','Menu inicial'),exit,'minor').dataset.noHover='';
+}
+function resultLine(i,name,right){
+ const line=el(ui,'div','','rr-result');line.dataset.seat=i;
+ el(line,'strong',name);el(line,'span',right);
+}
+function finish(){
+ releaseAll();set($('#rr-count'),'');drawRace();note(525,990,.45);
+ const winner=race.winner;
+ const title=winner<0?t('Égalité !','Draw!','Empate!'):race.names[winner]+t(' gagne !',' wins!',' venceu!');
+ show('done',title);
+ const why={time:t('Temps écoulé','Time limit','Tempo esgotado'),leave:t('Abandon','Forfeit','Desistência'),offline:t('Connexion perdue','Connection lost','Conexão perdida')};
+ el(ui,'p',(why[race.reason]||t('Arrivée','Finish','Chegada'))+'  ·  '+clock(race.elapsed));
+ for(const i of [0,1])resultLine(i,race.names[i],(winner===i?'🏁  ':'')+Math.floor(race.cars[i].distance)+' m');
+ button(rematch(),()=>online?schedule('rematch'):localRace(race.names),'major');
+ button(t('Retour au menu','Main menu','Menu inicial'),exit,'minor');
+}
+// 25 ms simulation, mirrored by RivieraRace.php for online rooms.
+function advanceRace(){
+ const dt=.025,arrival=[Infinity,Infinity];race.elapsed+=25;
+ race.cars.forEach((c,i)=>{
+  if(activeSeat(i))Object.assign(c,inputs[i]);
+  c.hit=Math.max(0,c.hit-25);c.x+=clamp(c.lane*2/3-c.x,-2*dt,2*dt);
+  const goal=[0,108,185][c.pedal+1];
+  c.speed+=clamp(goal-c.speed,-(goal?44:126)*dt,67*dt);
+  const move=c.speed*dt/3.6,before=c.distance;
+  c.distance+=move;
+  for(const [j,[z,lane]] of race.traffic.entries()){
+   const gap=z+race.elapsed*.014-c.distance;
+   if(gap>4)break;
+   if(j<=c.last||gap< -3||Math.abs(lane*2/3-c.x)>=.37)continue;
+   c.last=j;c.speed*=.38;c.hit=440;
+   if(!online)note(140,36,.22,'sawtooth');
+   break;
+  }
+  if(c.distance>=1000){arrival[i]=move?(1000-before)/move:0;c.distance=1000}
+ });
+ if(online)return;
+ const first=Math.min(...arrival);
+ if(first<Infinity){
+  race.elapsed-=Math.round((1-first)*25);
+  race.winner=Math.abs(arrival[0]-arrival[1])<.001?-1:Number(arrival[1]<arrival[0]);race.reason='finish';
+ }else if(race.elapsed>=90000){
+  const diff=race.cars[0].distance-race.cars[1].distance;
+  race.winner=Math.abs(diff)<.01?-1:Number(diff<0);race.reason='time';
+ }else return;
+ race.phase='done';finish();
+}
+function drawRace(){
+ if(!race||!panorama||!drivers.length)return;
+ const traffic=race.traffic.map(([base,lane,id])=>({z:base+race.elapsed*.014,x:lane*2/3,id}));
+ const cars=race.cars.map(c=>({...c,hit:c.hit/1000,tilt:clamp(c.lane*2/3-c.x,-.14,.14),traffic}));
+ for(let i=0;i<2;i++){
+  const car=cars[i],hud=drivers[i];
+  ctx.save();ctx.translate(0,i*H);ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
+  render(car,i,cars[1-i]);ctx.restore();
+  set(hud.distance,Math.floor(car.distance)+' / 1 000 m');
+  set(hud.km,String(round(car.speed)));
+  if(hud.mouse){
+   const action=car.pedal>0?t('Accélération','Accelerating','Acelerando'):
+    car.pedal<0?t('Frein','Brake','Freio'):t('Croisière','Cruise','Cruzeiro');
+   set(hud.mouse,mouseTitle()+' · '+action);
+  }
+  hud.progress.style.transform='scaleX('+car.distance/1000+')';
+ }
+ const gap=cars[0].distance-cars[1].distance;
+ set(bar.querySelector('time'),clock(race.elapsed));
+ set(bar.querySelector('span'),networkIssue?t('Reconnexion…','Reconnecting…','Reconectando…'):
+ Math.abs(gap)<.5?t('Côte à côte','Side by side','Lado a lado'):race.names[Number(gap<0)]+'  +'+round(Math.abs(gap))+' m');
+}
+let lastCount=null;
+function raceFrame(now){
+ if(!race||race.phase!=='race'||paused!==null)return;
+ const age=now-started;
+ const count=age<0?Math.min(3,Math.ceil(-age/1000)):age<650?0:-1;
+ if(count!==lastCount){
+  set($('#rr-count'),count<0?'':count?String(count):'GO !');
+  lastCount=count;if(count>=0)note(count?460:840,count?460:940,.14);
+ }
+ if(online&&now-latest>900){networkIssue=true;drawRace();return}
+ while(race.elapsed+25<=Math.min(age,90000)&&race.phase==='race')advanceRace();
+ drawRace();
+}
+window.addEventListener('keydown',e=>{
+ if(screen==='pause'&&e.code==='KeyP'&&!e.repeat){resume();return}
+ if(!splitRace||ui.open||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(['KeyP','Escape','Space'].includes(e.code)){
+  e.preventDefault();if(!e.repeat)pause();return;
+ }
+ const code=({KeyQ:'KeyA',KeyZ:'KeyW'})[e.code]||e.code;
+ for(let i=0;i<2;i++){
+  const d=keys[i].indexOf(code);
+  if(d<0)continue;
+  e.preventDefault();
+  const local=online?seat:i===1?arrowsSeat():1-arrowsSeat();
+  if(!e.repeat){downKeys.set(e.code,{i:local,d});drive(local,d,true)}
+ }
+});
+window.addEventListener('keyup',e=>{
+ const key=downKeys.get(e.code);
+ if(key){downKeys.delete(e.code);drive(key.i,key.d,false)}
+});
+function inactive(){if(!splitRace)return;releaseAll();if(!online)pause()}
+window.addEventListener('blur',inactive);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)inactive()});
+window.addEventListener('resize',()=>{if(splitRace)releaseAll()});
+document.addEventListener('game-player-changed',()=>{if(screen)exit()});
+split.oncontextmenu=e=>e.preventDefault();
+stop.onclick=pause;
+ui.oncancel=e=>{e.preventDefault();if(screen==='pause')resume();else exit()};
+entry.hidden=false;entry.textContent=two();entry.onclick=openMenu;
+const shortcut=document.createElement('button');
+shortcut.type='button';shortcut.className='ikamy-button ikamy-button--primary';
+shortcut.dataset.noHover='';shortcut.translate=false;
+shortcut.onclick=()=>{
+ const dialog=shortcut.closest('dialog');
+ if(mode!=='ready')return;
+ dialog?.close();openMenu();
+};
+function translate(){
+ set(entry,two());
+ set(shortcut,t('Jouer en simultané','Race simultaneously','Jogar ao mesmo tempo'));
+}
+translate();document.addEventListener('game-language-change',translate);
+document.addEventListener('DOMContentLoaded',()=>{
+ const duels=$('.game-duels');
+ duels?.querySelector('.game-dialog-content')?.prepend(shortcut);
+ duels?.addEventListener('beforetoggle',()=>{shortcut.hidden=mode!=='ready'});
+});
+function invited(){if(invitation()&&mode==='ready'&&!ui.open)setup('join')}
+window.addEventListener('hashchange',invited);
+window.addEventListener('load',invited);
+})();

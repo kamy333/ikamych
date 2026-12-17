@@ -178,7 +178,7 @@
     function load() {
       change++;
       reset();
-      enabled = Boolean(profile.liveProfile()) && (profile.storage.getItem(key) ?? 'true') === 'true';
+      enabled = Boolean(profile.liveProfile()) && (profile.storage.getItem(key) ?? (window.ikamyGameConfig.game === 'port-azur' ? 'false' : 'true')) === 'true';
       state = 'idle';
       render();
     }

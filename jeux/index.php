@@ -3,6 +3,7 @@ require_once dirname(__DIR__) . '/includes/GamePlayers.php';
 GamePlayers::secureSessionCookies();
 require_once dirname(__DIR__) . '/includes/initialize.php';
 require_once dirname(__DIR__) . '/includes/GameLanguage.php';
+require_once __DIR__ . '/esprit/catalogue.php';
 
 header('Cache-Control: private, no-store');
 $liveAvailable = GamePlayers::available();
@@ -25,12 +26,63 @@ $Nav->path_public = MY_URL_PUBLIC;
 $Nav->path_admin = MY_URL_ADMIN;
 
 $games = [
+    'port-azur' => [
+        'title' => 'Port Azur',
+        'description' => ikamy_game_tr('Drive along the coast, fight drones and uncover a mystery in six missions. Mouse controls and turn-based challenges.',
+            'Pilote sur la côte, neutralise les drones et mène l’enquête en six missions. À la souris ou au clavier, en solo ou en défi à deux.'),
+    ],
     'pacman' => [
         'title' => 'Pacman',
         'description' => ikamy_game_tr(
             'Collect dots in a neon maze with adjustable mouse controls and a practice mode.',
             'Ramasse les points dans un labyrinthe avec des commandes à la souris réglables et un mode entraînement.'
         ),
+    ],
+    'riviera-rush' => [
+        'title' => 'Riviera Rush',
+        'description' => ikamy_game_language() === 'pt-BR'
+            ? 'Ultrapasse os carros ao pôr do sol. Use pequenos movimentos do mouse, sem clicar, ou as setas na tela.'
+            : ikamy_game_tr(
+                'Overtake cars at sunset. Use small mouse movements without clicking, or steer with the on-screen arrows.',
+                'Double les voitures au soleil couchant. Pilote par de petits mouvements de souris, sans cliquer, ou avec les flèches tactiles.'
+            ),
+    ],
+    'la-chute-des-lettres' => [
+        'title' => ['La Chute des lettres','Falling Letters','Chuva de letras'][espritLanguage()],
+        'description' => ikamy_game_language() === 'pt-BR'
+            ? 'Forme palavras em português antes que as letras encham o céu. Palavras longas valem mais pontos.'
+            : ikamy_game_tr(
+                'Make English words before the falling letters fill the sky. Longer words score more points.',
+                'Forme des mots avant que les lettres remplissent le ciel. Plus le mot est long, plus tu marques de points.'
+            ),
+    ],
+    'mot-mystere' => [
+        'title' => ['Mot Mystère','Mystery Word','Palavra misteriosa'][espritLanguage()],
+        'description' => ikamy_game_language() === 'pt-BR'
+            ? 'Descubra uma palavra em português de 5, 6 ou 7 letras em seis tentativas com a ajuda das cores.'
+            : ikamy_game_tr(
+                'Find the hidden English word in six tries. Follow the colour clues and choose 5, 6 or 7 letters.',
+                'Retrouve le mot caché en six essais. Choisis 5, 6 ou 7 lettres et aide-toi des indices de couleur.'
+            ),
+    ],
+    'embouteillage' => [
+        'title' => ['Embouteillage','Traffic Jam','Engarrafamento'][espritLanguage()],
+        'description' => ikamy_game_language() === 'pt-BR'
+            ? 'Libere a passagem para o carro vermelho em 12 estacionamentos. Compare suas jogadas com a solução mais curta.'
+            : ikamy_game_tr(
+                'Slide cars and trucks to clear the red car’s path through 12 car parks. Compare your moves with a shortest solution.',
+                'Déplace les véhicules pour libérer la voiture rouge. Résous 12 parkings et compare tes coups avec une solution en un minimum de mouvements.'
+            ),
+    ],
+    'coffre-secret' => [
+        'title' => ['Le Coffre secret','The Secret Safe','O Cofre secreto'][espritLanguage()],
+        'play_label' => ['Jouer au Coffre secret','Play The Secret Safe','Jogar O Cofre secreto'][espritLanguage()],
+        'description' => ikamy_game_language() === 'pt-BR'
+            ? 'Descubra o código do cofre em oito tentativas. Use as pistas e reveja suas deduções.'
+            : ikamy_game_tr(
+                'Crack a 3, 4 or 5-digit code in eight tries. Review the clues and try another approach.',
+                'Ouvre le coffre en huit essais. Croise les indices pour trouver les 3, 4 ou 5 chiffres du code, puis revois tes déductions.'
+            ),
     ],
     'rebond' => [
         'title' => ikamy_game_tr('Paddle', 'Rebond'),
@@ -69,6 +121,12 @@ $games = [
         ),
     ],
 ];
+
+$added = [];
+foreach (espritTitles() as $key => $entry) {
+    $added[$key] = ['title' => $entry[espritLanguage()], 'description' => $entry[[5,4,6][espritLanguage()]]];
+}
+$games = ['defi-du-jour'=>$added['defi-du-jour']] + $games + $added;
 
 include HEADERPUBLIC;
 include NAVPUBLIC;
@@ -111,6 +169,12 @@ include NAVPUBLIC;
         </div>
     <?php endif; ?>
 
+    <div class="esprit-filter">
+        <label for="games-find"><?= h(['Rechercher un jeu','Find a game','Buscar um jogo'][espritLanguage()]) ?></label>
+        <input type="search" id="games-find" maxlength="60" autocomplete="off">
+        <span role="status" id="games-count"></span>
+    </div>
+    <style>.esprit-filter{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:10px 0 20px;font-weight:700}.esprit-filter input{min-height:43px;border-radius:12px;border:1px solid #879cac;color:#15334a;padding:6px 12px;background:white;width:min(100%,300px)}.ikamy-games__grid article{display:flex;flex-direction:column}.ikamy-games__grid article .ikamy-games__card{height:auto;flex:1}.ikamy-games__grid article[hidden]{display:none}</style>
     <div class="ikamy-games__grid">
         <?php foreach ($games as $slug => $game) {
             $game_url = '/jeux/' . rawurlencode($slug) . '/';
@@ -129,12 +193,31 @@ include NAVPUBLIC;
                         </span>
                     </div>
                 </a>
+                <?php if (in_array($slug, ['port-azur', 'riviera-rush', 'pacman'], true)): ?>
+                    <a href="<?= h($game_url) ?>#defis" class="ikamy-button ikamy-button--quiet" style="display:flex;justify-content:center;margin:8px 0" data-ik-duel aria-label="<?= h(ikamy_game_tr('Two-player challenges','Défis à deux').' · '.$game['title']) ?>"><?= h(ikamy_game_tr('Two-player challenges','Défis à deux')) ?> &nbsp; →</a>
+                <?php endif; ?>
             </article>
         <?php } ?>
     </div>
 </main>
+<script>
+(()=>{
+ const cards=[...document.querySelectorAll('[data-game-slug]')], input=document.getElementById('games-find');
+ const normal=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ input.oninput=()=>{
+   let n=0;
+   for(const card of cards) {
+     card.hidden=!normal(card.querySelector('h2').textContent).includes(normal(input.value.trim()));
+     if(!card.hidden)n++;
+   }
+   document.getElementById('games-count').textContent=n+' / '+cards.length;
+ };
+ input.oninput();
+})();
+</script>
+<script src="/jeux/game-access.js?v=2" defer></script>
 <script src="/jeux/game-translations.js?v=14" defer></script>
-<script src="/jeux/game-language.js?v=4" defer></script>
+<script src="/jeux/game-language.js?v=20" defer></script>
 <?php if ($canWatch): ?>
 <script src="/jeux/game-live.js?v=4" defer></script>
 <?php elseif ($liveAvailable): ?>

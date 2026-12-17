@@ -90,15 +90,15 @@
     add({ kind: 'wrong', answer, calculations });
   }
 
-  function recordRound(recording, score, total) {
-    return add({kind: 'round', recording, score, total});
+  function recordRound(recording, score, total, minutes) {
+    return add({kind: 'round', recording, score, total, minutes});
   }
 
   function roundRow(entry, timestamp) {
     const item = document.createElement('li');
     item.dataset.kind = 'round';
     const title = document.createElement('strong');
-    title.textContent = timestamp + ' · ' + entry.score + ' / ' + entry.total;
+    title.textContent = timestamp + ' · ' + (entry.minutes ? entry.minutes + ' min · ' : '') + entry.score + ' / ' + entry.total;
     const button = document.createElement('button');
     button.textContent = 'Bilan et relecture';
     button.addEventListener('click', () => window.rainReview.open(entry.recording));

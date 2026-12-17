@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head><script defer src="/jeux/esprit/langues.js?v=1"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11132b">
+<title>Embouteillage | iKamy.ch</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/jeux/game-profile.css?v=13">
+<link rel="stylesheet" href="jeu.css?v=1">
+<script src="/jeux/profil-jeu.php?jeu=embouteillage"></script>
+<script defer src="parking.js?v=1"></script>
+<script defer src="autos.js?v=1"></script>
+<script defer src="jeu.js?v=20261217d"></script>
+<link rel="stylesheet" href="/jeux/game-language.css?v=2">
+<link rel="stylesheet" href="/jeux/esprit/legacy.css?v=1">
+<script defer src="/jeux/game-translations.js?v=18"></script>
+<script defer src="/jeux/game-language.js?v=20"></script>
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+ <symbol id="return" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+ <symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 4.1 2.8q-1.1.4-1.1 2m0 3v.1"/></symbol>
+ <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6-6 6"/></symbol>
+ <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+ <symbol id="reduce" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5m0 6h-5m-6 0H4M9 20v-5m6 5v-5"/></symbol>
+ <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v5q0 7-6 7T6 8V3ZM6 5H2q0 8 5 7m11-7h4q0 8-5 7m-5 3v5m-5 1h10"/></symbol>
+ <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9Zm0 3h6m-4 2h2m-1-6v-5m-2-2 2 2 2-2"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path stroke-width="3" d="M4 12l5 5L20 6"/></symbol>
+ <symbol id="remove" viewBox="0 0 24 24"><path d="M9 5H22v14H9l-7-7ZM12 9l6 6m0-6-6 6"/></symbol>
+ <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+ <symbol id="lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.6"/><path stroke-width="3.5" d="m16 16 5 5"/><path d="M6 10Q6 6 10 6"/></symbol>
+</svg>
+<div id="app">
+ <header class="top">
+  <a href="/jeux/" title="Retour aux jeux" aria-label="Retour aux jeux" class="tool"><svg><use href="#return"/></svg></a>
+  <h1><i aria-hidden="true"></i>Embouteillage</h1>
+  <div class="club"><div data-game-player-slot></div><div class="game-language-slot" data-game-language></div></div>
+  <nav aria-label="Options">
+   <button class="tool" id="sound" aria-label="Activer le son"><svg><use href="#silent"/></svg></button>
+   <button class="tool" id="full" title="Plein écran" aria-label="Plein écran"><svg><use href="#expand"/></svg></button>
+   <button class="tool" id="helpBtn" title="Aide et réglages" aria-label="Aide et réglages"><svg><use href="#help"/></svg></button>
+  </nav>
+ </header>
+ <div id="broadcast" class="game-share" hidden></div>
+
+ <main>
+  <section class="town" aria-label="Parking à débloquer" data-game-touch>
+   <div id="lot" aria-label="Grille de six cases sur six"></div>
+  </section>
+  <aside>
+   <div class="chooser">
+    <button id="previous" aria-label="Parking précédent">‹</button>
+    <select id="level" aria-label="Choisir un parking"></select>
+    <button id="following" aria-label="Parking suivant">›</button>
+   </div>
+   <div class="mission"><div class="route" aria-hidden="true"><span></span><b>❯ ❯ ❯</b></div>
+    <h2>Libère la voiture rouge</h2>
+    <p>Déplace les véhicules dans leur axe pour ouvrir un passage vers la droite.</p>
+   </div>
+   <div class="stats">
+    <div>Coups<b id="moves">0</b></div>
+    <div>Minimum<b id="min">–</b></div>
+    <div>Points<b id="points">1 000</b></div>
+   </div>
+   <div class="best"><svg><use href="#cup"/></svg>Record du parking<b id="best">–</b></div>
+   <p id="note" role="status">Préparation du parking…</p>
+   <section class="play">
+    <div class="actions">
+     <button id="hint"><svg><use href="#bulb"/></svg>Indice</button>
+     <button id="undo">↶ Annuler</button>
+     <button id="pause" aria-label="Pause et options"><svg><use href="#pauseIcon"/></svg></button>
+    </div>
+    <button id="learn">Comprendre mes coups</button>
+    <button id="result" hidden>Voir le résultat</button>
+   </section>
+   <section class="coach" hidden>
+    <div id="progress"></div>
+    <h2 id="lessonTitle">Mes déplacements</h2>
+    <p id="explanation"></p>
+    <div class="track"><button id="backStep" aria-label="Coup précédent">‹</button>
+     <input type="range" id="slider" min="0" value="0" aria-label="Position de lecture">
+     <button id="forwardStep" aria-label="Coup suivant">›</button></div>
+    <div class="actions">
+     <button id="play">Lecture</button>
+     <select id="speed" aria-label="Vitesse de lecture"><option value="0.5">× 0,5</option><option value="1" selected>× 1</option><option value="2">× 2</option></select>
+     <button id="branch">Essayer ici</button>
+    </div>
+    <button id="solution">Voir une solution</button>
+    <button id="quitFilm">Retour</button>
+   </section>
+  </aside>
+ </main>
+</div>
+<dialog id="panel" aria-labelledby="title">
+ <h2 id="title"></h2>
+ <div id="helpText" hidden>
+  <p>Sélectionne un véhicule puis touche une flèche turquoise. Tu peux aussi le faire glisser ou taper sa lettre puis une flèche du clavier. Le véhicule A est la voiture rouge.</p>
+  <p>Un déplacement d’une ou plusieurs cases compte pour un coup. Chaque coup au-delà du minimum coûte 30 points. Annuler revient en arrière et compte aussi pour un coup.</p>
+  <p>Chaque indice coûte 60 points. Le bilan permet de comparer les solutions et de s’entraîner sans modifier le classement. Il n’y a pas de chronomètre.</p>
+  <label>Jouer par survol<select id="dwell"><option value="0">Désactivé</option><option value="450">0,45 s</option><option value="750">0,75 s</option><option value="1200">1,2 s</option></select></label>
+  <small>Pour jouer sans clic, laisse la souris sur un véhicule puis sur la flèche de destination.</small>
+ </div>
+ <div id="info"></div><div id="feedback"></div>
+ <div class="choices">
+  <button id="primary"></button>
+  <button id="secondary">Annuler</button>
+  <button id="analysis">Comprendre mes coups</button>
+  <button id="restartLot">Recommencer</button>
+  <button id="watch">Revoir ma partie</button>
+  <button id="ranking">Voir le classement</button>
+  <button id="login">Me connecter</button>
+  <button id="close">Voir le parking</button>
+ </div>
+</dialog>
+</body>
+</html>

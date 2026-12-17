@@ -61,3 +61,7 @@ readfile(__DIR__ . '/game-replays.js');
 readfile(__DIR__ . '/game-live.js');
 readfile(__DIR__ . '/game-preferences.js');
 readfile(__DIR__ . '/game-profile.js');
+readfile(__DIR__ . '/game-access.js');
+readfile(__DIR__ . '/game-phrases.js');
+if ($game === 'port-azur') readfile(__DIR__ . '/port-azur/langues.js');
+if (in_array($game, ['port-azur', 'riviera-rush', 'pacman'], true)) readfile(__DIR__ . '/game-duels.js');

@@ -356,6 +356,8 @@
     drawTableau();
     byId('score').textContent = String(state().score);
     byId('moves').textContent = String(moves);
+    byId('analyse').hidden = !window.Bilan?.review || !!window.GameLive?.spectating;
+    byId('analyse').classList.toggle('review-ready', rules.won(state()));
     undo.disabled = !actions.length;
     hint.disabled = rules.won(state());
     solve.disabled = rules.won(state());
@@ -385,7 +387,7 @@
     if (!next) return false;
     if (!automated) cancelSolver();
     rounds.push(next);
-    actions.push(action);
+    actions.push(automated ? { ...action, automated: true } : action);
     selected = null;
     suggested = null;
     if (startedAt === null) startedAt = performance.now();
@@ -399,7 +401,7 @@
     } else if (!automated && !action.stock) {
       announce(action.to.zone === 'foundation' ? 'Carte déplacée vers une fondation.' : 'Carte déplacée.');
     } else if (!automated) {
-      announce('Clique sur une carte pour la déplacer. Pour choisir sa destination, fais-la glisser.');
+      explainMouse();
     }
     save();
     render(action.to);
@@ -529,12 +531,18 @@
     return column ? { zone: 'tableau', index: +column.dataset.column, row: -1 } : null;
   }
 
+  board.addEventListener('ikamy-pick', event => {
+    const location = dropLocation(event.target);
+    if (!location || dragging || !window.ikamyPointer?.enabled) return;
+    if (location.zone === 'stock') commit({ stock: true });
+    else pick(location);
+  });
   board.addEventListener('click', event => {
     const location = dropLocation(event.target);
     if (!location || dragging) return;
     if (location.zone === 'stock') {
       commit({ stock: true });
-    } else if (selected) {
+    } else if (selected || event.pointerType === 'touch' || (!event.pointerType && matchMedia('(pointer:coarse)').matches)) {
       pick(location);
     } else if (event.target.closest('.face') && location.zone !== 'foundation') {
       if (playback || worker) cancelSolver();
@@ -603,6 +611,211 @@
     destination?.focus();
   });
 
+  // A lesson gets its own stack of immutable positions. Only commit() changes the game.
+  function reviewCards() {
+    const { begin, pages, box, node, btn, dialog } = window.Bilan.review;
+    const wasStarted = startedAt, priorElapsed = elapsed, startedReview = performance.now();
+    if (wasStarted !== null) { elapsed = seconds(); startedAt = null; }
+    if (worker || playback) { cancelSolver(); announce('Aide arrêtée.'); }
+
+    dialog.addEventListener('close', () => {
+      if (wasStarted !== null) { elapsed = priorElapsed; startedAt = wasStarted + performance.now() - startedReview; }
+      updateSharing();
+    }, { once: true });
+    const name = card => ranks[rules.rank(card) - 1] + rules.suits[rules.suit(card)] + '\uFE0E';
+    const spot = loc => loc.zone === 'tableau' ? 'colonne ' + (loc.index + 1)
+      : loc.zone === 'waste' ? 'défausse' : 'fondation ' + rules.suits[loc.index] + '\uFE0E';
+    function caption(s, action) {
+      if (action.stock) {
+        if (!s.stock.length) return 'Retourner la pioche';
+        const count = Math.min(drawCount, s.stock.length);
+        return 'Piocher ' + count + (count === 1 ? ' carte' : ' cartes');
+      }
+      const { from, to } = action;
+      const cards = rules.sourceCards(s, from);
+      const dest = to.zone === 'tableau' && rules.top(s.columns[to.index].cards);
+      const target = Number.isInteger(dest) ? name(dest) + ' (' + spot(to) + ')' : spot(to);
+      return name(cards[0]) + (cards.length > 1 ? ' et sa suite' : '') + ' (' + spot(from) + ') → ' + target;
+    }
+    const reveals = (s,m) => m.from?.zone === 'tableau' && m.from.row > 0 && m.from.row === s.columns[m.from.index].down;
+    function reason(s, m) {
+      if (m.stock) return !s.stock.length ? 'Tu remets la défausse en jeu. Sans déplacement entre deux tours, les mêmes cartes reviendront dans le même ordre.'
+        : drawCount === 3 ? 'Seule la dernière carte du tirage est jouable. La déplacer peut changer les prochains groupes de trois.' : 'La nouvelle carte recouvre la défausse. Seule celle du dessus est jouable.';
+      const { from, to } = m;
+      const card = rules.sourceCards(s, from)[0];
+      const why = [];
+      if (reveals(s, m)) why.push(`Ce déplacement découvre une carte cachée dans la colonne ${from.index + 1}.`);
+      if (to.zone === 'foundation') {
+        const safe = s.foundations.every((count, i) => i % 2 === rules.color(card) || count >= rules.rank(card) - 1);
+        why.push(rules.rank(card) === 1 ? 'Un as commence sa fondation. Aucune carte ne peut se poser sur lui dans une colonne.'
+          : safe ? 'Les deux cartes de rang inférieur et de couleur opposée sont déjà rangées. Cette carte ne leur sert plus de support.'
+          : 'La fondation avance, mais cette carte pourrait encore servir de support dans une colonne. Tu peux la reprendre si nécessaire.');
+      } else if (from.zone === 'foundation') {
+        why.push('Reprendre une carte peut débloquer une suite, mais coûte jusqu’à 10 points. Vérifie quelle carte tu pourras poser dessus.');
+      } else if (from.zone === 'waste') {
+        why.push('Tu libères le dessus de la défausse et gagnes 5 points.');
+      } else if (from.row === 0) {
+        why.push('La colonne libérée ne pourra accueillir qu’un roi ou une suite commençant par un roi.');
+      } else if (!why.length) {
+        why.push(`La carte ${name(s.columns[from.index].cards[from.row - 1])} devient disponible en bas de sa colonne. Vérifie si tu peux la déplacer à son tour.`);
+      }
+      if (to.zone === 'tableau' && rules.rank(card) === 13) why.push('Un roi peut occuper une colonne vide.');
+      return why.join(' ');
+    }
+
+    // Detect repeated layouts even when two whole columns have traded places.
+    const seen = new Map();
+    const rows = rounds.map((s, i) => {
+      const before = rules.key(s);
+      seen.set(before, i);
+      const played = actions[i];
+      const after = played && rules.key(rounds[i + 1]);
+      const repeat = seen.get(after);
+      const candidates = rules.moves(s);
+      const different = candidates.filter(m => {
+        const key = rules.key(rules.apply(s, m, drawCount));
+        return key !== after && !seen.has(key);
+      });
+      const useful = different.find(m => reveals(s,m)) ?? different.find(m => m.weight >= 75);
+      const missed = useful && played && !played.automated && !reveals(s, played) &&
+        (played.stock || played.from.zone === 'foundation' ||
+          (played.from.zone === 'tableau' && played.to.zone === 'tableau' && played.from.row > 0));
+      const focus = repeat !== undefined || Boolean(missed);
+      const label = played ? `${focus ? '★ ' : ''}Coup ${i + 1} · ${caption(s,played)}` : 'Position actuelle';
+      return { label, i, s, played, repeat, focus, suggestion: useful ?? different[0], candidates };
+    });
+    const wins = rules.won(state());
+    if (wins) rows.pop();
+    const highlights = rows.filter(row => row.focus);
+    const { body } = begin('Tes choix au Solitaire',
+      `${actions.length} coup${actions.length === 1 ? '' : 's'} · Tirage de ${drawCount === 1 ? '1 carte' : '3 cartes'}. ${highlights.length ? '★ indique les décisions à revoir.' : 'Explore les coups joués et la position obtenue.'} Ces pistes ne garantissent pas la victoire. La donne et le score restent intacts.`);
+    updateSharing();
+    const list = node('div');
+    let filtered = false;
+    let current = highlights[0] ?? rows.at(-1);
+    if (highlights.length && highlights.length < rows.length) {
+      const filter = btn('Voir les moments clés (' + highlights.length + ')', () => {
+        filtered = !filtered;
+        filter.textContent = filtered ? 'Voir tous les coups' : 'Voir les moments clés (' + highlights.length + ')';
+        filter.setAttribute('aria-pressed', String(filtered));
+        show();
+      });
+      const bar = node('div',null,'ls-filter');
+      bar.append(filter); body.append(bar);
+    }
+    body.append(list);
+    function show() {
+      const choices = filtered ? highlights : rows;
+      pages(list, choices, Math.max(0, choices.indexOf(current)), (row, root) => {
+        current = row;
+        const { s, i, played, suggestion, repeat } = row;
+        if (played) {
+          const diff = rounds[i + 1].score - s.score;
+          const recap = box(root, (played.automated ? 'Solution automatique' : 'Coup joué') + ' · ' + caption(s,played), reason(s,played));
+          if (played.stock && s.stock.length) recap.append(node('p','Dessus de la défausse après le tirage · ' + name(rules.top(rounds[i+1].waste))));
+          if (diff) recap.append(node('p', (diff > 0 ? '+' : '−') + Math.abs(diff) + ' points'));
+          if (repeat !== undefined) recap.append(node('p', 'Tu retrouves ' + (repeat ? 'la position après le coup ' + repeat : 'la position de départ') +
+            ', à l’ordre des colonnes près. Regarde si tu peux éviter ce détour.'));
+        }
+        if (suggestion) {
+          box(root, played ? 'Une autre possibilité' : 'Une piste pour continuer',
+            caption(s,suggestion) + '. ' + reason(s,suggestion), 'ls-tip');
+        } else {
+          box(root, played ? 'À retenir' : 'Comment te débloquer',
+            played && repeat === undefined ? 'Aucune autre position nouvelle repérée en un coup. Un autre choix peut se trouver plus tôt dans la partie.' :
+              'Aucune position nouvelle repérée en un coup. Reviens sur un coup précédent et essaie une autre suite. Cela ne prouve pas que la donne est perdue.', 'ls-tip');
+        }
+        practice(root, row);
+      });
+    }
+
+    function practice(root, row) {
+      const drill = box(root, row.played ? 'Réessaie avant le coup ' + (row.i + 1) : 'Essaie depuis cette position', null, 'ls-practice');
+      const stack = [row.s];
+      const table = node('div', null, 'ls-table');
+      const move = node('select');
+      move.setAttribute('aria-label','Coup à essayer');
+      const feedback = node('p', '', 'ls-feedback');
+      feedback.setAttribute('role','status');
+      const run = btn('Essayer ce coup', () => {
+        const s = stack.at(-1);
+        const choice = options[move.selectedIndex];
+        if (!choice) return;
+        const next = rules.apply(s,choice,drawCount);
+        const destination = rules.key(next);
+        const loop = stack.some(prev => rules.key(prev) === destination);
+        stack.push(next);
+        feedback.textContent = rules.won(next) ? 'Bravo ! Tu as rangé les 52 cartes dans cet essai.' :
+          loop ? 'Tu retrouves une position déjà vue dans cet essai. Essaie une autre action.' :
+          caption(s,choice) + '. ' + reason(s,choice);
+        refresh();
+      }, 'ls-go');
+      const back = btn('Annuler l’essai', () => {
+        stack.pop(); feedback.textContent = ''; refresh();
+      });
+      const actionsBar = node('div',null,'ls-row');
+      actionsBar.append(run,back);
+      drill.append(table,move,actionsBar,feedback);
+      let options;
+      function refresh() {
+        const s = stack.at(-1);
+        const chip = (card, label) => {
+          const item = node('span',card == null ? '–' : name(card));
+          if (card != null && rules.color(card)) item.className = 'ls-red';
+          if (label) item.setAttribute('aria-label',label + ' ' + item.textContent);
+          return item;
+        };
+        const piles = node('div',null,'ls-piles');
+        const wasteCards = s.waste.slice(-drawCount);
+        piles.append(node('small','Pioche · ' + s.stock.length),node('small','Défausse'));
+        if (!wasteCards.length) piles.append(chip(null));
+        wasteCards.forEach((card,i) => {
+          const item = chip(card,'Défausse');
+          if (i < wasteCards.length - 1) item.style.opacity = '.6';
+          piles.append(item);
+        });
+        const homes = node('div',null,'ls-piles');
+        homes.append(node('small','Fondations'), ...rules.suits.map((_,i) => chip(rules.foundationCard(s,i), suitNames.fr[i])));
+        const grid = node('div',null,'ls-columns');
+        s.columns.forEach(({down,cards},i) => {
+          const col = node('div');
+          const number = node('small',String(i + 1));
+          number.setAttribute('aria-label', 'Colonne ' + (i+1));
+          col.append(number);
+          if (down) {
+            const hidden = node('b','×' + down);
+            hidden.setAttribute('aria-label',down+' cachées');
+            col.append(hidden);
+          }
+          if (!cards.length) col.append(chip(null));
+          for (const card of cards.slice(down)) col.append(chip(card));
+          grid.append(col);
+        });
+        table.replaceChildren(piles,homes,grid);
+        const finished = rules.won(s);
+        options = finished ? [] : stack.length === 1 ? row.candidates : rules.moves(s);
+        move.replaceChildren(...options.map((m,i) => new Option(caption(s,m),i)));
+        if (stack.length === 1 && row.suggestion) move.selectedIndex = options.indexOf(row.suggestion);
+        run.hidden = move.hidden = !options.length;
+        back.disabled = stack.length === 1;
+        if (!finished && !options.length) feedback.textContent = 'Aucun déplacement utile ici. Essaie une autre suite plus tôt.';
+        mark();
+      }
+      function mark() {
+        const choice = options[move.selectedIndex];
+        const columns = table.querySelector('.ls-columns').children;
+        for (const col of columns) col.className = '';
+        for (const place of [choice?.from,choice?.to]) {
+          if (place?.zone === 'tableau') columns[place.index].className = 'ls-marked';
+        }
+      }
+      move.onchange = mark;
+      refresh();
+    }
+    show();
+  }
+  byId('analyse').addEventListener('click', reviewCards);
+
   byId('new-game').addEventListener('click', () => reset(true));
   byId('restart').addEventListener('click', () => reset(false));
   undo.addEventListener('click', undoMove);
@@ -632,7 +845,7 @@
   window.addEventListener('pagehide', save);
   document.addEventListener('game-login-reload', save);
   function updateSharing() {
-    if (sharingRound) live?.update(document.hidden || document.querySelector('.game-window[open]') ? 'paused' : 'playing');
+    if (sharingRound) live?.update(document.hidden || document.querySelector('.game-window[open], #lesson[open]') ? 'paused' : 'playing');
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) save();
@@ -642,18 +855,30 @@
     if (sharingRound) live?.update('paused');
   });
   document.addEventListener('close', event => {
-    if (event.target.matches('.game-window')) updateSharing();
+    if (event.target.matches('.game-window,.ik-access')) updateSharing();
   }, true);
 
   document.addEventListener('game-player-changed', () => {
+    window.Bilan?.review?.dialog.close();
     sharingRound = false;
     cancelSolver();
     loadDrawPreference();
     save();
   });
+  function explainMouse(){
+    if(matchMedia('(pointer:coarse)').matches){
+      announce('Touche une carte puis un emplacement surligné. Touche la pioche pour tirer une carte.');
+      return;
+    }
+    announce(window.ikamyPointer?.enabled
+      ? 'Survole une carte puis sa destination. Pour piocher, survole la pioche.'
+      : 'Clique sur une carte pour la déplacer. Pour choisir sa destination, fais-la glisser.');
+  }
+  document.addEventListener('ikamy-pointer-change',explainMouse);
   const restored = restore();
   loadDrawPreference();
   if (!restored) useDeal(rules.shuffledDeck(), +drawSetting.value);
+  if(window.ikamyPointer?.enabled||matchMedia('(pointer:coarse)').matches)explainMouse();
   save();
   render();
   const fitObserver = new ResizeObserver(scheduleBoardFit);
