@@ -17,8 +17,7 @@
                 <div class="col-lg-6 col-lg-offset-3">
                     <div class="ibox float-e-margins" ">
                     <div class="ibox-content">
-                        <p class="text-justify"><?php// echo str_repeat("&nbsp;", 15); ?>
-                         Beloved Mamam Bozorgue </p>
+                        <p class="text-justify">Beloved Mamam Bozorgue</p>
                         <iframe src="https://drive.google.com/file/d/0B71yHaesAeDTSlZndjRCdWxIQ1U/preview" width="640" height="480"></iframe>
                     </div>
                 </div>
@@ -29,8 +28,7 @@
             <div class="col-lg-6 col-lg-offset-3">
                 <div class="ibox float-e-margins" ">
                 <div class="ibox-content">
-                    <p class="text-justify"><?php// echo str_repeat("&nbsp;", 15); ?>
-                        Commemoration Maman Bozorgue </p>
+                    <p class="text-justify">Commemoration Maman Bozorgue</p>
                     <iframe src="https://drive.google.com/file/d/0B71yHaesAeDTNUltdUtwUGJXM0U/preview" width="640" height="480"></iframe>
                 </div>
             </div>

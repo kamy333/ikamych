@@ -67,12 +67,18 @@
 
 
 
-    <?php $pages = ['index', 'index_gallery', 'index_gallery10', 'index_gallery2', 'index_gallery3', 'index_gallery5', 'index_gallery6',
-            'index_gallery7'] ?>
-    <?php if (in_array($active_menu_clean, $pages)) { ?>
-        <?php include(SITE_ROOT . DS . $folder_project_name . DS . 'layouts_addon' . DS . "css_php" . DS . 'blueimpVideo.php'); ?>
-    <?php }
-    unset($pages) ?>
+    <?php
+    // The footer uses the same list to load the lightbox for local photo links.
+    $usesBlueimpGallery = in_array($active_menu_clean, [
+        'index_gallery', 'index_gallery2', 'index_gallery3', 'index_gallery5',
+        'index_gallery6', 'index_gallery7', 'index_gallery10', 'index_gallery12',
+        'index_gallery13', 'index_gallery15', 'index_gallery16',
+        'index_gallery17_xavier', 'index_gallery18_xavier',
+    ], true);
+    if ($usesBlueimpGallery) {
+        include __DIR__ . '/../layouts_addon/css_php/blueimpVideo.php';
+    }
+    ?>
 
     <!--    --><?php //$pages=array('chat') ?>
     <!--    --><?php //if(in_array($active_menu_clean,$pages) ) { ?>

@@ -76,10 +76,11 @@
 <!--<script src="js/demo/peity-demo.js"></script>-->
 
 <?php //--------------------------------------------------------------------------------- ?>
+<?php if (!empty($usesBlueimpGallery)) {
+    include __DIR__ . '/../layouts_addon/js_php/blueimpVideo.php';
+} ?>
 <?php $pages=['index_gallery','index_video','index_gallery2','index_gallery3','index_gallery4','index_gallery5','index_gallery6','index_gallery7'] ?>
 <?php if(in_array($active_menu_clean,$pages) ) { ?>
-    <!-- blueimp gallery -->
-    <?php include (SITE_ROOT.DS.$folder_project_name.DS.'layouts_addon'.DS."js_php".DS.'blueimpVideo.php');?>
     <script>
         $(".hover_img").mouseover(function() {
             $(this).css("width","5em");
@@ -102,7 +103,6 @@
     <!-- Toastr -->
     <script src="<?php echo $path;?>js/plugins/toastr/toastr.min.js"></script>
 <?php include (SITE_ROOT.DS.$folder_project_name.DS.'layouts_addon'.DS."js_php".DS.'toastr.php');?>
- <?php include (SITE_ROOT.DS.$folder_project_name.DS.'layouts_addon'.DS."js_php".DS.'blueimpVideo.php');?>
 
 
 <?php } unset($pages) ?>
