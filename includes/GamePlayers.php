@@ -226,7 +226,7 @@ final class GamePlayers
         global $database;
         if (!preg_match('/^[a-f0-9]{64}$/D', $token)) return null;
         return $database->fetch_array($database->query_prepared(
-            'SELECT id, nickname, credential_version FROM game_players
+            'SELECT id, nickname, credential_version, password_hash IS NOT NULL AS active FROM game_players
              WHERE invitation_hash = ? AND invitation_expires >= UTC_TIMESTAMP() AND suspended_at IS NULL',
             [hash('sha256', $token)]
         )) ?: null;

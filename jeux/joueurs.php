@@ -15,6 +15,7 @@ $available = GamePlayers::available();
 $player = GamePlayers::player();
 $sharedPlayer = isset($player['played_with']) ? $player : null;
 $canManage = GamePlayers::canManage();
+$needsManagerLogin = $available && !$canManage && $session->is_logged_in() && User::is_kamy();
 $games = GameScores::games();
 // Solitaire has live tables but no ranked results or score-reset action.
 $gameTabs = $games + ['solitaire' => 'Solitaire'];
@@ -179,7 +180,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$invitation = $canManage ? ($_SESSION['game_invitation_flash'] ?? '') : '';
+$invitation = $canManage && !$panel ? ($_SESSION['game_invitation_flash'] ?? '') : '';
+$invitedPlayer = $available && $invitation !== '' ? GamePlayers::invitation($invitation) : null;
 $profileChange = $canManage ? match ($_SESSION['game_profile_change'] ?? '') {
     'remove' => ikamy_game_tr('Player profile deleted.', 'Profil joueur supprimé.'),
     'suspend' => ikamy_game_tr('Player profile suspended.', 'Profil joueur suspendu.'),
@@ -187,7 +189,7 @@ $profileChange = $canManage ? match ($_SESSION['game_profile_change'] ?? '') {
     'reset' => ikamy_game_tr('Scores and settings reset.', 'Scores et réglages remis à zéro.'),
     default => '',
 } : '';
-unset($_SESSION['game_invitation_flash'], $_SESSION['game_profile_change']);
+if (!$panel) unset($_SESSION['game_invitation_flash'], $_SESSION['game_profile_change']);
 
 $leaders = $available && $panel !== 'connexion' ? GameScores::leaderboard($game, $board, $groupId) : [];
 $recent = $available && $player && !$panel ? GameScores::latest((int) $player['id'], $game, null, $groupId) : [];
@@ -379,6 +381,8 @@ include NAVPUBLIC;
             <?php endif; ?>
             <?php if ($available && $canManage): ?>
                 <button type="button" class="ikamy-button game-club-manage" data-game-dialog="profils"><?= h(ikamy_game_tr('Manage profiles', 'Gérer les profils')) ?></button>
+            <?php elseif ($needsManagerLogin): ?>
+                <?php require __DIR__ . '/../includes/game_views/reconnexion-profils.php'; ?>
             <?php endif; ?>
             <a class="ikamy-button ikamy-button--primary" href="<?= h($gameUrl) ?>"><?= h(ikamy_game_tr('Play ', 'Jouer à ') . $gameTabs[$game]) ?> <span aria-hidden="true">→</span></a>
         </div>
@@ -482,6 +486,15 @@ include NAVPUBLIC;
         <?php if ($canViewProfiles && $rankedBoards): ?>
             <section class="game-club-panel game-club-section" id="annuaire-joueurs" aria-labelledby="directory-title">
                 <h2 id="directory-title"><?= h(ikamy_game_tr('Player directory', 'Profils joueurs')) ?></h2>
+                <?php if ($canManage || $needsManagerLogin): ?>
+                    <p class="game-club-actions">
+                        <?php if ($canManage): ?>
+                            <button type="button" class="ikamy-button ikamy-button--primary" data-game-dialog="profils" data-game-focus="game-create-name"><?= h(ikamy_game_tr('Add player', 'Ajouter un joueur')) ?></button>
+                        <?php else: ?>
+                            <?php require __DIR__ . '/../includes/game_views/reconnexion-profils.php'; ?>
+                        <?php endif; ?>
+                    </p>
+                <?php endif; ?>
                 <?php if ($profilePlayers): ?>
                     <ul class="game-club-directory">
                         <?php foreach ($profilePlayers as $account): ?>
@@ -568,19 +581,17 @@ include NAVPUBLIC;
                     <form method="dialog"><button class="game-dialog-close" aria-label="<?= h(ikamy_game_tr('Close', 'Fermer')) ?>" type="submit">×</button></form>
                 </div>
                 <div class="game-dialog-content">
-                <p class="game-club-note"><?= h(ikamy_game_tr('Give the player their nickname and invitation link. The link is valid for 7 days and can be used once.', 'Remets au joueur son pseudo et son lien d’invitation. Le lien est valable 7 jours et utilisable une seule fois.')) ?></p>
+                <?php if (!$invitedPlayer): ?>
+                    <p class="game-club-note"><?= h(ikamy_game_tr('After adding a player or requesting a new link, copy the message and send it privately to the player.', 'Après avoir ajouté un joueur ou demandé un nouveau lien, copie le message et envoie-le au joueur en privé.')) ?></p>
+                <?php endif; ?>
                 <?php $fieldError('profile-change'); ?>
                 <?php if ($profileChange): ?>
                     <p class="game-club-notice" role="status"><?= h($profileChange) ?></p>
                 <?php endif; ?>
-                <?php if ($invitation): ?>
-                    <div class="game-club-invitation">
-                        <label for="game-invite-link"><?= h(ikamy_game_tr('Link to share', 'Lien à remettre au joueur')) ?></label>
-                        <div class="game-club-actions">
-                            <input id="game-invite-link" readonly value="<?= h(SITE_URL . '/jeux/joueurs.php#activation=' . $invitation) ?>">
-                            <button class="ikamy-button ikamy-button--quiet" type="button" id="game-invite-copy" data-copied="<?= h(ikamy_game_tr('Link copied', 'Lien copié')) ?>"><?= h(ikamy_game_tr('Copy link', 'Copier le lien')) ?></button>
-                        </div>
-                    </div>
+                <?php if ($invitedPlayer): ?>
+                    <?php require __DIR__ . '/../includes/game_views/invitation-joueur.php'; ?>
+                <?php elseif ($invitation): ?>
+                    <p class="game-club-error" role="alert"><?= h(ikamy_game_tr('This link is no longer valid. Generate a new link for the player.', 'Ce lien n’est plus valide. Génère un nouveau lien pour le joueur.')) ?></p>
                 <?php endif; ?>
                 <form method="post" action="<?= h($url) ?>#profils" class="game-club-form game-club-create">
                     <input type="hidden" name="action" value="invite">
@@ -661,7 +672,7 @@ include NAVPUBLIC;
     <?php endif; ?>
 </main>
 <script src="/jeux/connexion-joueur.js?v=2" defer></script>
-<script src="/jeux/joueurs.js?v=6" defer></script>
+<script src="/jeux/joueurs.js?v=8" defer></script>
 <script src="/jeux/game-replays.js?v=2" defer></script>
 <script src="/jeux/game-live.js?v=2" defer></script>
 <script src="/jeux/game-translations.js?v=14" defer></script>

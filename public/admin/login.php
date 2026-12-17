@@ -3,8 +3,14 @@ require_once("../../includes/initialize.php");
 $blacklist_ip = new BlacklistIp();
 $blacklist_ip->block_blacklisted_ips();
 
-if ($session->is_logged_in()) {
+if ($session->has_valid_login()) {
     redirect_to(login_redirect_url("index.php"));
+}
+if ($session->is_logged_in()) {
+    // Start a fresh login after an expired session, keeping the validated destination.
+    $loginUrl = append_query_param('/public/admin/login.php', 'return_to', login_return_to());
+    $session->end_session();
+    redirect_to($loginUrl);
 }
 
 $username = "";

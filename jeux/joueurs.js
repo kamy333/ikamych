@@ -7,10 +7,14 @@
   };
   for (const trigger of dialogTriggers) {
     const dialog = document.getElementById(trigger.dataset.gameDialog);
-    trigger.addEventListener('click', () => openDialog(dialog));
-    dialog?.addEventListener('close', () => {
+    trigger.addEventListener('click', () => {
+      openDialog(dialog);
+      if (trigger.dataset.gameFocus) document.getElementById(trigger.dataset.gameFocus)?.focus();
+    });
+  }
+  for (const dialog of document.querySelectorAll('.game-club-dialog')) {
+    dialog.addEventListener('close', () => {
       if (location.hash === '#' + dialog.id) history.replaceState(history.state, '', location.pathname + location.search);
-      trigger.focus({preventScroll: true});
     });
   }
   openDialog(document.getElementById(location.hash.slice(1)));
@@ -89,14 +93,21 @@
 
   const copy = document.querySelector('#game-invite-copy');
   copy?.addEventListener('click', async () => {
-    const link = document.querySelector('#game-invite-link');
+    const message = document.querySelector('#game-invite-message');
+    const status = document.querySelector('#game-invite-status');
+    let copied = false;
     try {
-      await navigator.clipboard.writeText(link.value);
+      await navigator.clipboard.writeText(message.value);
+      copied = true;
     } catch {
-      link.focus();
-      link.select();
-      if (!document.execCommand('copy')) return;
+      message.focus();
+      message.select();
+      try {
+        copied = document.execCommand('copy');
+      } catch {
+        // Leave the text selected for manual copying.
+      }
     }
-    copy.textContent = copy.dataset.copied;
+    status.textContent = copied ? status.dataset.copied : status.dataset.manual;
   });
 })();

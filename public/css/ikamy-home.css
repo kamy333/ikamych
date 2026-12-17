@@ -346,7 +346,7 @@
 .game-club-player-picker button[hidden] { display: none; }
 .game-club-player-picker .game-club-note { margin: 7px 0 0; }
 .game-club form label, .game-club-invitation label { margin: 0; color: var(--ikamy-ink); }
-.game-club input:not([type="hidden"]), .game-club select {
+.game-club input:not([type="hidden"]), .game-club select, .game-club-invitation textarea {
     width: 100%;
     min-width: 0;
     min-height: 44px;
@@ -405,6 +405,7 @@
 }
 .game-club-invitation { margin-bottom: 14px; padding: 12px; border-radius: 9px; background: var(--ikamy-tint); }
 .game-club-invitation input { flex: 1 1 260px; }
+.game-club-invitation textarea { display: block; margin: 8px 0 12px; resize: vertical; overflow-wrap: anywhere; }
 .game-club-roster { display: grid; gap: 5px; list-style: none; margin: 14px 0 0; padding: 0; }
 .game-club-roster li {
     display: flex;

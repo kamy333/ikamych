@@ -6,7 +6,8 @@ require_once dirname(__DIR__) . '/includes/GameLanguage.php';
 
 header('Cache-Control: private, no-store');
 $liveAvailable = GamePlayers::available();
-$canWatch = $liveAvailable && (GamePlayers::player() !== null || GamePlayers::canManage());
+$canManage = $liveAvailable && GamePlayers::canManage();
+$canWatch = $liveAvailable && (GamePlayers::player() !== null || $canManage);
 $liveToken = $canWatch ? GamePlayers::csrf() : null;
 
 $layout_context = 'public';
@@ -86,6 +87,11 @@ include NAVPUBLIC;
                 <?php echo h(ikamy_game_tr('Players and leaderboards', 'Joueurs et classements')); ?>
                 <span aria-hidden="true">→</span>
             </a>
+            <?php if ($canManage): ?>
+                <a class="ikamy-button ikamy-button--quiet" href="/jeux/joueurs.php#profils"><?= h(ikamy_game_tr('Add player', 'Ajouter un joueur')) ?></a>
+            <?php elseif ($liveAvailable && $session->is_logged_in() && User::is_kamy()): ?>
+                <?php require __DIR__ . '/../includes/game_views/reconnexion-profils.php'; ?>
+            <?php endif; ?>
             <a class="ikamy-button ikamy-button--quiet" href="/jeux/groupes.php"><?= h(ikamy_game_tr('Game groups', 'Groupes de jeux')); ?></a>
             <a class="ikamy-button ikamy-button--quiet" href="/public/index.php">
                 <?php echo h(ikamy_game_tr('Back to Home', 'Retour à l’accueil')); ?>
