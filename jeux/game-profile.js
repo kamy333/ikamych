@@ -51,10 +51,12 @@
     });
     if (response.status === 403) {
       scope.sessionEnded = true;
+      if (scope === current) document.dispatchEvent(new Event('game-session-ended'));
       announce('Session de jeu terminée. Reconnecte-toi pour synchroniser.', scope);
     }
     if (response.status === 409) {
       scope.sessionEnded = true;
+      if (scope === current) document.dispatchEvent(new Event('game-session-ended'));
       announce('Ce jeu a été remis à zéro. Recharge la page pour jouer.', scope);
     }
     if (action === 'score' && (payload.duel || replayGames.includes(scope.game)) && response.ok) {
@@ -148,6 +150,7 @@
   }
 
   function record(attempt, board, score, total = null, replay = null) {
+    if (window.IKPair?.record(attempt, board, score)) return;
     if (!current.player || !attempt) return;
     const key = current.queuePrefix + attempt + '.' + board;
     const result = {attempt, board, score, total, duel: window.gameDuel?.take(attempt)};
@@ -234,9 +237,10 @@
         location.reload();
         return null;
       }
-      if (!current.player) return null;
+      if (!current.player && !window.IKPair?.armed) return null;
       const attempt = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
-      window.gameDuel?.begin(attempt);
+      if (window.IKPair?.friendly) window.IKPair.begin(attempt);
+      else window.gameDuel?.begin(attempt);
       return attempt;
     },
     record
@@ -397,10 +401,24 @@
         }
       } catch {}
     }
+    function showConnection() {
+      const {player, sessionEnded} = current;
+      const connected = !!player && !sessionEnded;
+      const language = window.gameLanguage?.current ?? document.documentElement.lang;
+      const online = language === 'fr' ? 'En ligne' : 'Online';
+      const profile = language === 'en' ? 'Profile' : language === 'pt-BR' ? 'Perfil' : 'Profil';
+      label.textContent = connected && !player.played_with ? online : profile;
+      account.dataset.connected = String(connected);
+      account.translate = false;
+      const details = language === 'en' ? 'Profile, online players and settings'
+        : language === 'pt-BR' ? 'Perfil, jogadores online e configurações' : 'Profil, joueurs en ligne et réglages';
+      window.setGameIcon(account, 'account', connected ? [player.nickname, player.played_with ? profile : online, details].join(' · ') : details);
+    }
+    document.addEventListener('game-language-change', showConnection);
+    document.addEventListener('game-session-ended', showConnection);
     function renderPlayer() {
       const {player, picker} = current;
-      window.setGameIcon(account, 'account', 'Profil et réglages');
-      account.dataset.connected = String(Boolean(player));
+      showConnection();
       if (picker) {
         const select = playerDisplay.querySelector('select') ?? document.createElement('select');
         select.id = 'game-active-player';
@@ -431,7 +449,10 @@
           });
         }
       } else {
-        const identity = document.createElement('span');
+        const identity = document.createElement('button');
+        identity.type = 'button';
+        identity.setAttribute('aria-haspopup', 'dialog');
+        identity.addEventListener('click', () => account.click());
         identity.className = 'game-player-name';
         identity.textContent = player?.nickname ?? 'Invité';
         identity.translate = !player;

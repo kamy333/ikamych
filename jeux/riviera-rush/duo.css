@@ -97,3 +97,52 @@ body.rr-active #world {cursor:default}
  .rr-controls{--side:7px}
  .rr-controls button{width:clamp(44px,12vw,54px);height:50px}
 }
+
+/* Select the camera arrangement independently on each device. */
+#rr-menu .rr-layout{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+#rr-menu .rr-layout button{margin:0;gap:8px;padding-inline:7px;font-size:14px}
+#rr-menu .rr-layout button::before{content:"";flex:none;width:24px;height:18px;border:2px solid;border-radius:4px;background:linear-gradient(90deg,transparent 46%,currentColor 46% 54%,transparent 54%)}
+#rr-menu .rr-layout [data-view=stack]::before{background:linear-gradient(transparent 44%,currentColor 44% 56%,transparent 56%)}
+#rr-menu .rr-layout [aria-pressed=true]{background:#123942;border-color:var(--aqua);color:var(--aqua)}
+#rr-tools{margin-top:12px}
+#rr-solo-duo{color:var(--aqua)}
+#rr-menu #rr-stop,#rr-solo-stop{color:#ffb3aa;border-color:#aa6479}
+#rr-confirm h2{font-size:24px;line-height:1.2;transform:none;text-align:center}
+#rr-confirm #rr-accept{color:#18132e;background:var(--gold)}
+body.rr-side main{--race-bar:max(44px,calc(40px + env(safe-area-inset-top)))}
+body.rr-side #world{top:var(--race-bar);height:calc(100% - var(--race-bar))}
+#split.side{padding-top:var(--race-bar);grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr}
+#split.side #rr-line{top:0;transform:none;height:var(--race-bar);padding-top:env(safe-area-inset-top)}
+#split.side .rr-view{border:0;--side:clamp(6px,1vw,18px)}
+#split.side .rr-view:first-child{border-right:2px solid #130e29}
+#split.side .rr-view[data-seat="1"]{border-left:2px solid #130e29}
+#split.side .rr-hud{top:clamp(5px,1.4vh,12px)}
+#split.side .rr-info{max-width:57%}
+#split.side .rr-track{width:clamp(52px,10vw,165px)}
+#split.side .rr-mouse-badge{top:calc(100% + 6px);left:0;transform:none}
+#split.side .rr-controls{bottom:max(9px,env(safe-area-inset-bottom))}
+#split.side .rr-controls button{width:clamp(44px,6vw,65px)}
+#split.side .rr-controls{gap:4px}
+#split.side .rr-controls div{gap:4px}
+@media(max-width:920px){
+ #split.side .rr-info,#split.side .rr-speed{font-size:clamp(12px,1.8vw,16px);padding:5px 6px}
+ #split.side .rr-hud{gap:2px}
+ #split.side .rr-mouse-badge{font-size:11px}
+}
+@media(max-width:455px){
+ #split.side .rr-controls{flex-direction:column;align-items:center}
+ #split.side .rr-controls div{justify-content:space-between;width:100%}
+ #split.side .rr-controls div:first-child{order:2}
+ #split.side .rr-hud{flex-direction:column;align-items:start}
+ #split.side .rr-info,#split.side .rr-speed{max-width:100%}
+ #split.side .rr-speed{display:flex;align-items:center;gap:3px}
+ #split.side .rr-track{margin:0 0 0 3px}
+ #rr-menu .rr-layout button{font-size:13px;padding-inline:4px;gap:5px}
+}
+@media(max-width:620px){
+ #two::before{display:none}
+ #start #two{font-size:14px;padding-inline:9px}
+}
+@media(max-width:1120px){
+ .desktop span{padding-inline:10px;font-size:12px}
+}

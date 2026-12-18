@@ -120,7 +120,8 @@
     const owner=profile.liveProfile();
     if(!quiet){body.replaceChildren();status.textContent=''}
     if(!owner){
-      note(body,'Connecte-toi avec ton profil joueur pour créer ou rejoindre un défi.');
+      button(body,'Inviter un joueur',()=>window.IKPair.launch('duel'),true);
+      note(body,'Pour un défi classé, connecte ton profil joueur. Tu peux aussi inviter un ami sans compte.');
       button(body,'Me connecter',()=>{closeAll();document.querySelector('[data-game-icon="account"]')?.click()},true);
       return;
     }
@@ -136,10 +137,11 @@
       shown=hash;body.replaceChildren();
       status.textContent=opening||(quiet?'Le défi a été mis à jour.':'');opening=null;
       if(action==='create')selected=data.code;
-      button(body,'Créer ou retrouver mon invitation',()=>load('create'),true);
+      button(body,'Inviter un joueur',()=>window.IKPair.launch('duel'),true);
+      button(body,'Lien classé entre profils',()=>load('create'));
       button(body,'Actualiser',()=>load('list',selected||invite||''));
       if(code&&action!=='cancel'&&!data.matches.some(m=>m.code===code))note(body,'Cette invitation est fermée ou indisponible.');
-      if(!data.matches.length)note(body,'Aucun défi pour le moment. Crée une invitation et envoie le lien à ton adversaire.');
+      if(!data.matches.length)note(body,'Aucun défi classé en cours. Invite un joueur connecté ou partage un lien.');
       data.matches.forEach(show);
     }catch{
       if(seq!==request)return;

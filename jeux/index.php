@@ -26,6 +26,14 @@ $Nav->path_public = MY_URL_PUBLIC;
 $Nav->path_admin = MY_URL_ADMIN;
 
 $games = [
+    'demain-a-deux' => [
+        'title' => 'Demain à deux',
+        'description' => [
+            'Trie les déchets, organise les trajets et décide de l’avenir de la vallée. Quatre saisons à explorer en solo ou à deux sur le même écran.',
+            'Sort waste, plan journeys and debate the future of the valley. Play in French, solo or with a friend on the same screen.',
+            'Separe os resíduos, planeje trajetos e debata o futuro do vale. Jogue em francês, sozinho ou em dupla na mesma tela.',
+        ][espritLanguage()],
+    ],
     'port-azur' => [
         'title' => 'Port Azur',
         'description' => ikamy_game_tr('Drive along the coast, fight drones and uncover a mystery in six missions. Mouse controls and turn-based challenges.',
@@ -134,15 +142,16 @@ include NAVPUBLIC;
 
 <main class="ikamy-home ikamy-games" aria-labelledby="games-title" lang="<?= h(ikamy_game_language()); ?>" data-game-language-page>
     <header class="ikamy-games__header">
-        <h1 id="games-title"><?php echo h($public_page_title); ?></h1>
+        <h1 id="games-title"><?php echo h($public_page_title); ?> <span role="status" id="games-count"></span></h1>
         <p><?php echo h(ikamy_game_tr(
             'Choose a game and play in your browser.',
             'Choisis un jeu et joue directement dans ton navigateur.'
         )); ?></p>
+        <div class="game-language-slot" data-game-language></div>
         <div class="game-club-actions game-club-entry">
-            <div class="game-language-slot" data-game-language></div>
             <a class="ikamy-button ikamy-button--primary" href="/jeux/joueurs.php">
-                <?php echo h(ikamy_game_tr('Players and leaderboards', 'Joueurs et classements')); ?>
+                <span class="games-label-full"><?php echo h(ikamy_game_tr('Players and leaderboards', 'Joueurs et classements')); ?></span>
+                <span class="games-label-short"><?= h(['Classements','Leaderboards','Classificação'][espritLanguage()]) ?></span>
                 <span aria-hidden="true">→</span>
             </a>
             <?php if ($canManage): ?>
@@ -150,9 +159,13 @@ include NAVPUBLIC;
             <?php elseif ($liveAvailable && $session->is_logged_in() && User::is_kamy()): ?>
                 <?php require __DIR__ . '/../includes/game_views/reconnexion-profils.php'; ?>
             <?php endif; ?>
-            <a class="ikamy-button ikamy-button--quiet" href="/jeux/groupes.php"><?= h(ikamy_game_tr('Game groups', 'Groupes de jeux')); ?></a>
-            <a class="ikamy-button ikamy-button--quiet" href="/public/index.php">
-                <?php echo h(ikamy_game_tr('Back to Home', 'Retour à l’accueil')); ?>
+            <a class="ikamy-button ikamy-button--quiet" href="/jeux/groupes.php">
+                <span class="games-label-full"><?= h(ikamy_game_tr('Game groups', 'Groupes de jeux')); ?></span>
+                <span class="games-label-short"><?= h(['Groupes','Groups','Grupos'][espritLanguage()]) ?></span>
+            </a>
+            <a class="ikamy-button ikamy-button--quiet games-home" href="/public/index.php">
+                <i class="fa fa-home" aria-hidden="true"></i>
+                <span><?php echo h(ikamy_game_tr('Back to Home', 'Retour à l’accueil')); ?></span>
             </a>
         </div>
     </header>
@@ -160,22 +173,25 @@ include NAVPUBLIC;
     <?php if ($canWatch): ?>
         <section class="game-live ikamy-games__live" data-game-live="all" data-token="<?= h($liveToken) ?>"
                  aria-labelledby="games-live-title" translate="no" hidden></section>
-    <?php elseif ($liveAvailable): ?>
-        <div class="ikamy-games__live-login">
-            <button type="button" id="games-live-login" aria-haspopup="dialog">
-                <?= h(ikamy_game_tr('Sign in to watch live games', 'Me connecter pour regarder les parties en direct')) ?>
-                <span aria-hidden="true">→</span>
-            </button>
-        </div>
     <?php endif; ?>
 
-    <div class="esprit-filter">
-        <label for="games-find"><?= h(['Rechercher un jeu','Find a game','Buscar um jogo'][espritLanguage()]) ?></label>
-        <input type="search" id="games-find" maxlength="60" autocomplete="off">
-        <span role="status" id="games-count"></span>
+    <div class="esprit-filter" role="search">
+        <label for="games-find" class="sr-only"><?= h(['Rechercher un jeu','Find a game','Buscar um jogo'][espritLanguage()]) ?></label>
+        <i class="fa fa-search" aria-hidden="true"></i>
+        <input type="search" id="games-find" maxlength="60" autocomplete="off" aria-controls="games-grid"
+               placeholder="<?= h(['Rechercher un jeu','Find a game','Buscar um jogo'][espritLanguage()]) ?>">
+        <div class="games-view" role="group" aria-label="<?= h(['Affichage','View','Visualização'][espritLanguage()]) ?>">
+            <?php foreach (['grid' => ['Grille','Grid','Grade'], 'list' => ['Liste','List','Lista']] as $view => $labels): ?>
+                <button type="button" data-view="<?= $view ?>" aria-controls="games-grid"
+                        aria-pressed="<?= $view === 'grid' ? 'true' : 'false' ?>" title="<?= h($labels[espritLanguage()]) ?>">
+                    <i class="fa fa-<?= $view === 'grid' ? 'th-large' : 'list' ?>" aria-hidden="true"></i>
+                    <span><?= h($labels[espritLanguage()]) ?></span>
+                </button>
+            <?php endforeach; ?>
+        </div>
     </div>
-    <style>.esprit-filter{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:10px 0 20px;font-weight:700}.esprit-filter input{min-height:43px;border-radius:12px;border:1px solid #879cac;color:#15334a;padding:6px 12px;background:white;width:min(100%,300px)}.ikamy-games__grid article{display:flex;flex-direction:column}.ikamy-games__grid article .ikamy-games__card{height:auto;flex:1}.ikamy-games__grid article[hidden]{display:none}</style>
-    <div class="ikamy-games__grid">
+    <p id="games-empty" hidden><?= h(['Aucun jeu trouvé. Essaie un autre titre.', 'No games found. Try another title.', 'Nenhum jogo encontrado. Tente outro título.'][espritLanguage()]) ?></p>
+    <div class="ikamy-games__grid" id="games-grid">
         <?php foreach ($games as $slug => $game) {
             $game_url = '/jeux/' . rawurlencode($slug) . '/';
             $play_label = $game['play_label'] ?? ikamy_game_tr('Play ', 'Jouer à ') . $game['title'];
@@ -193,8 +209,21 @@ include NAVPUBLIC;
                         </span>
                     </div>
                 </a>
-                <?php if (in_array($slug, ['port-azur', 'riviera-rush', 'pacman'], true)): ?>
-                    <a href="<?= h($game_url) ?>#defis" class="ikamy-button ikamy-button--quiet" style="display:flex;justify-content:center;margin:8px 0" data-ik-duel aria-label="<?= h(ikamy_game_tr('Two-player challenges','Défis à deux').' · '.$game['title']) ?>"><?= h(ikamy_game_tr('Two-player challenges','Défis à deux')) ?> &nbsp; →</a>
+                <?php if (in_array($slug, ['demain-a-deux', 'port-azur', 'riviera-rush', 'pacman'], true)): ?>
+                    <div class="games-duo">
+                        <?php if ($slug === 'demain-a-deux' || $slug === 'riviera-rush'): ?>
+                            <a href="<?= h($game_url) ?>#duo" class="ikamy-button ikamy-button--primary" data-ik-duel
+                               aria-label="<?= h(ikamy_game_tr('Play together', 'Jouer à deux').' · '.$game['title']) ?>">
+                                <i class="fa fa-users" aria-hidden="true"></i> Duo
+                            </a>
+                        <?php endif; ?>
+                        <?php if ($slug !== 'demain-a-deux'): ?>
+                            <a href="<?= h($game_url) ?>#defis" class="ikamy-button ikamy-button--quiet" data-ik-duel
+                               aria-label="<?= h(ikamy_game_tr('Two-player challenges','Défis à deux').' · '.$game['title']) ?>">
+                                <i class="fa fa-trophy" aria-hidden="true"></i> <?= h(['Défis','Challenges','Desafios'][espritLanguage()]) ?>
+                            </a>
+                        <?php endif; ?>
+                    </div>
                 <?php endif; ?>
             </article>
         <?php } ?>
@@ -203,6 +232,17 @@ include NAVPUBLIC;
 <script>
 (()=>{
  const cards=[...document.querySelectorAll('[data-game-slug]')], input=document.getElementById('games-find');
+ const grid=document.getElementById('games-grid'), views=document.querySelectorAll('.games-view button');
+ const preference='ikamy.games.catalogue.view';
+ function setView(view){
+   grid.dataset.view=view==='list'?'list':'grid';
+   for(const button of views)button.setAttribute('aria-pressed',String(grid.dataset.view===button.dataset.view));
+ }
+ try{setView(localStorage.getItem(preference))}catch{}
+ for(const button of views)button.onclick=()=>{
+   setView(button.dataset.view);
+   try{localStorage.setItem(preference,grid.dataset.view)}catch{}
+ };
  const normal=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  input.oninput=()=>{
    let n=0;
@@ -210,7 +250,8 @@ include NAVPUBLIC;
      card.hidden=!normal(card.querySelector('h2').textContent).includes(normal(input.value.trim()));
      if(!card.hidden)n++;
    }
-   document.getElementById('games-count').textContent=n+' / '+cards.length;
+   document.getElementById('games-count').textContent=input.value.trim()?n+' / '+cards.length:String(n);
+   document.getElementById('games-empty').hidden=n>0;
  };
  input.oninput();
 })();
@@ -220,15 +261,10 @@ include NAVPUBLIC;
 <script src="/jeux/game-language.js?v=20" defer></script>
 <?php if ($canWatch): ?>
 <script src="/jeux/game-live.js?v=4" defer></script>
-<?php elseif ($liveAvailable): ?>
+<?php endif; ?>
+<?php if ($liveAvailable): ?>
 <script src="/jeux/connexion-joueur.js?v=2" defer></script>
-<script src="/jeux/game-window.js?v=3" defer></script>
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-    const open = window.createGameWindow('pacman', () => location.reload(), {personalLogin: true});
-    document.getElementById('games-live-login').addEventListener('click', () => open('connexion'));
-});
-</script>
+<script src="/jeux/game-window.js?v=4" defer></script>
 <?php endif; ?>
 
 <?php include FOOTERPUBLIC; ?>

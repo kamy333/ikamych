@@ -20,7 +20,7 @@ if (($_SERVER['HTTP_X_RIVIERA_RACE']??'')!=='1' ||
 $data = json_decode(file_get_contents('php://input',false,null,0,1025),true,4);
 $action = $data['action']??'';
 $code = $data['code']??'';
-if (!in_array($action,['create','join','sync','start','leave','rematch'],true) ||
+if (!in_array($action,['create','join','sync','start','pause','resume','leave','rematch'],true) ||
     ($action!=='create' && (!is_string($code)||!preg_match('/^[a-f0-9]{32}$/D',$code)))) raceError('invalid',422);
 
 $lib=dirname(__DIR__,2).'/includes/';

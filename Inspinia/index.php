@@ -2,6 +2,11 @@
 
 <?php include(HEADER_PUBLIC); ?>
 <?php include_once(NAV_PUBLIC) ?>
+    <a class="inspinia-games" href="/jeux/">
+        <i class="fa fa-gamepad" aria-hidden="true"></i>
+        <?= h(ikamy_tr('Browse games', 'Accéder aux jeux')) ?>
+        <i class="fa fa-long-arrow-right" aria-hidden="true"></i>
+    </a>
 <?php echo gallery_button(); ?>
     <div class="pull-right">
         <p class="text-center" style="font-size:1em"><?php echo ikamy_te('Music here!'); ?></p>
@@ -22,6 +27,32 @@
     </div>
 
     <style>
+        .inspinia-games {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+            width: fit-content;
+            margin: 18px auto 0;
+            padding: 12px 22px;
+            border-radius: 12px;
+            background: linear-gradient(120deg, #0633b7, #0962c7);
+            box-shadow: 0 5px 14px #0633b726;
+            color: white;
+            font-size: 17px;
+            font-weight: 700;
+        }
+        .inspinia-games .fa-gamepad { font-size: 26px; }
+        .inspinia-games:is(:hover, :focus) {
+            background: #062f94;
+            color: white;
+            text-decoration: none;
+        }
+        .inspinia-games:focus-visible { outline: 3px solid #0646c7; outline-offset: 3px; }
+        @media (max-width: 760px) {
+            .inspinia-games { width: 100%; }
+        }
+
         .thumb {
             width: 150px;
             height: 150px;

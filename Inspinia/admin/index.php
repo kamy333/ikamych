@@ -16,6 +16,13 @@ if(User::is_employee() || !User::is_admin() ||  User::is_secretary()){ redirect_
 <?php include(SIDEBAR) ?>
 <?php include(NAV) ?>
 
+    <div class="text-center m-t-md">
+        <a class="btn btn-success btn-lg" href="/jeux/">
+            <i class="fa fa-gamepad fa-lg m-r-xs" aria-hidden="true"></i>
+            <strong><?= h(ikamy_tr('Go to games', 'Aller au jeu')) ?></strong>
+            <i class="fa fa-long-arrow-right m-l-xs" aria-hidden="true"></i>
+        </a>
+    </div>
 
 <!--    <div class="wrapper wrapper-content animated fadeInRight">-->
 <!--        <div class="row">-->

@@ -42,6 +42,11 @@ foreach ($gallery_folders as $folder => $description) {
 ?>
 
 <main class="ikamy-home">
+    <a class="ikamy-button ikamy-button--primary ikamy-home__games" href="/jeux/">
+        <i class="fa fa-gamepad" aria-hidden="true"></i>
+        <?= h(ikamy_tr('Browse games', 'Accéder aux jeux')) ?>
+        <i class="fa fa-long-arrow-right" aria-hidden="true"></i>
+    </a>
     <section class="ikamy-home__hero" aria-labelledby="home-title">
         <div class="ikamy-home__copy">
             <p class="ikamy-home__years">1932–2025</p>

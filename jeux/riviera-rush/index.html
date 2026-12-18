@@ -189,7 +189,7 @@ body[data-cinema] #drive{display:none}
 }
 </style>
 
-<link rel="stylesheet" href="/jeux/game-profile.css?v=13">
+<link rel="stylesheet" href="/jeux/game-profile.css?v=14">
 <script src="/jeux/profil-jeu.php?jeu=riviera-rush"></script>
 <style>#club{display:flex;align-items:center;gap:8px;min-width:0;--game-hit-size:42px}
 #club [data-game-player-slot]{min-width:0}
@@ -248,8 +248,8 @@ body[data-cinema] #drive{display:none}
 </style>
 <link rel="stylesheet" href="/jeux/game-language.css?v=2">
 <link rel="stylesheet" href="/jeux/esprit/legacy.css?v=1">
-<link rel="stylesheet" href="duo.css?v=3">
-<script defer src="duo.js?v=3"></script>
+<link rel="stylesheet" href="duo.css?v=4">
+<script defer src="duo.js?v=5"></script>
 <script defer src="/jeux/game-translations.js?v=18"></script>
 <script defer src="/jeux/game-language.js?v=20"></script>
 </head>
@@ -294,7 +294,7 @@ body[data-cinema] #drive{display:none}
   <div class="dash"><div><span id="velocity">0</span> KM/H</div><div id="meter"></div><div id="drive" role="status"></div></div>
  </div>
  <div id="bonus" role="status"></div>
- <div id="start"><button class="play" id="go"><i></i>Jouer</button><button id="two" translate="no" hidden>À deux</button></div>
+ <div id="start"><button class="play" id="go"><i></i>Solo</button><button id="two" translate="no" hidden>Jouer à deux</button></div>
  <section id="split" translate="no" hidden>
   <div class="rr-view" data-seat="0"></div>
   <div class="rr-view" data-seat="1"></div>
@@ -303,6 +303,10 @@ body[data-cinema] #drive{display:none}
  </section>
 </main>
 <dialog id="rr-menu" translate="no" aria-labelledby="rr-title"></dialog>
+<dialog id="rr-confirm" translate="no" aria-labelledby="rr-question">
+ <h2 id="rr-question"></h2><p></p>
+ <div class="actions"><button id="rr-cancel"></button><button id="rr-accept"></button></div>
+</dialog>
 <section id="cinema" hidden aria-label="Replay de la course">
  <div class="film-heading"><strong id="filmTitle"></strong><button id="filmExit">Retour</button></div>
  <div id="filmControls" hidden>
@@ -319,7 +323,7 @@ body[data-cinema] #drive{display:none}
  <span><em>↔</em> <b>Changer de voie</b></span>
  <span><em>↑</em> <b>Accélérer</b></span>
  <span><em>↓</em> <b>Freiner</b> puis <b>↓ Reculer</b></span>
- <span><kbd>P</kbd>Pause</span>
+ <span><kbd>P</kbd><b id="pause-hint" translate="no">ou clic droit · Pause</b></span>
  </div>
  <div class="pad" aria-label="Commandes tactiles">
   <button data-dir="left" aria-label="Gauche"><svg><use href="#arrow"/></svg></button>
@@ -333,6 +337,7 @@ body[data-cinema] #drive{display:none}
  <section id="guide">
    <p>Double les voitures pour gagner <b>100 points</b> par dépassement. Un passage serré vaut le double. Tu as trois vies.</p>
    <div id="mouseTip">
+    <p translate="no" id="rr-help"></p>
     <p><b>Souris sans clic</b> · Un petit mouvement à gauche ou à droite change de voie. Pousse la souris pour accélérer ou tire-la vers toi pour freiner.</p>
     <p>À l’arrêt, tire encore une fois pour reculer de 5 m au maximum. Pousse pour repartir, puis à nouveau pour accélérer.</p>
     <div class="tuning"><label for="sensitivity">Mouvement minimum</label>
@@ -354,6 +359,9 @@ body[data-cinema] #drive{display:none}
  <section id="result"><div id="total"></div><p id="stats"></p></section>
  <div id="outcome" hidden><p id="racer"></p><div id="feedback"></div></div>
  <div class="actions"><button id="primary" class="play"></button><button id="review" hidden>Revoir ma course</button><button id="ranking" hidden>Voir le classement</button><button id="signIn" hidden>Me connecter</button><button id="again">Recommencer</button><button id="home">Accueil</button></div>
+ <div class="actions" id="rr-tools" translate="no" hidden>
+  <button id="rr-solo-stop"></button><button id="rr-solo-duo"></button><button id="rr-reload"></button>
+ </div>
 </dialog>
 <script>
 'use strict';
@@ -596,10 +604,11 @@ function backdrop(w,h){
 function resize(){
   const rect=world.getBoundingClientRect();
   if(!rect.height)return;
-  const views=splitRace?2:1;
-  const scale=Math.min(1.1,(splitRace?310:416)*views/rect.height,1040/rect.width);
-  W=world.width=round(rect.width*scale);H=round(rect.height*scale/views);
-  world.height=H*views;
+  const columns=splitRace?.sideBySide()?2:1;
+  const rows=splitRace&&columns===1?2:1;
+  const scale=Math.min(1.1,(splitRace?310:416)*rows/rect.height,1040/rect.width);
+  W=round(rect.width*scale/columns);H=round(rect.height*scale/rows);
+  world.width=W*columns;world.height=H*rows;
   ctx.imageSmoothingEnabled=false;
   horizon=round(H*(W<H?.4:.43));
   ground=round(H*(splitRace && W<1.8*H ? .705 : W<H?.755:.776))-horizon;
@@ -1150,7 +1159,10 @@ function panel(next){
       state.attempt=null;
     }
   }
-  $('#home').hidden=guide;
+  $('#home').hidden=guide||next==='pause';
+  $('#rr-tools').hidden=false;
+  $('#rr-solo-stop').hidden=next!=='pause';
+  $('#rr-solo-duo').hidden=guide;
   menu.showModal();menu.scrollTop=0;
 }
 function primary(){
@@ -1250,7 +1262,7 @@ function touchDir(e){
   highlight();
 }
 pad.onpointerdown=e=>{
-  if(!e.target.closest('[data-dir]'))return;
+  if(e.button!==0||!e.target.closest('[data-dir]'))return;
   e.preventDefault();pad.setPointerCapture(e.pointerId);touchDir(e);
   const dir=fingers.get(e.pointerId);
   if(dir==='left'||dir==='right'){
@@ -1297,7 +1309,15 @@ pad.addEventListener('ikamy-step',e=>{
 });
 document.addEventListener('pointermove',steer);
 document.documentElement.addEventListener('pointerleave',()=>{origin=null;lastGesture=''});
-world.oncontextmenu=pad.oncontextmenu=e=>e.preventDefault();
+document.addEventListener('contextmenu',event=>{
+  if(spectator||event.pointerType==='touch'||event.target.closest('input,select,a,[contenteditable],#broadcast,.game-dialog,#rr-confirm'))return;
+  if(mode==='run'||mode==='pause'){
+    event.preventDefault();
+    if(mode==='run')panel('pause');else primary();
+  }else if(splitRace?.togglePause()){
+    event.preventDefault();
+  }
+});
 world.onauxclick=e=>e.preventDefault();
 function up(e){
   const tap=taps.get(e.pointerId);

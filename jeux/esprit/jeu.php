@@ -14,7 +14,7 @@ $names=array_map(static fn($info)=>array_slice($info,0,4),espritTitles());
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title><?= htmlspecialchars($spec[$language]) ?> | iKamy.ch</title>
 <link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="/jeux/game-profile.css?v=13">
+<link rel="stylesheet" href="/jeux/game-profile.css?v=14">
 <link rel="stylesheet" href="/jeux/game-language.css?v=2">
 <link rel="stylesheet" href="/jeux/esprit/atelier.css?v=2">
 <script>window.dailyConfig=<?= json_encode(['titles'=>$names,'game'=>$exercise,'day'=>espritDay(),'board'=>espritBoard($exercise)],JSON_HEX_TAG) ?>;</script>

@@ -23,6 +23,11 @@ include(NAVPUBLIC);
     <header class="ikamy-dashboard__header">
         <h1><?php echo ikamy_te('Tableau de bord'); ?></h1>
         <nav class="ikamy-dashboard__tools" aria-label="<?php echo ikamy_te('Options du tableau de bord'); ?>">
+            <a class="ikamy-button ikamy-button--primary" href="/jeux/">
+                <i class="fa fa-gamepad fa-lg" aria-hidden="true"></i>
+                <?= h(ikamy_tr('Go to games', 'Aller au jeu')) ?>
+                <i class="fa fa-long-arrow-right" aria-hidden="true"></i>
+            </a>
             <a class="ikamy-button ikamy-button--quiet" href="/public/index.php">
                 <i class="fa fa-home" aria-hidden="true"></i> <?php echo ikamy_te('Accueil du site'); ?>
             </a>

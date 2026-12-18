@@ -114,6 +114,21 @@ button.game-icon-button[data-live-label]::after {
   .game-icon-button:hover::after { visibility: visible; }
 }
 
+button.game-icon-button[data-game-icon="account"][data-connected="true"] {
+  background: #087451 !important;
+  border-color: #6cedb6 !important;
+  color: white !important;
+}
+button.game-icon-button[data-game-icon="account"][data-connected="true"]:is(:hover,:focus-visible) {
+  background: #056242 !important;
+}
+button.game-icon-button[data-game-icon="account"]::after {
+  max-width: min(230px, 55vw);
+  width: max-content;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+button.game-player-name { display: block; cursor: pointer; text-overflow: ellipsis; }
 .game-player-tools { min-width: 0; }
 .game-player-tools :is(.game-player-picker, .game-player-name) {
   max-inline-size: 144px;

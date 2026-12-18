@@ -54,6 +54,7 @@ if ($asJson) {
 }
 
 echo 'window.ikamyGameConfig = ' . json_encode($config, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE) . ";\n";
+readfile(__DIR__ . '/ensemble/ensemble.js');
 readfile(__DIR__ . '/game-icons.js');
 readfile(__DIR__ . '/connexion-joueur.js');
 readfile(__DIR__ . '/game-window.js');

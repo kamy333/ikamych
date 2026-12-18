@@ -101,7 +101,15 @@ meter{display:block;margin-left:auto}
 #app #club #game-language{font:700 14px system-ui}
 #app #actions{max-width:76%;justify-content:center}
 #app #actions button{font-size:clamp(15px,1.45vw,19px)}
-@media(max-width:800px){#top .game-player-tools{display:none}#app #actions{max-width:none}}
+#app #club button.game-player-name{display:block;padding:4px 8px;font:700 13px system-ui;max-width:135px}
+@media(max-width:800px){
+ #app #actions{max-width:none}
+ #app #club button.game-player-name,#app #club .game-player-picker{max-width:clamp(61px,calc(100vw - 263px),96px)}
+ #app #club .game-icon-button span.caption{display:none}
+ #app #club .game-icon-button:before{display:block}
+ #app #club .game-icon-button{width:40px;min-width:40px}
+ #club{gap:4px}
+}
 @media(max-width:525px){#top{padding:7px}#app #club .game-icon-button span.caption{padding:0 5px}#app #top #back{font-size:0;padding:4px;min-width:38px}#app #back:after{content:'←';font-size:20px}#club{gap:4px}#app #club #game-language{padding-inline:5px}#app #actions #go{min-width:0;white-space:normal}#app #top #audio{top:62px}}
 @media(max-width:390px){#app #club #game-language img{display:none}#app #club .game-icon-button span.caption{font-size:12px}}
 

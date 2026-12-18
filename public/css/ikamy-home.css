@@ -81,10 +81,6 @@
     letter-spacing: -.035em;
 }
 
-.ikamy-games__header {
-    margin-bottom: clamp(20px, 3vw, 34px);
-}
-
 .ikamy-games__header h1 {
     font-size: clamp(36px, 6vw, 60px);
     line-height: 1.05;
@@ -96,37 +92,7 @@
     font-size: 16px;
 }
 
-.ikamy-games:has(.ikamy-games__live, .ikamy-games__live-login) .ikamy-games__header {
-    margin-bottom: 16px;
-}
-
-.ikamy-games__live-login,
-.ikamy-games .game-live.ikamy-games__live {
-    margin: 0 0 20px;
-}
-
-.ikamy-games__live-login button {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    min-height: 44px;
-    border: 1px solid var(--ikamy-line);
-    border-radius: 10px;
-    background: var(--ikamy-card);
-    color: var(--ikamy-accent);
-    text-align: left;
-    font-weight: 700;
-}
-.ikamy-games__live-login button::before {
-    content: "";
-    flex: 0 0 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #dc2250;
-    box-shadow: 0 0 0 3px #dc22501a;
-}
-.ikamy-games__live-login button:is(:hover, :focus-visible) { border-color: var(--ikamy-accent); }
+.ikamy-games .game-live.ikamy-games__live { margin: 0 0 20px; }
 .ikamy-games .ikamy-games__live .game-live-heading {
     color: inherit;
     font: 650 14px/1.4 system-ui, sans-serif;
@@ -844,4 +810,141 @@
     .ikamy-home__gallery.carousel .item {
         transition: none;
     }
+}
+
+.ikamy-home__games {
+    display: flex;
+    width: fit-content;
+    margin: 0 0 18px auto;
+    padding: 11px 22px;
+    gap: 14px;
+    font-size: 17px;
+    border-radius: 12px;
+    box-shadow: 0 5px 14px #0633b726;
+}
+.ikamy-home__games .fa-gamepad { font-size: 26px; }
+.ikamy-games__header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    margin-bottom: 16px;
+}
+.ikamy-games__header > p { grid-row: 2; grid-column: 1 / -1; }
+.ikamy-games__header .game-club-entry { grid-column: 1 / -1; }
+#games-count {
+    display: inline-block;
+    vertical-align: middle;
+    color: var(--ikamy-accent);
+    background: #e0ebff;
+    border-radius: 20px;
+    padding: 4px 9px;
+    font: 700 14px/1.2 system-ui, sans-serif;
+    letter-spacing: normal;
+}
+.esprit-filter, .games-view, .games-view button, .games-duo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.esprit-filter { position: relative; margin-bottom: 16px; gap: 12px; }
+.esprit-filter .fa-search { position: absolute; left: 14px; color: var(--ikamy-muted); pointer-events: none; }
+.esprit-filter input, .games-view {
+    border-radius: 12px;
+    border: 1px solid #b3c8ea;
+    background: white;
+    color: var(--ikamy-ink);
+}
+.esprit-filter input { min-width: 0; flex: 1; padding: 8px 10px 8px 38px; height: 46px; font-size: 16px; }
+.games-view { gap: 0; padding: 2px; }
+.games-view button {
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    min-width: 44px;
+    height: 40px;
+    justify-content: center;
+    padding: 0 14px;
+    font-weight: 700;
+}
+.games-view button[aria-pressed=true] { background: var(--ikamy-button-fill); color: white; }
+.ikamy-games__grid article { display: flex; flex-direction: column; min-width: 0; }
+.ikamy-games__grid article[hidden] { display: none; }
+.ikamy-games__grid article .ikamy-games__card { flex: 1; height: auto; min-width: 0; }
+.games-duo { margin-top: 6px; }
+.games-duo .ikamy-button { flex: 1; gap: 5px; padding: 5px; }
+.ikamy-games__grid[data-view=list] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+    gap: 6px 18px;
+}
+.ikamy-games__grid[data-view=list] article {
+    align-items: center;
+    flex-direction: row;
+    background: white;
+    border: 1px solid var(--ikamy-line);
+    border-radius: 12px;
+}
+.ikamy-games__grid[data-view=list] .ikamy-games__card {
+    flex-direction: row;
+    align-items: center;
+    padding: 5px;
+    border-color: transparent;
+    border-radius: 11px;
+    box-shadow: none;
+}
+.ikamy-games__grid[data-view=list] .ikamy-games__card:hover { background: var(--ikamy-tint); }
+.ikamy-games__grid[data-view=list] img { width: 60px; height: 42px; border-radius: 8px; }
+.ikamy-games__grid[data-view=list] .ikamy-games__card-body { padding: 0 10px; }
+.ikamy-games__grid[data-view=list] h2 {
+    font: 700 16px/1.2 system-ui, sans-serif;
+    letter-spacing: -.02em;
+    overflow-wrap: anywhere;
+}
+.ikamy-games__grid[data-view=list] .ikamy-games__card :is(p, .ikamy-button) { display: none; }
+.ikamy-games__grid[data-view=list] .games-duo { margin: 0 5px 0 0; }
+.ikamy-games__grid[data-view=list] .games-duo a { min-height: 40px; padding: 5px 9px; }
+
+.games-label-short { display: none; }
+@media (max-width: 900px) {
+    .games-label-short { display: inline; }
+    .games-label-full, .ikamy-games .ikamy-games__live:not(.has-streams), .ikamy-games #pair-players .pp-help { display: none; }
+    .ikamy-games #pair-players .pp-login { max-width: 100%; }
+    .ikamy-games #pair-players .pp-login small { display: none; }
+    .ikamy-games #pair-players .pp-player { min-height: 40px; padding: 4px 10px 4px 5px; }
+    .ikamy-games #pair-players .pp-avatar { width: 28px; height: 28px; font-size: 13px; }
+    .ikamy-home__games { width: 100%; }
+    .ikamy-home.ikamy-games { padding-top: 8px; }
+    .ikamy-games__header { margin-bottom: 10px; }
+    .ikamy-games__header > p, .ikamy-games #ik-mouse span { display: none; }
+    .ikamy-games__header .game-club-entry { gap: 5px; margin-top: 9px; }
+    .ikamy-games__header .game-club-entry > a:not(.games-home) { flex: 1 1 auto; }
+    .ikamy-games__header .game-club-entry > a:first-child { flex-basis: 45%; }
+    .ikamy-games__header .game-club-entry > a > span[aria-hidden] { display: none; }
+    .ikamy-games__header .ikamy-button { flex: 1 0 auto; min-height: 40px; padding: 6px; font-size: 13px; }
+    .ikamy-games__header .games-home { flex: none; font-size: 19px; width: 40px; }
+    .games-home span, .games-view button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .games-view button { padding: 0; font-size: 17px; }
+    .esprit-filter { margin-bottom: 10px; gap: 6px; }
+    .ikamy-games__grid { gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ikamy-games__card { border-radius: 12px; box-shadow: 0 3px 8px #0b28680c; }
+    .ikamy-games__card img { aspect-ratio: 16 / 9; }
+    .ikamy-games__card-body { padding: 8px; justify-content: center; align-items: center; }
+    .ikamy-games__card h2 { font: 700 15px/1.2 system-ui, sans-serif; letter-spacing: -.02em; text-align: center; overflow-wrap: anywhere; }
+    .ikamy-games__card :is(p, .ikamy-button) { display: none; }
+    .games-duo { gap: 4px; margin-top: 4px; }
+    .games-duo .ikamy-button { min-height: 36px; font-size: 13px; }
+    .ikamy-games__grid[data-view=list] h2 { text-align: left; font-size: 15px; }
+    .ikamy-games__grid[data-view=list] .ikamy-games__card-body { align-items: start; padding: 0 7px; }
+    .ikamy-games__grid[data-view=list] img { width: 48px; height: 38px; }
+    .ikamy-games__grid[data-view=list] .games-duo a { padding: 4px 7px; }
+    .games-duo a:not(:only-child) i { display: none; }
+}
+@media (min-width: 550px) and (max-width: 900px) {
+    .ikamy-games__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 380px) {
+    .esprit-filter input { padding-left: 9px; }
+    .esprit-filter .fa-search, .games-duo a i { display: none; }
+    .ikamy-games__header .ikamy-button { font-size: 12px; padding: 4px; }
+    .ikamy-games__header .games-home { font-size: 18px; }
+    .games-duo .ikamy-button { font-size: 12px; padding: 3px; }
 }

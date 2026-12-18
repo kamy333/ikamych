@@ -149,6 +149,7 @@
           title.textContent = translate('Player profile', 'Profil joueur');
           content.scrollTop = 0;
         }
+        if (panel === 'connexion') window.IKPair?.showPlayers?.(content);
       } catch {
         if (request.signal.aborted) return;
         if (results) {

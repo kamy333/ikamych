@@ -1,0 +1,1159 @@
+<!doctype html>
+<html lang="fr">
+<head><link rel="stylesheet" href="/jeux/game-profile.css?v=14"><script>window.ikamyGameConfig={game:"demain-a-deux"}</script><script src="/jeux/ensemble/ensemble.js?v=2"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#114a3d">
+<title>Demain à deux • L’aventure écologique</title>
+<link rel="icon" href="data:,">
+<style>:root{--cover:url(couverture.webp);--valley:url(vallee.webp)}
+@font-face{font-family:Baloo;src:url(baloo-2.woff2);font-weight:400 800}
+@font-face{font-family:Nunito;src:url(nunito.woff2);font-weight:200 1000}
+:root{--ink:#123e36;--dark:#103b32;--mint:#e2f3d7;--cream:#fffae9;--yellow:#ffd139;--border:#164134;--tan:#e4cca0;--gap:clamp(12px,2.4vw,32px);--frame:clamp(40px,5.8vh,54px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#206f68;color:var(--ink);font:700 17px/1.4 Nunito,system-ui,sans-serif;overscroll-behavior:none}
+body,main,#scene,#air{position:fixed;inset:0;overflow:hidden}
+main{outline:none}
+#scene{background:var(--valley) center/100% 100% no-repeat;transition:filter .5s}
+.home #scene{background-image:var(--cover)}
+#air{pointer-events:none}
+#air i{position:absolute;bottom:-20px;width:5px;height:5px;border-radius:100%;background:#fff9ab;box-shadow:0 0 8px 2px #ffde59;animation:float linear infinite}
+#air i:nth-child(3n){width:11px;height:7px;border-radius:90% 0;background:#b9de52;box-shadow:0 0 2px #fff7;animation-direction:reverse}
+.season2 #air i{background:#ffb632}
+.season3 #air i{width:7px;height:7px;background:white;box-shadow:0 0 6px #fff;animation-direction:reverse;border-radius:50%}
+@keyframes float{0%{transform:translate(0,0);opacity:0}20%,75%{opacity:.94}100%{transform:translate(var(--drift),-105vh) rotate(460deg);opacity:0}}
+button,input{font:inherit;color:inherit}
+button,a,summary{cursor:pointer;touch-action:manipulation}
+button{user-select:none;display:inline-flex;justify-content:center;align-items:center;gap:.46em;background:none;border:0;padding:0;line-height:1.14;font-weight:900;transition:transform .15s,filter .15s,background-color .15s}
+button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible{outline:4px solid #148ce1;outline-offset:4px}
+button:disabled{cursor:default}
+@media(hover:hover){button:enabled:hover{filter:brightness(1.055);transform:scale(1.025)}}
+button:enabled:active{transform:translateY(2px) scale(.975)}
+.ico{width:1.25em;height:1.25em;flex-shrink:0;vertical-align:middle}
+b,strong{font-weight:950}
+h1,h2,h3,p,blockquote{margin:0}
+h2{font:800 clamp(27px,3.6vh,36px)/1.08 Baloo;letter-spacing:-.02em;text-wrap:balance}
+small{font:800 14px/1.35 Nunito;color:#45665b}
+.cream,.primary,.round,.total,.dock,.mapTitle{
+ border:3px solid var(--border);background:linear-gradient(#fffef3,#fff4d4);
+ box-shadow:inset 0 -4px 0 #edd6a5,0 3px 0 #113e33,0 6px 12px #102f3340;
+ border-radius:100px
+}
+.cream,.primary{min-height:51px;padding:10px 26px 12px;font:800 21px/1 Baloo;letter-spacing:-.01em}
+.primary{background:linear-gradient(#ffe868 0,#ffd538 49%,#ffc32c 100%);box-shadow:inset 0 3px #fff5a0,inset 0 -5px #f39a1b,0 3px 0 var(--dark),0 7px 12px #102f3340}
+.primary .ico,.cream .ico{width:1.09em;height:1.09em}
+.round,.total{height:var(--frame);width:var(--frame);font-size:calc(var(--frame)*.4);padding-bottom:3px}
+.round .ico{stroke-width:2.6}
+.tools,header{display:flex;gap:clamp(8px,1vw,15px);align-items:center}
+.home .tools,.library,header{position:absolute;right:var(--gap);top:var(--gap);z-index:3}
+.library{left:var(--gap);right:auto;min-height:var(--frame);padding:6px 18px 9px;font-size:clamp(18px,2.4vh,24px)}
+.brand,.launch,.help,.mapTitle,.dock{position:absolute;left:50%;translate:-50% 0}
+.brand{width:min(48vw,83vh);top:5.4%;animation:appear .6s cubic-bezier(.3,1.5,.5,1);pointer-events:none}
+.logo{display:block;width:100%;overflow:visible;filter:drop-shadow(0 7px #103f39) drop-shadow(0 6px 2px #06474135);font-family:Titan,sans-serif;font-weight:400}
+h1{text-align:center;line-height:1;position:relative}
+.ribbon{position:absolute;white-space:nowrap;left:50%;translate:-50% 0;bottom:-9%;padding:.28em 1.2em .31em;background:linear-gradient(#238665,#146649);border:.1em solid #103f39;box-shadow:inset 0 2px #ffffff45,0 3px 0 #103f39,0 6px 6px #12392c40;border-radius:.65em;transform:rotate(-3deg);color:#fffce2;font:800 min(1.85vw,3.15vh)/1.12 Baloo;letter-spacing:.015em}
+.ribbon:before,.ribbon:after{content:"";position:absolute;top:26%;height:98%;width:18%;background:linear-gradient(#105640,#16815a);clip-path:polygon(0 0,100% 0,100% 100%,0 100%,21% 50%);z-index:-1}
+.ribbon:before{right:99%}.ribbon:after{left:99%;transform:scaleX(-1)}
+.launch{display:grid;top:56%;justify-items:center;gap:clamp(13px,2.2vh,25px)}
+.big{width:min(27vw,44vh);min-height:0;height:min(6.3vw,10vh);font:800 min(2.66vw,4.45vh)/1 Baloo;padding:0 0 .09em;white-space:nowrap;border-width:clamp(3px,.3vw,5px);box-shadow:inset 0 4px #fff5a0,inset 0 -7px #f49c1c,0 5px var(--dark),0 10px 15px #102f3355}
+.big .ico{stroke-width:2.7}
+.big.small{font-size:min(2vw,3.4vh);height:min(5vw,8.1vh);width:min(23vw,37vh);box-shadow:inset 0 -5px #ead3a1,0 4px var(--dark),0 8px 12px #102f3355}
+.help{bottom:5%;color:white;font:800 clamp(16px,2.4vh,23px)/1.05 Nunito;padding:.63em 1.13em;background:#0b392ee8;box-shadow:0 3px 9px #0e352e55;border:2px solid #fff7d79c;border-radius:80px;white-space:nowrap}
+@keyframes appear{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+dialog,.panel{background:var(--cream);color:var(--ink);padding:clamp(19px,3.9vh,36px);border:4px solid var(--border);border-radius:32px;box-shadow:inset 0 3px 0 #fff,inset 0 -6px 0 var(--tan),0 6px var(--border),0 16px 50px #09262160;width:min(94%,590px);text-align:center}
+dialog{max-height:91dvh;margin:auto}
+dialog[open]{animation:appear .2s ease-out}
+dialog::backdrop{background:#092b2b96;backdrop-filter:blur(5px)}
+dialog h2{padding:0 32px 13px}
+dialog p{margin:10px 0 16px}
+.close,.speak{position:absolute;right:15px;top:13px;width:38px;height:38px;font-size:16px;border-width:2px;box-shadow:0 2px var(--ink),inset 0 -3px var(--tan)}
+form,.stack,.guide,.refs,.decisions{display:grid;gap:13px;margin:18px 0 6px}
+.player,.guide p,.decision,.hint,.row,.choices div,.meter{display:flex;align-items:center;gap:15px;text-align:left}
+.player{padding:10px 16px;border-radius:24px;background:#eee7cc}
+.player span+span{flex:1}
+input{display:block;width:100%;background:#fffef7;border:2px solid #b0b99a;border-radius:14px;padding:8px 12px}
+.guide p{margin:0;align-items:start;font-size:16px}
+.guide svg{font-size:22px;color:#208657}
+.face{display:block;flex:none;border-radius:50%;width:66px;aspect-ratio:1;background:var(--cover) 12% 40% / 600% auto;border:3px solid #fff8d7;box-shadow:0 0 0 2px var(--ink)}
+.f1{background-position:93% 54%}
+.pass .face{width:104px}
+details{background:#f1ecd7;border-radius:16px;text-align:left;padding:13px 15px;margin:10px 0;font-size:16px}
+summary{font-weight:950;list-style:none;display:flex;gap:10px;align-items:center}
+summary::after{content:'+';margin-left:auto;font-size:22px}
+details[open] summary::after{content:'−'}
+details p,.refs{text-align:left;margin:12px 0}
+.refs a{color:#146648;font-size:15px;text-decoration-thickness:1px}
+.refs svg{width:1em}
+#notice:not(:empty){position:fixed;left:50%;translate:-50%;bottom:12%;background:#133b31;color:white;padding:12px 18px;border-radius:18px;text-align:center;z-index:6;min-width:min(320px,90%)}
+header{left:var(--gap)}
+.space{flex:1}
+.total,.counts,.turn,.tag,.budget,.meters b{width:auto;display:flex;align-items:center;justify-content:center;gap:.45em;font-weight:950;white-space:nowrap}
+.total{padding:0 16px 3px}
+.total svg,.gold svg,.cup svg{fill:var(--yellow);color:#ac600e}
+.mapTitle{top:var(--gap);text-align:center;border-radius:24px;padding:12px 26px}
+.counts{font-size:15px;margin:3px auto;color:#266047}
+.counts em{width:2px;height:17px;background:#c6c8a4;margin:0 6px}
+.counts svg,.project:first-of-type>svg{color:#34813d;fill:#a6db60}
+.counts svg:last-child,.project:last-of-type>svg{color:#bf5442;fill:#ff9c89}
+.pin{position:absolute;translate:-50% -50%;flex-direction:column;gap:0;filter:drop-shadow(0 4px 1px #153f3152)}
+.pin.p0{left:23%;top:66%}.pin.p1{left:24%;top:31%}.pin.p2{left:75%;top:30%}.pin.p3{left:80%;top:66%}
+.marker{background:#32554d;border:4px solid #fffce6;box-shadow:0 0 0 3px #183b32;display:grid;place-items:center;border-radius:50%;width:clamp(48px,8vh,82px);aspect-ratio:1;font-size:clamp(18px,3.1vh,34px);color:white;padding-bottom:4px}
+.active .marker{color:var(--dark);background:var(--yellow);animation:pulse 2s ease-in-out infinite}
+.done .marker{background:#258654}
+@keyframes pulse{50%{box-shadow:0 0 0 3px #173c33,0 0 0 14px #fff9;transform:translateY(-6px)}}
+.sign{white-space:nowrap;font:800 clamp(17px,2.6vh,24px)/1.05 Baloo;padding:7px 16px;border:3px solid var(--border);background:var(--cream);border-radius:20px;margin-top:-8px;z-index:1}
+.pin.active .sign{background:#ffdb4f}
+.dock{display:flex;align-items:center;bottom:4%;padding:10px 13px 12px 18px;gap:18px;white-space:nowrap}
+.dock .face{width:55px}
+.dock b{display:block;font:800 24px/1.1 Baloo}
+.dock small{color:#42705c}
+.stars{display:flex;justify-content:center;gap:5px}
+.stars i{color:#928e74;display:flex}
+.sign .stars{font-size:13px;margin-top:3px}
+.level #scene{filter:brightness(.66) blur(5px);scale:1.04}
+.season2 #scene{filter:sepia(.32) saturate(1.25) hue-rotate(-19deg)}
+.season3 #scene{filter:saturate(.52) hue-rotate(25deg) brightness(1.16)}
+.level:is(.season2,.season3) #scene{filter:brightness(.62) blur(5px)}
+.level main{overflow:auto;display:flex;flex-direction:column;padding:14px 0 28px}
+.level header{position:relative;top:auto;left:auto;right:auto;flex:none;margin:0 var(--gap) 12px}
+.panel{margin:auto;width:min(95%,690px);position:relative;flex:none;padding:22px clamp(16px,3vw,36px) 30px;animation:show .24s ease-out}
+@keyframes show{from{opacity:.6;transform:translateY(5px)}}
+.tag{font-weight:950;letter-spacing:.055em;text-transform:uppercase;font-size:13px;color:#347754;margin:0 auto 14px}
+#story{display:flex;flex-direction:column;align-items:center;gap:clamp(12px,2vh,18px)}
+#story>*{flex-shrink:0}
+#story p{max-width:56ch;text-wrap:pretty}
+#story>.stars{font-size:30px}
+.art{background-image:var(--valley);width:100%;aspect-ratio:3.1;border-radius:18px;background-size:185% auto;border:3px solid #275f45}
+.a0{background-position:0 83%}.a1{background-position:0 20%}.a2{background-position:100% 17%}.a3{background-position:100% 88%}
+.turn,.budget,.meters b{padding:5px 16px;background:#e7efd5;border-radius:35px}
+.turn{padding-left:5px;font-size:18px}
+.turn .face{width:39px;border-width:2px;margin-right:4px}
+.hint,.decision{border-radius:18px;background:#fff0b9;padding:13px 16px;font-size:16px;gap:12px}
+.hint>svg,.decision>svg{font-size:24px;color:#98700e}
+.decision{background:var(--mint)}
+.text{font-size:16px;color:#186947;padding:6px}
+.draggable{display:grid;place-items:center;cursor:grab;touch-action:none;user-select:none}
+.dragging{pointer-events:none;z-index:4}
+.object{border-radius:18%;display:block;filter:brightness(1.04);aspect-ratio:1;width:min(15vh,130px);background-image:url(objets.webp);background-size:400% 400%;mix-blend-mode:multiply}
+.vehicles,.bins,.power,.memory,.voices,.choices{display:grid;width:100%;grid-template-columns:repeat(4,1fr);gap:10px}
+.binBtn,.tile,.memory button{display:flex;flex-direction:column;padding:11px 5px;gap:7px;border-radius:18px;background:#fffef6;border:2px solid #d8d8b6;box-shadow:0 3px #dbd6b4;font:900 16px/1.15 Nunito}
+.binBtn.hover,.binBtn:focus-visible{background:#e5f5c3;border-color:var(--bin)}
+.bin{background:var(--bin);border-radius:4px 4px 10px 10px;width:50px;height:58px;display:grid;place-items:center;position:relative;margin:10px 0 0;color:white;font-size:22px;box-shadow:inset 0 -5px #0002}
+.bin:before,.bin:after{content:'';position:absolute;background:inherit;border-radius:6px;top:-6px;height:6px;width:60px}
+.bin:after{width:22px;top:-10px}
+.vehicles .tile:disabled{opacity:.43;filter:grayscale(.8)}
+.tile .object{width:min(100%,100px)}
+.power{grid-template-columns:repeat(3,1fr)}
+.power .tile{align-items:center;background:#faf4d9}
+.counter,.meters{display:flex;align-items:center;justify-content:center;gap:13px}
+.circle{width:36px;height:36px;border-radius:40px;background:#216a50;color:white}
+.circle:disabled{opacity:.33}
+.meters b{background:#ffebba}
+.meters .ok,.correct,.memory .found{background:#daf2c5;border-color:#529455}
+.memory button{aspect-ratio:1.25;align-items:center;justify-content:center;font-size:14px}
+.memory .hidden{background:linear-gradient(140deg,#268163,#11513d);border:3px solid #f9dc94;color:#e2f1ae;box-shadow:0 3px #175542}
+.memory svg{font-size:26px}
+.cup{font-size:54px;line-height:1}
+.choice{width:100%;padding:15px;text-align:left;justify-content:flex-start;gap:12px;border:2px solid #d6d6af;border-radius:17px;line-height:1.29;font-weight:800}
+.choice b{display:grid;place-items:center;min-width:34px;height:34px;background:#eeeacc;border-radius:50%}
+.choice:enabled:hover,.choice.correct{background:#e0f6ce;border-color:#41936b}
+.choice.miss{background:#ffe3ce;border-color:#eb9467}
+.voices,.choices{grid-template-columns:1fr 1fr}
+blockquote,.choices div{text-align:left;font-size:16px;border-radius:18px;background:#e2efd3;padding:13px}
+blockquote:nth-child(2),.choices div+div{background:#fae6bc}
+blockquote b{display:block;margin-bottom:3px}
+.facts,.decisions{width:100%;margin:0}
+.project{font-size:16px;font-weight:700;background:#fffef7;padding:12px 15px}
+.quote{background:#fff0c5;font-size:19px;text-align:center;font-weight:850;padding:20px}
+.earned{color:#28694a;font-weight:900}
+.finished .sign{white-space:normal;width:clamp(120px,25vw,320px)}
+.choices div,.turn,.panel,.player{overflow-wrap:anywhere}
+.turn{white-space:normal}
+@media(max-width:360px){.dock .face{display:none}.dock b{font-size:15px}.round{width:36px;height:36px}.total{font-size:14px}.counter{gap:3px}.bins,.vehicles{grid-template-columns:1fr 1fr}.binBtn{flex-direction:row!important;gap:10px!important}.bin{flex:none}}
+@media(max-width:480px){.finished .sign{font-size:14px;width:36vw}.tag{line-height:1.25}.voices blockquote{font-size:14px}}
+@media(max-height:490px){.mapTitle .counts{font-size:11px}.pin.p1,.pin.p2{top:34%}}
+.choices div{flex-direction:column;text-align:center;gap:5px}
+.row{width:100%;font-size:16px;justify-content:flex-start;background:#efecd2;padding:10px;border-radius:13px;gap:8px}
+.row .stars{margin-left:auto;font-size:14px}
+.confetti{position:fixed;width:9px;height:15px;border-radius:3px;top:-20px;animation:fall 1.9s ease-in forwards;pointer-events:none}
+@keyframes fall{to{transform:translate(25px,110vh) rotate(585deg)}}
+
+@media(min-width:1080px){
+.level header{position:fixed;top:var(--gap);left:0;right:0;pointer-events:none}
+.level header>*{pointer-events:auto}
+.level .panel{width:min(calc(100% - 565px),690px)}
+}
+@media(max-aspect-ratio:6/5){
+.home #scene{background-size:100% 100%}
+.brand{width:min(65vw,78vh);top:9%}
+.ribbon{font-size:2.5vw}
+.launch{top:58%}
+.big{width:35vw;height:8vw;font-size:3.3vw}
+.big.small{width:32vw;height:7vw;font-size:2.8vw}
+.mapTitle{top:10%}
+}
+@media(max-aspect-ratio:1/1){
+.home #scene{background:url(portrait.webp) center 67%/100% 104% no-repeat}
+.brand{width:min(91vw,66vh);top:13%}
+.ribbon{font-size:min(3.4vw,2.6vh)}
+.launch{top:72%;gap:1.8vh}
+.big{width:min(64vw,35vh);height:7.5vh;font-size:min(6.3vw,3.6vh)}
+.big.small{width:min(56vw,32vh);height:6.7vh;font-size:min(5.2vw,3vh)}
+.help{bottom:2.4%;font-size:min(4vw,2.1vh);padding:.5em 1em}
+#scene{background-image:url(vallee-mobile.webp);background-size:100% 100%}
+.pin.p0,.pin.p1{left:19%}.pin.p2,.pin.p3{left:81%}
+.pin.p1,.pin.p2{top:35%}
+}
+@media(max-width:640px){
+:root{--frame:41px}
+body{font-size:16px}
+.cream:not(.big),.primary:not(.big){font-size:18px;min-height:45px;padding:9px 15px 11px}
+.library.cream{padding:6px 13px 8px;min-height:41px;font-size:17px}
+.total{font-size:16px;padding:0 9px 2px}
+.round,.total{border-width:2px}
+.dock{gap:8px;padding:8px 10px 10px;bottom:3%}
+.dock .face{width:38px}
+.dock b{font-size:17px}
+.dock small{font-size:12px}
+.dock .primary:not(.big){font-size:16px;padding:6px 11px 9px;min-height:40px}
+.mapTitle{padding:9px 15px;top:11.5%}
+.pin.p0,.pin.p1{left:21%}.pin.p2,.pin.p3{left:79%}
+.sign{font-size:16px;padding:7px 10px}
+.panel,dialog{border-radius:24px;border-width:3px;padding:19px 14px 24px}
+.panel{margin:auto}
+h2{font-size:26px}
+.speak,.close{width:34px;height:34px;top:10px;right:10px}
+.tag{font-size:11px;margin-bottom:17px;white-space:normal;padding:0 32px}
+.art{aspect-ratio:2.3}
+#story{gap:13px}
+.turn{font-size:16px}
+.face{width:53px}
+.bins,.power,.memory,.vehicles{gap:6px}
+.binBtn,.tile,.memory button{font-size:13px;padding:9px 2px;gap:5px;border-radius:12px}
+.bin{width:38px;height:43px;font-size:18px}
+.bin:before{width:45px}
+.memory button{aspect-ratio:.94;font-size:12px}
+.memory svg{font-size:23px}
+.counter{gap:7px}
+.circle{width:30px;height:33px}
+.tile small{font-size:12px}
+.tile .object{width:90%}
+.choice,.hint,blockquote,.project,details{font-size:15px;padding:11px}
+.voices{grid-template-columns:1fr}
+.counts{font-size:14px}
+.meters{gap:6px;font-size:15px}
+.meters b{padding:6px 10px}
+.row{font-size:14px}
+.row .stars{font-size:11px;gap:1px}
+}
+@media(max-height:520px) and (orientation:landscape){
+:root{--frame:35px;--gap:10px}
+.library.cream,.help{font-size:14px;min-height:33px;padding:5px 10px 7px}
+.launch{gap:11px;top:54%}
+.big{width:46vh;height:11vh;font-size:5vh}
+.big.small{height:9vh;font-size:3.9vh;width:42vh}
+.help{bottom:2%}
+.brand{top:3%}
+.mapTitle{top:1%;padding:5px 12px}
+.mapTitle h2{font-size:19px}
+.counts{font-size:12px}
+.marker{width:40px}
+.dock{padding:5px 9px;bottom:2%;gap:10px}
+.dock b{font-size:17px}.dock small{font-size:11px}
+.dock .face{width:34px}
+.dock .primary{font-size:16px;min-height:32px;padding:6px 14px}
+}
+.duo-status{display:flex;gap:10px;justify-content:center;align-items:center;margin:0 auto 10px;padding:0 27px;line-height:1.12;max-width:320px;overflow-wrap:anywhere}
+.duo-status .face{width:33px;border-width:2px}
+.duo-status small{display:block;color:#207651}
+.duo-status .absent{color:#90551e}
+.proposed{padding:6px;border-radius:12px;background:#fbe192;font-size:13px}
+.watch{cursor:default}
+#story button:disabled:not(.correct,.miss,.hidden,.found,.shown,.circle){opacity:.75}
+@media(max-width:680px){.mapTitle:has(.duo-status){top:9%;padding:6px 12px}.mapTitle .duo-status{font-size:14px;margin:0 auto 2px;padding:0}.mapTitle:has(.duo-status) h2{font-size:19px}.mapTitle:has(.duo-status) .counts{font-size:12px}.mapTitle:has(.duo-status)~.pin.p1,.mapTitle:has(.duo-status)~.pin.p2{top:39%}}
+@media(max-height:500px){.mapTitle:has(.duo-status) h2,.mapTitle:has(.duo-status) .counts{display:none}.mapTitle .duo-status{margin:0;font-size:13px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}#air,.confetti{display:none}}
+
+
+.ik-games{position:absolute;z-index:3;top:var(--gap);left:var(--gap);display:flex;gap:9px;align-items:center}
+.ik-games a{height:var(--frame);padding:0 15px 3px;display:flex;gap:7px;align-items:center;text-decoration:none;color:var(--ink);font-size:18px}
+.ik-games .valley-profile{display:block;color:white;background:#14263c;border:1px solid white;height:44px;padding:0 9px;border-radius:10px;font:800 14px Nunito;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ik-games .valley-profile[data-connected=true]{background:#087451}
+.home .library{left:calc(var(--gap) + 295px);top:var(--gap)}
+body:not(.home) .ik-games{display:none}
+@media(max-width:1050px),(max-height:520px){
+.ik-games{gap:5px}
+.ik-games a{min-height:39px;width:40px;justify-content:center;padding:0 0 2px}
+.ik-games .valley-profile{max-width:clamp(54px,calc(100vw - 275px),95px);font-size:13px;padding:0 5px}
+.home .library{left:calc(var(--gap) + 97px + clamp(54px,calc(100vw - 275px),95px));width:40px;min-height:39px;padding:0 0 3px}
+.library span,.ik-games a span{display:none}
+}
+</style>
+</head>
+<body>
+<div id="scene"></div><div id="air" aria-hidden="true"></div>
+<main id="game" tabindex="-1"></main>
+<dialog id="modal" aria-labelledby="mtitle"></dialog>
+<div id="notice" role="status"></div>
+<script>'use strict';
+(()=>{
+const titlePaths=["M56.4 0L56.4 0L19.3 0Q11.6 0 8.9-1.1Q6.3-2.2 6.3-4.7L6.3-4.7L6.3-103.8Q6.3-107.9 9.7-109.7Q13.2-111.5 21.7-111.5L21.7-111.5L57.0-111.5Q87.1-111.5 98.6-99.6Q110.1-87.8 110.1-56.5Q110.1-25.3 98.1-12.6Q86.2 0 56.4 0ZM55.1-88.1L55.1-88.1Q51.3-88.1 50.1-87.4L50.1-87.4L50.1-24.0L56.0-23.4Q60.8-23.4 63.2-30.9Q65.6-38.5 65.6-57.0Q65.6-75.5 63.1-81.8Q60.6-88.1 55.1-88.1ZM166.7-35.5L161.6-35.5Q161.6-25.3 171.3-25.3L171.3-25.3Q176.9-25.3 186.0-29.1Q195.2-33.0 195.6-33.0L195.6-33.0Q198.6-33.0 203.5-24.0Q208.3-15.1 208.3-10.8L208.3-10.8Q208.3-4.7 195.8-1.6Q183.2 1.6 171.2 1.6Q159.2 1.6 151.1-0.3Q143.0-2.2 137.9-5.1Q132.8-8.0 129.0-12.2Q125.1-16.5 123.2-20.3Q121.4-24.2 120.3-28.9L120.3-28.9Q118.7-35.8 118.7-43.2L118.7-43.2Q118.7-71.7 133.6-82.6L133.6-82.6Q141.0-88.1 150.1-90.3Q159.2-92.5 171.6-92.5L171.6-92.5Q211.3-92.5 211.3-64.8L211.3-64.8Q211.3-35.5 166.7-35.5L166.7-35.5ZM161.2-58.4L161.2-58.4L161.2-48.0Q165.8-48.0 168.7-51.7Q171.6-55.3 171.6-60.4L171.6-60.4Q171.6-69.9 166.7-69.9L166.7-69.9Q161.2-69.9 161.2-58.4ZM363.8-51.8L363.8-51.8L363.8-3.8Q363.8-2.0 354.9-1.0Q346.0 0 336.5 0Q327.0 0 324.2-0.9Q321.4-1.7 321.4-3.8L321.4-3.8L321.4-47.3Q321.4-69.7 316.8-69.7L316.8-69.7Q315.7-69.7 314.6-68.8Q313.5-67.8 313.5-65.5L313.5-65.5L313.5-3.8Q313.5-2.0 304.7-1.0Q295.8 0 286.2 0Q276.6 0 273.9-0.9Q271.1-1.7 271.1-3.8L271.1-3.8L271.1-47.3Q271.1-64.7 268.9-68.1L268.9-68.1Q267.8-69.7 266.1-69.7L266.1-69.7Q263.1-69.7 263.1-65.5L263.1-65.5L263.1-3.8Q263.1-2.0 254.2-1.0Q245.2 0 235.7 0Q226.2 0 223.5-0.9Q220.7-1.7 220.7-3.8L220.7-3.8L220.7-81.2Q220.7-84.5 229.8-87.8Q238.8-91.1 248.8-91.1Q258.9-91.1 260.1-85.3L260.1-85.3L261.6-78.3L262.7-78.3Q267.2-87.3 277.7-91.1L277.7-91.1Q282.1-92.5 289.0-92.5L289.0-92.5Q302.9-92.5 309.1-78.3L309.1-78.3Q311.2-83.1 319.3-87.8Q327.5-92.5 337.4-92.5L337.4-92.5Q352.9-92.5 358.4-82.8Q363.8-73.2 363.8-51.8ZM404.6 1.4L404.6 1.4Q390.3 1.4 382.1-5.3L382.1-5.3Q378.8-8.2 376.4-13.7Q374.0-19.2 374.0-26.5Q374.0-33.9 377.5-39.4Q381.0-44.9 386.1-47.9Q391.1-50.9 397.8-52.8L397.8-52.8Q408.0-55.4 420.3-55.4L420.3-55.4L425.5-55.4Q425.5-61.9 421.1-64.5L421.1-64.5Q419.2-65.6 415.3-65.6Q411.5-65.6 406.1-63.6Q400.7-61.5 397.1-59.4Q393.4-57.3 392.2-57.3L392.2-57.3Q389.4-57.3 384.5-64.8Q379.6-72.2 379.6-78.3L379.6-78.3Q379.6-80.4 385.4-83.7Q391.2-87.0 401.8-89.7Q412.4-92.5 422.5-92.5Q432.5-92.5 439.8-90.8Q447.1-89.2 451.8-86.8Q456.4-84.5 459.6-80.5Q462.8-76.6 464.5-73.5Q466.1-70.3 466.9-65.3L466.9-65.3Q468.0-59.5 468.0-51.0L468.0-51.0L468.0-3.8Q468.0-2.0 459.6-1.0Q451.2 0 443.0 0Q434.7 0 432.3-0.5Q429.9-0.9 429.4-1.6Q428.9-2.2 428.6-3.8L428.6-3.8L427.4-12.7L426.1-12.7Q422.2 1.4 404.6 1.4ZM425.6-24.6L425.6-24.6L425.6-43.0Q421.5-43.0 419.0-39.6Q416.5-36.1 416.5-31.7L416.5-31.7Q416.5-21.4 421.2-21.4L421.2-21.4Q423.3-21.4 424.4-22.4Q425.6-23.4 425.6-24.6ZM522.2-81.2L522.2-81.2L522.2-3.8Q522.2-2.0 513.2-1.0Q504.1 0 494.6 0Q485.1 0 482.4-0.9Q479.6-1.7 479.6-3.8L479.6-3.8L479.6-78.3Q479.6-81.8 488.5-85.2Q497.4-88.5 507.9-88.5L507.9-88.5Q522.2-88.5 522.2-81.2ZM500.8-122.5L500.8-122.5Q511.2-122.5 517.1-119.4Q523.0-116.3 523.0-108.3L523.0-108.3Q523.0-94.2 501.0-94.2Q479.0-94.2 479.0-108.3Q479.0-122.5 500.8-122.5ZM628.6-52.1L628.6-52.1L628.6-3.8Q628.6-2.0 619.7-1.0Q610.7 0 601.2 0Q591.7 0 589.0-0.9Q586.2-1.7 586.2-3.8L586.2-3.8L586.2-53.7Q586.2-60.8 585.7-63.0Q585.1-65.2 584.7-66.9L584.7-66.9Q583.6-69.9 580.7-69.9L580.7-69.9Q576.3-69.9 576.3-65.6L576.3-65.6L576.3-3.8Q576.3-2.0 567.5-1.0Q558.6 0 549.1 0Q539.6 0 536.8-0.9Q534.0-1.7 534.0-3.8L534.0-3.8L534.0-81.2Q534.0-84.5 543.0-87.8Q552.0-91.1 562.1-91.1Q572.1-91.1 573.4-85.3L573.4-85.3L574.8-78.3L575.9-78.3Q580.4-87.4 591.6-91.1L591.6-91.1Q596.1-92.5 601.6-92.5L601.6-92.5Q617.5-92.5 623.1-83.0Q628.6-73.5 628.6-52.1Z","M30.6 1.3L30.6 1.3Q17.9 1.3 10.8-4.7L10.8-4.7Q7.8-7.2 5.6-12.1Q3.5-17.0 3.5-23.5Q3.5-30.0 6.6-34.9Q9.7-39.8 14.2-42.4Q18.6-45.0 24.6-46.7L24.6-46.7Q33.6-49.1 44.5-49.1L44.5-49.1L49.1-49.1Q49.1-54.8 45.0-57.1L45.0-57.1Q43.5-58.1 40.1-58.1Q36.7-58.1 31.9-56.3Q27.1-54.5 23.9-52.6Q20.7-50.7 19.6-50.7L19.6-50.7Q17.1-50.7 12.8-57.3Q8.5-63.9 8.5-69.4L8.5-69.4Q8.5-71.2 13.6-74.1Q18.8-77.0 28.1-79.4Q37.5-81.9 46.4-81.9Q55.3-81.9 61.8-80.4Q68.2-79.0 72.3-76.9Q76.5-74.8 79.3-71.3Q82.1-67.8 83.6-65.1Q85.1-62.3 85.9-57.8L85.9-57.8Q86.7-52.7 86.7-45.2L86.7-45.2L86.7-3.3Q86.7-1.8 79.3-0.9Q71.9 0 64.6 0Q57.3 0 55.1-0.4Q53.0-0.8 52.5-1.4Q52.1-1.9 51.8-3.3L51.8-3.3L50.7-11.3L49.6-11.3Q46.1 1.3 30.6 1.3ZM49.2-21.8L49.2-21.8L49.2-38.1Q45.6-38.1 43.4-35.0Q41.1-32.0 41.1-28.1L41.1-28.1Q41.1-18.9 45.3-18.9L45.3-18.9Q47.1-18.9 48.2-19.8Q49.2-20.7 49.2-21.8ZM33.2-108.4L33.2-108.4Q41.7-108.4 52.1-104.3Q62.4-100.2 62.4-95.8Q62.4-91.5 60.3-88.1Q58.1-84.8 55.5-84.8L55.5-84.8Q47.5-84.8 35.5-86.4Q23.5-88.0 23.5-90.1L23.5-90.1Q23.5-97.9 26.8-103.1Q30.0-108.4 33.2-108.4ZM153.9 1.3L153.9 1.3Q148.7 1.3 144.3-0.3Q139.8-1.8 137.0-4.0Q134.1-6.3 132.1-10.0Q130.0-13.8 128.9-17.2Q127.7-20.6 127.2-25.6L127.2-25.6Q126.4-32.9 126.4-42.4L126.4-42.4Q126.4-61.7 133.4-71.8Q140.5-81.9 152.9-81.9L152.9-81.9Q165.5-81.9 171.2-75.9L171.2-75.9Q172.5-74.5 173.2-72.6L173.2-72.6L174.3-72.6L172.6-82.1L172.6-99.5Q172.6-102.6 180.4-105.5Q188.2-108.4 197.2-108.4L197.2-108.4Q206.7-108.4 209.3-104.8L209.3-104.8Q210.3-103.4 210.3-102.0L210.3-102.0L210.3-3.3Q210.3-1.8 202.6-0.9Q194.9 0 187.7 0Q180.6 0 178.5-0.5Q176.5-1.0 176.0-1.5Q175.6-2.1 175.4-3.3L175.4-3.3L174.3-11.3L173.2-11.3Q171.9-6.4 168.2-3.1L168.2-3.1Q163.5 1.3 153.9 1.3ZM169.4-19.0L169.4-19.0Q171.7-19.0 172.8-21.8L172.8-21.8L172.8-58.9Q172.8-60.3 171.3-61.1Q169.9-61.9 168.7-61.9L168.7-61.9Q164.0-61.9 164.0-40.2L164.0-40.2Q164.0-28.6 165.3-23.8Q166.7-19.0 169.4-19.0ZM261.2-31.4L256.6-31.4Q256.6-22.4 265.2-22.4L265.2-22.4Q270.2-22.4 278.3-25.8Q286.3-29.2 286.8-29.2L286.8-29.2Q289.4-29.2 293.7-21.3Q298.0-13.3 298.0-9.6L298.0-9.6Q298.0-4.2 286.9-1.4Q275.8 1.4 265.1 1.4Q254.5 1.4 247.4-0.3Q240.2-1.9 235.7-4.5Q231.2-7.1 227.8-10.8Q224.3-14.6 222.7-18.0Q221.0-21.4 220.0-25.6L220.0-25.6Q218.6-31.7 218.6-38.2L218.6-38.2Q218.6-63.5 231.9-73.1L231.9-73.1Q238.4-78.0 246.4-79.9Q254.5-81.9 265.5-81.9L265.5-81.9Q300.7-81.9 300.7-57.4L300.7-57.4Q300.7-31.4 261.2-31.4L261.2-31.4ZM256.3-51.7L256.3-51.7L256.3-42.5Q260.3-42.5 262.9-45.7Q265.5-48.9 265.5-53.5L265.5-53.5Q265.5-61.9 261.2-61.9L261.2-61.9Q256.3-61.9 256.3-51.7ZM336.9 1.3L336.9 1.3Q321.4 1.3 315.2-6.8Q309.0-14.9 309.0-34.9L309.0-34.9L309.0-72.7Q309.0-75.5 317.2-78.0Q325.4-80.6 334.4-80.6L334.4-80.6Q346.5-80.6 346.5-74.4L346.5-74.4L346.5-39.1Q346.5-28.5 347.4-23.7Q348.2-18.9 351.5-18.9L351.5-18.9Q356.0-18.9 356.0-22.7L356.0-22.7L356.0-72.7Q356.0-75.6 364.6-78.1Q373.2-80.6 383.4-80.6Q393.5-80.6 393.5-75.2L393.5-75.2L393.5-3.6Q393.5-1.7 384.8-0.8Q376.0 0 367.5 0Q359.0 0 358.9-2.2L358.9-2.2L357.5-11.3L356.4-11.3Q355.1-6.3 351.4-3.1L351.4-3.1Q349.4-1.4 345.6-0.1Q341.8 1.3 336.9 1.3ZM444.5-23.5L440.9-5.3Q439.8 0 428.5 0Q417.3 0 408.2-1.3Q399.1-2.6 399.1-5.4L399.1-5.4Q399.1-7.1 404.9-15.8Q410.7-24.6 422.6-40.4L422.6-40.4Q400.3-70.8 400.3-72.1L400.3-72.1Q400.3-74.8 410.1-77.7Q419.8-80.6 426.5-80.6Q433.1-80.6 436.8-79.0Q440.5-77.4 440.9-75.5L440.9-75.5L447.0-54.2L448.3-54.2L450.5-74.2Q450.6-75.1 453.8-76.5Q456.9-78.0 462.2-79.3Q467.5-80.6 472.3-80.6L472.3-80.6Q490.7-80.6 490.7-74.4L490.7-74.4Q490.7-72.4 485.2-63.5Q479.8-54.5 469.0-38.5L469.0-38.5Q492.1-7.2 492.1-5.4L492.1-5.4Q492.1 0 476.4 0L476.4 0Q452.0 0 450.9-5.3L450.9-5.3L445.5-23.5L444.5-23.5Z"];const icons={"gift":"<path d=\"M12 7v14\" />\n  <path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\" />\n  <path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\" />\n  <rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\" />","house":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\" />\n  <path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\" />","users-round":"<path d=\"M18 21a8 8 0 0 0-16 0\" />\n  <circle cx=\"10\" cy=\"8\" r=\"5\" />\n  <path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\" />","speech":"<path d=\"M8.8 20v-4.1l1.9.2a2.3 2.3 0 0 0 2.164-2.1V8.3A5.37 5.37 0 0 0 2 8.25c0 2.8.656 3.054 1 4.55a5.8 5.8 0 0 1 .029 2.758L2 20\" />\n  <path d=\"M19.8 17.8a7.5 7.5 0 0 0 .003-10.603\" />\n  <path d=\"M17 15a3.5 3.5 0 0 0-.025-4.975\" />","hand-helping":"<path d=\"M11 12h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 14\" />\n  <path d=\"m7 18 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9\" />\n  <path d=\"m2 13 6 6\" />","library":"<path d=\"m16 6 4 14\" />\n  <path d=\"M12 6v14\" />\n  <path d=\"M8 8v12\" />\n  <path d=\"M4 4v16\" />","info":"<circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"M12 16v-4\" />\n  <path d=\"M12 8h.01\" />","recycle":"<path d=\"M7 19H4.815a1.83 1.83 0 0 1-1.57-.881 1.79 1.79 0 0 1-.004-1.784L7.196 9.5\" />\n  <path d=\"M11 19h8.203a1.83 1.83 0 0 0 1.556-.89 1.78 1.78 0 0 0 0-1.775l-1.226-2.12\" />\n  <path d=\"m14 16-3 3 3 3\" />\n  <path d=\"M8.293 13.596 7.196 9.5 3.1 10.598\" />\n  <path d=\"m9.344 5.811 1.093-1.892A1.83 1.83 0 0 1 11.985 3a1.78 1.78 0 0 1 1.546.888l3.943 6.843\" />\n  <path d=\"m13.378 9.633 4.096 1.098 1.097-4.096\" />","book-open":"<path d=\"M12 5v16\" />\n  <path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\" />","maximize":"<path d=\"M8 3H5a2 2 0 0 0-2 2v3\" />\n  <path d=\"M21 8V5a2 2 0 0 0-2-2h-3\" />\n  <path d=\"M3 16v3a2 2 0 0 0 2 2h3\" />\n  <path d=\"M16 21h3a2 2 0 0 0 2-2v-3\" />","badge-check":"<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76\" />\n  <path d=\"m16 9-5.5 5.5L8 12\" />","wrench":"<path d=\"M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z\" />","trees":"<path d=\"M10 10v.2A3 3 0 0 1 8.9 16H5a3 3 0 0 1-1-5.8V10a3 3 0 0 1 6 0\" />\n  <path d=\"M7 16v6\" />\n  <path d=\"M13 19v3\" />\n  <path d=\"M12 19h8.3a1 1 0 0 0 .7-1.7L18 14h.3a1 1 0 0 0 .7-1.7L16 9h.2a1 1 0 0 0 .8-1.7L13 3l-1.4 1.5\" />","cloud-rain":"<path d=\"M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242\" />\n  <path d=\"M16 14v6\" />\n  <path d=\"M8 14v6\" />\n  <path d=\"M12 16v6\" />","scissors":"<circle cx=\"6\" cy=\"6\" r=\"3\" />\n  <path d=\"M8.12 8.12 12 12\" />\n  <path d=\"M20 4 8.12 15.88\" />\n  <circle cx=\"6\" cy=\"18\" r=\"3\" />\n  <path d=\"M14.8 14.8 20 20\" />","plus":"<path d=\"M5 12h14\" />\n  <path d=\"M12 5v14\" />","sprout":"<path d=\"M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3\" />\n  <path d=\"M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4\" />\n  <path d=\"M5 21h14\" />","play":"<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" />","toy-brick":"<rect width=\"18\" height=\"12\" x=\"3\" y=\"8\" rx=\"1\" />\n  <path d=\"M10 8V5c0-.6-.4-1-1-1H6a1 1 0 0 0-1 1v3\" />\n  <path d=\"M19 8V5c0-.6-.4-1-1-1h-3a1 1 0 0 0-1 1v3\" />","shirt":"<path d=\"M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23\" />","shopping-bag":"<path d=\"M16 10a4 4 0 0 1-8 0\" />\n  <path d=\"M3.103 6.034h17.794\" />\n  <path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\" />","moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\" />","book-marked":"<path d=\"M10 2v7.751a.25.25 0 0 0 .407.195l2.28-1.834a.5.5 0 0 1 .627 0l2.28 1.834A.25.25 0 0 0 16 9.751V2\" />\n  <path d=\"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20\" />","wine":"<path d=\"M8 22h8\" />\n  <path d=\"M7 10h10\" />\n  <path d=\"M12 15v7\" />\n  <path d=\"M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5\" />","trophy":"<path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\" />\n  <path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\" />\n  <path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\" />\n  <path d=\"M4 22h16\" />\n  <path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\" />\n  <path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\" />","zap":"<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />","cloud":"<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\" />","headphones":"<path d=\"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3\" />","megaphone":"<path d=\"M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z\" />\n  <path d=\"M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14\" />\n  <path d=\"M8 6v8\" />","pause":"<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\" />\n  <rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\" />","arrow-up-right":"<path d=\"M7 7h10v10\" />\n  <path d=\"M7 17 17 7\" />","wind":"<path d=\"M12.8 19.6A2 2 0 1 0 14 16H2\" />\n  <path d=\"M17.5 8a2.5 2.5 0 1 1 2 4H2\" />\n  <path d=\"M9.8 4.4A2 2 0 1 1 11 8H2\" />","snowflake":"<path d=\"m10 20-1.25-2.5L6 18\" />\n  <path d=\"M10 4 8.75 6.5 6 6\" />\n  <path d=\"m14 20 1.25-2.5L18 18\" />\n  <path d=\"m14 4 1.25 2.5L18 6\" />\n  <path d=\"m17 21-3-6h-4\" />\n  <path d=\"m17 3-3 6 1.5 3\" />\n  <path d=\"M2 12h6.5L10 9\" />\n  <path d=\"m20 10-1.5 2 1.5 2\" />\n  <path d=\"M22 12h-6.5L14 15\" />\n  <path d=\"m4 10 1.5 2L4 14\" />\n  <path d=\"m7 21 3-6-1.5-3\" />\n  <path d=\"m7 3 3 6h4\" />","lightbulb":"<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" />\n  <path d=\"M9 18h6\" />\n  <path d=\"M10 22h4\" />","messages-square":"<path d=\"M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z\" />\n  <path d=\"M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1\" />","footprints":"<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0\" />\n  <path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0\" />\n  <path d=\"M16 17h4\" />\n  <path d=\"M4 13h4\" />","audio-lines":"<path d=\"M2 10v3\" />\n  <path d=\"M6 6v11\" />\n  <path d=\"M10 3v18\" />\n  <path d=\"M14 8v7\" />\n  <path d=\"M18 5v13\" />\n  <path d=\"M22 10v3\" />","x":"<path d=\"M18 6 6 18\" />\n  <path d=\"m6 6 12 12\" />","hammer":"<path d=\"m15 12-9.373 9.373a1 1 0 0 1-3.001-3L12 9\" />\n  <path d=\"m18 15 4-4\" />\n  <path d=\"m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172v-.344a2 2 0 0 0-.586-1.414l-1.657-1.657A6 6 0 0 0 12.516 3H9l1.243 1.243A6 6 0 0 1 12 8.485V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5\" />","sparkle":"<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" />","newspaper":"<path d=\"M15 18h-5\" />\n  <path d=\"M18 14h-8\" />\n  <path d=\"M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2\" />\n  <rect width=\"8\" height=\"4\" x=\"10\" y=\"6\" rx=\"1\" />","apple":"<path d=\"M12 6.528V3a1 1 0 0 1 1-1\" />\n  <path d=\"M18.237 21A15 15 0 0 0 22 11a6 6 0 0 0-10-4.472A6 6 0 0 0 2 11a15.1 15.1 0 0 0 3.763 10 3 3 0 0 0 3.648.648 5.5 5.5 0 0 1 5.178 0A3 3 0 0 0 18.237 21\" />","handshake":"<path d=\"m11 17 2 2a1 1 0 1 0 3-3\" />\n  <path d=\"m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4\" />\n  <path d=\"m21 3 1 11h-2\" />\n  <path d=\"M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3\" />\n  <path d=\"M3 4h8\" />","circle-question-mark":"<circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5\" />\n  <path d=\"M12 17h.01\" />","map":"<path d=\"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z\" />\n  <path d=\"M15 5.764v15\" />\n  <path d=\"M9 3.236v15\" />","volume-2":"<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" />\n  <path d=\"M16 9a5 5 0 0 1 0 6\" />\n  <path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\" />","arrow-right":"<path d=\"M5 12h14\" />\n  <path d=\"m12 5 7 7-7 7\" />","minus":"<path d=\"M5 12h14\" />","leaf":"<path d=\"M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20\" />\n  <path d=\"M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13\" />","user-round":"<circle cx=\"12\" cy=\"8\" r=\"5\" />\n  <path d=\"M20 21a8 8 0 0 0-16 0\" />","heart-pulse":"<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\" />\n  <path d=\"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\" />","heart":"<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\" />","mountain":"<path d=\"M9.895 2.553a1 1 0 0 0-1.777-.021l-.061.135-6 17A1 1 0 0 0 3 21h18a1 1 0 0 0 .942-1.336l-5-14a1 1 0 0 0-1.717-.296l-1.208 1.993a1 1 0 0 1-1.752-.067z\" />","map-pin":"<path d=\"M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0\" />\n  <circle cx=\"12\" cy=\"10\" r=\"3\" />","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\" />\n  <path d=\"M12 2v2\" />\n  <path d=\"M12 20v2\" />\n  <path d=\"m4.93 4.93 1.41 1.41\" />\n  <path d=\"m17.66 17.66 1.41 1.41\" />\n  <path d=\"M2 12h2\" />\n  <path d=\"M20 12h2\" />\n  <path d=\"m6.34 17.66-1.41 1.41\" />\n  <path d=\"m19.07 4.93-1.41 1.41\" />","package":"<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\" />\n  <path d=\"M12 22V12\" />\n  <polyline points=\"3.29 7 12 12 20.71 7\" />\n  <path d=\"m7.5 4.27 9 5.15\" />","puzzle":"<path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\" />","flower-2":"<path d=\"M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1\" />\n  <circle cx=\"12\" cy=\"8\" r=\"2\" />\n  <path d=\"M12 10v12\" />\n  <path d=\"M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5\" />\n  <path d=\"M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5\" />","chevron-right":"<path d=\"m9 18 6-6-6-6\" />","volume-x":"<path d=\"M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z\" />\n  <path d=\"m16.5 14.5 5-5\" />\n  <path d=\"m16.5 9.5 5 5\" />","smile":"<path d=\"M15 10V9\" />\n  <path d=\"M16.472 15a6 6 0 0 1-8.943 0\" />\n  <path d=\"M9 10V9\" />\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />","backpack":"<path d=\"M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\" />\n  <path d=\"M8 10h8\" />\n  <path d=\"M8 18h8\" />\n  <path d=\"M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6\" />\n  <path d=\"M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2\" />","key-round":"<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\" />\n  <circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />","party-popper":"<path d=\"M10 2.015a3 3 0 0 1 .836 3.216\" />\n  <path d=\"M14.53 8.849c0-.798.37-1.596 1.755-1.596 1.126 0 1.855-.515 1.855-1.684C18.153 2.948 20.6 2 22 2\" />\n  <path d=\"M15 2h.01\" />\n  <path d=\"M21 16h.01\" />\n  <path d=\"M22 11.764a3 3 0 0 0-4.246.247\" />\n  <path d=\"M22 7h.01\" />\n  <path d=\"M3.828 15.828 8.13 20.13\" />\n  <path d=\"m5.46 11.462 7.001 7\" />\n  <path d=\"M6 3h.01\" />\n  <path d=\"M6.591 8.465a1 1 0 0 1 1.585-.249l7.595 7.454a1 1 0 0 1-.341 1.646l-12.134 4.68A1 1 0 0 1 2 20.713L6.54 8.579z\" />","check":"<path d=\"M20 6 9 17l-5-5\" />","rotate-ccw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" />\n  <path d=\"M3 3v5h5\" />","drill":"<path d=\"M10 18a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a3 3 0 0 1-3-3 1 1 0 0 1 1-1z\" />\n  <path d=\"M13 10H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1l-.81 3.242a1 1 0 0 1-.97.758H8\" />\n  <path d=\"M14 4h3a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-3\" />\n  <path d=\"M18 6h4\" />\n  <path d=\"m5 10-2 8\" />\n  <path d=\"m7 18 2-8\" />","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"m16 9-5.5 5.5L8 12\" />","minimize":"<path d=\"M8 3v3a2 2 0 0 1-2 2H3\" />\n  <path d=\"M21 8h-3a2 2 0 0 1-2-2V3\" />\n  <path d=\"M3 16h3a2 2 0 0 1 2 2v3\" />\n  <path d=\"M16 21v-3a2 2 0 0 1 2-2h3\" />","rat":"<path d=\"M13 22H4a2 2 0 0 1 0-4h12\" />\n  <path d=\"M13.236 18a3 3 0 0 0-2.2-5\" />\n  <path d=\"M16 9h.01\" />\n  <path d=\"M16.82 3.94a3 3 0 1 1 3.237 4.868l1.815 2.587a1.5 1.5 0 0 1-1.5 2.1l-2.872-.453a3 3 0 0 0-3.5 3\" />\n  <path d=\"M17 4.988a3 3 0 1 0-5.2 2.052A7 7 0 0 0 4 14.015 4 4 0 0 0 8 18\" />","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" />\n  <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />","factory":"<path d=\"M12 16h.01\" />\n  <path d=\"M16 16h.01\" />\n  <path d=\"M3 19a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5a.5.5 0 0 0-.769-.422l-4.462 2.844A.5.5 0 0 1 15 10.5v-2a.5.5 0 0 0-.769-.422L9.77 10.922A.5.5 0 0 1 9 10.5V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2z\" />\n  <path d=\"M8 16h.01\" />","star":"<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\" />","bus":"<path d=\"M8 6v6\" />\n  <path d=\"M15 6v6\" />\n  <path d=\"M2 12h19.6\" />\n  <path d=\"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2s-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3\" />\n  <circle cx=\"7\" cy=\"18\" r=\"2\" />\n  <path d=\"M9 18h5\" />\n  <circle cx=\"16\" cy=\"18\" r=\"2\" />","circle-help":"<circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5\" />\n  <path d=\"M12 17h.01\" />","car":"<path d=\"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2\" />\n  <circle cx=\"7\" cy=\"17\" r=\"2\" />\n  <path d=\"M9 17h6\" />\n  <circle cx=\"17\" cy=\"17\" r=\"2\" />","clock-3":"<circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"M12 6v6h4\" />","trash-2":"<path d=\"M10 11v6\" />\n  <path d=\"M14 11v6\" />\n  <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" />\n  <path d=\"M3 6h18\" />\n  <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />","arrow-left":"<path d=\"m12 19-7-7 7-7\" />\n  <path d=\"M19 12H5\" />","battery-full":"<path d=\"M10 10v4\" />\n  <path d=\"M14 10v4\" />\n  <path d=\"M22 14v-4\" />\n  <path d=\"M6 10v4\" />\n  <rect x=\"2\" y=\"6\" width=\"16\" height=\"12\" rx=\"2\" />","fish":"<path d=\"M6.5 12c.94-3.46 4.94-6 8.5-6s6.06 2.54 7 6c-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6\" />\n  <path d=\"M18 12v.5\" />\n  <path d=\"M16 17.93a9.77 9.77 0 0 1 0-11.86\" />\n  <path d=\"M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33\" />\n  <path d=\"M10.46 7.26C10.2 5.88 9.17 4.24 8 3h5.8a2 2 0 0 1 1.98 1.67l.23 1.4\" />\n  <path d=\"m16.01 17.93-.23 1.4A2 2 0 0 1 13.8 21H9.5a5.96 5.96 0 0 0 1.49-3.98\" />","bike":"<path d=\"M12 17.5v-2.672a2 2 0 0 0-.586-1.414l-2.006-2.006a.5.5 0 0 1 .053-.754l3.116-2.337a.5.5 0 0 1 .716.123l1.113 1.67a2 2 0 0 0 1.664.89H17\" />\n  <circle cx=\"16\" cy=\"5\" r=\"1\" fill=\"currentColor\" />\n  <circle cx=\"18.5\" cy=\"17.5\" r=\"3.5\" />\n  <circle cx=\"5.5\" cy=\"17.5\" r=\"3.5\" />"};
+
+const sources=[
+ ['Canton de Genève · Consignes de tri','https://www.ge.ch/comment-trier-ses-dechets-geneve'],
+ ['ADEME · Longue vie aux objets','https://agirpourlatransition.ademe.fr/particuliers/reduire-dechets/bien-jeter/bonnes-adresses-louer-acheter-echanger-objets'],
+ ['OMS · Air extérieur et santé','https://www.who.int/fr/news-room/fact-sheets/detail/ambient-%28outdoor%29-air-quality-and-health'],
+ ['OMS · Asthme','https://www.who.int/fr/news-room/fact-sheets/detail/asthma'],
+ ['GIEC · Réchauffement climatique','https://www.ipcc.ch/report/ar6/syr/summary-for-policymakers/'],
+ ['ADEME · Comparateur de trajets','https://impactco2.fr/outils/transport'],
+ ['ADEME · Voiture électrique et particules','https://infos.ademe.fr/mobilite-transports/2026/batterie-autonomie-prix-les-atouts-reels-de-la-voiture-electrique'],
+ ['RTE · Émissions sur le cycle de vie (PDF, p. 95)','https://assets.rte-france.com/analyse-et-donnees/2025-04/BE2024%20-%20Rapport%20Complet.pdf#page=95'],
+ ['Andra · Déchets radioactifs (PDF, p. 10)','https://www.andra.fr/sites/default/files/2024-03/ANDRA_Inventaire%20national_Essentiel%202024_V13.pdf#page=10'],
+ ['RTE · Variations du vent et du soleil','https://analysesetdonnees.rte-france.com/bilan-electrique-2023/flexibilites'],
+ ['ADEME · Quatre chemins vers 2050','https://www.ademe.fr/les-futurs-en-transition/les-scenarios/'],
+ ['ADEME · Sobriété, emploi et croissance','https://www.ademe.fr/presse/communique-national/transitions-2050-quatre-scenarios-et-leurs-feuilletons-pour-atteindre-la-neutralite-carbone-en-2050/']
+]
+const seasons=[
+ {
+ name:'Printemps',place:'La ferme',icon:'recycle',sym:'flower-2',title:'Après le pique-nique',game:'Le grand tri',
+ intro:'Le vent a renversé le panier de tri de la fête. À vous de retrouver le bon bac pour chaque objet !',
+ theme:'Déchets et recyclage',sources:[0,1],
+ fact:'Recycler permet de récupérer des matières. Réutiliser un bocal peut même éviter de fabriquer un nouvel emballage. Les bacs et leurs couleurs changent d’une commune à l’autre.',
+ action:'Choisis un emballage à la maison et vérifie avec un adulte où le déposer dans ta commune.',
+ quiz:[
+ ['Une gourde solide est déjà dans le placard. Pour la prochaine sortie…','Je la remplis à nouveau.','J’achète une nouvelle gourde « verte ».','Même un objet réutilisable demande des matières et de l’énergie pour être fabriqué. Garde le tien tant qu’il est en bon état.'],
+ ['Un verre à boire cassé va-t-il avec les bocaux ?','Non, je préviens un adulte.','Oui, c’est aussi du verre.','Le verre de table peut gêner le recyclage des bouteilles et bocaux. Un adulte vérifiera la consigne locale et s’occupera des morceaux.'],
+ ['Pourquoi séparer les piles des autres déchets ?','Pour récupérer des métaux et éviter des pollutions.','Pour garder la poubelle plus légère.','Les piles contiennent des matières à traiter à part. Confie-les à un adulte pour la collecte spéciale.'],
+ ['Lequel évite un déchet avant même le tri ?','Remplir une boîte que je possède.','Recycler une boîte jetable après chaque goûter.','Le tri est utile, mais un déchet évité n’a même pas besoin d’être transporté et recyclé.']
+ ],
+ question:'Faut-il en finir avec les gobelets jetables ?',
+ voices:[['Lina, maraîchère','Je voudrais prêter des gobelets et les récupérer. À chaque fête, je retrouve des jetables dans mes champs !'],['Sam, bénévole','On manque de bras pour laver la vaisselle. Si on complique la fête, qui voudra encore l’organiser ?']],
+ discuss:'Qui se chargera du lavage ? Comment éviter que la consigne coûte trop cher aux familles ?',
+ options:[['Vaisselle commune','Créer un stock lavable et organiser des tours de vaisselle.'],['Stand de prêt','Inviter chacun à venir avec son verre et en prêter aux personnes qui l’ont oublié.']]
+ },
+ {
+ name:'Été',place:'Le village',icon:'bike',sym:'sun',title:'Un bol d’air',game:'En route pour l’école',
+ intro:'Quatre voisins se rendent à l’école. Trouvez un trajet adapté à chacun sans dépasser le budget carbone commun.',
+ theme:'Voitures, air et santé',sources:[2,3,4,5,6],
+ fact:'En brûlant du carburant, on rejette du CO₂ qui réchauffe le climat. Près des routes, les particules fines et d’autres polluants nuisent à la santé. Y être exposé augmente notamment le risque de maladies du cœur et des poumons. La pollution peut aussi aggraver l’asthme.',
+ action:'Avec un adulte, compare deux trajets habituels. Y a-t-il un chemin sûr qui passe plus loin des voitures ?',
+ quiz:[
+ ['Une voiture électrique ne pollue jamais. Vrai ou faux ?','Faux, ses pneus s’usent aussi.','Vrai, car elle n’a pas de pot d’échappement.','Elle évite les gaz d’échappement en roulant. Ses pneus et ses freins peuvent quand même émettre des particules. Sa fabrication compte aussi.'],
+ ['Qu’est-ce qui s’accumule dans l’atmosphère et réchauffe la planète quand on brûle de l’essence ?','Du dioxyde de carbone, le CO₂.','De l’oxygène, le gaz que l’on respire.','Le CO₂ retient une partie de la chaleur. D’autres gaz, comme le méthane, contribuent eux aussi au réchauffement.'],
+ ['Les particules fines peuvent-elles toucher autre chose que nos poumons ?','Oui, le cœur aussi.','Non, elles gênent seulement le nez.','Les plus fines peuvent pénétrer profondément dans les poumons. L’exposition augmente le risque de maladies respiratoires et cardiovasculaires.'],
+ ['Qu’est-ce qui peut aggraver l’asthme près d’une route ?','Les polluants de l’air.','La couleur des voitures.','La pollution peut irriter les voies respiratoires. Être exposé augmente des risques, sans dire qui tombera malade.']
+ ],
+ question:'Une rue sans voitures devant l’école ?',
+ voices:[['Jo, parent','Je préférerais qu’on ferme la rue à l’arrivée des élèves. On pourrait venir à pied et respirer moins de fumées.'],['Mina, aide à domicile','Je viens de loin avant ma tournée. Sans bus à cette heure, je fais comment ? Et les élèves qui ont besoin d’un véhicule adapté ?']],
+ discuss:'Où iront les voitures si la rue ferme ? Qui a besoin d’un accès particulier ?',
+ options:[['Rue scolaire','Fermer la rue aux heures de pointe, avec des exceptions pour les accès indispensables.'],['Navette des hameaux','Créer une navette accessible et maintenir une zone de dépose à distance.']]
+ },
+ {
+ name:'Automne',place:'Le barrage',icon:'zap',sym:'leaf',title:'Des watts pour tous',game:'Le défi électrique',
+ intro:'Le village a besoin de lumière le jour et la nuit. Composez deux programmes de production en tenant compte de la météo.',
+ theme:'Nucléaire et électricité',sources:[7,8,9],
+ fact:'Le nucléaire fournit de l’électricité avec peu de gaz à effet de serre, même en comptant la construction et le combustible. Il faut aussi assurer la sûreté des installations et gérer des déchets dont certains restent radioactifs très longtemps.',
+ more:'Pour 1 kWh, RTE retient en France environ 7 g de CO₂ équivalent pour le nucléaire, 16 pour l’éolien terrestre, 43 pour le solaire et 389 pour une centrale à gaz à cycle combiné. Ces estimations couvrent le cycle de vie et varient selon les installations. Le CO₂ équivalent regroupe l’effet de différents gaz sur le climat.',
+ action:'Repère un appareil qu’on pourrait faire fonctionner à une autre heure. Qu’est-ce qui doit rester allumé la nuit ?',
+ quiz:[
+ ['En comptant aussi la construction et le combustible, quelle électricité émet le moins de gaz à effet de serre en France ?','Celle du nucléaire.','Celle d’une centrale à gaz.','Selon RTE, on est autour de 7 g de CO₂ équivalent par kWh nucléaire contre 389 pour un cycle combiné au gaz. Peu ne veut pas dire zéro.'],
+ ['Bas carbone veut-il toujours dire renouvelable ?','Non, le nucléaire utilise de l’uranium, une ressource limitée.','Oui, les deux mots veulent dire la même chose.','Bas carbone décrit les émissions. Renouvelable décrit une source qui se renouvelle à notre échelle de temps, comme le soleil.'],
+ ['Quel problème reste à résoudre même si la centrale nucléaire émet peu de CO₂ ?','Gérer durablement ses déchets radioactifs.','Trouver du soleil la nuit.','Certains déchets restent radioactifs pendant des milliers d’années et plus. Il faut les isoler des êtres vivants sur une très longue durée.'],
+ ['Des panneaux solaires suffisent-ils à éclairer directement une maison la nuit ?','Il faut du stockage ou une autre source.','Oui, même sans lumière.','On peut stocker une partie de l’électricité du jour ou compléter avec d’autres moyens de production.']
+ ],
+ question:'Quelle place pour le nucléaire ?',
+ voices:[['Lou, ingénieure','La centrale produit beaucoup d’électricité bas carbone, même la nuit. Je voudrais la garder si les contrôles de sûreté le permettent.'],['Noé, riverain','Les déchets vont durer bien après nous. Je préfère investir dans les renouvelables et l’isolation. Mais il faut prévoir les nuits sans vent.']],
+ discuss:'Quelles garanties demanderiez-vous sur la sûreté, les déchets, le coût et la disponibilité de l’électricité ?',
+ options:[['Un relais renouvelable','Préparer une sortie progressive avec solaire sur les toits, stockage et protection des espaces naturels.'],['Un bouquet avec nucléaire','Soutenir le maintien sous contrôle de la centrale et aider les familles à isoler leur logement.']]
+ },
+ {
+ name:'Hiver',place:'L’atelier',icon:'hammer',sym:'snowflake',title:'La deuxième vie',game:'Les paires malignes',
+ intro:'Les habitants ont apporté de vieux objets. Retrouvez les quatre paires pour découvrir une nouvelle vie pour chacun.',
+ theme:'Consommation et décroissance',sources:[1,10,11],
+ fact:'La sobriété, c’est réfléchir à ce dont on a besoin pour utiliser moins de ressources. La décroissance propose de réduire volontairement certaines productions et consommations, surtout dans les pays riches. On peut aussi chercher à réduire les émissions avec une économie qui grandit.',
+ more:'Le PIB mesure la valeur de la production, pas directement le bien-être ni la pollution. Les scénarios de l’ADEME explorent plusieurs chemins pour la France. Ils montrent comment la sobriété peut coexister avec une hausse du PIB dans leurs hypothèses. Ce sont des possibilités, pas des prédictions.',
+ action:'Trouve un objet que tu utilises rarement. Avec qui pourrais-tu le partager ou l’échanger ?',
+ quiz:[
+ ['Acheter moins d’objets neufs signifie-t-il forcément moins de travail pour tout le monde ?','Non, réparer et louer créent aussi du travail.','Oui, tous les emplois dépendent du neuf.','Les métiers peuvent changer. Des emplois peuvent disparaître et d’autres apparaître, parfois ailleurs. La formation et l’accompagnement comptent.'],
+ ['Une perceuse pour une étagère, une seule fois. Quelle solution évite un achat ?','En emprunter une avec un adulte.','Acheter la moins chère.','Partager un outil permet à plusieurs personnes de s’en servir. Même un objet peu cher demande des ressources à fabriquer.'],
+ ['Si le PIB augmente, est-ce la preuve que la rivière est plus propre ?','Non, il faut aussi mesurer la qualité de l’eau.','Oui, le PIB mesure la santé de la nature.','Le PIB compte la valeur produite. Il peut même augmenter avec les travaux pour nettoyer une rivière polluée.'],
+ ['La sobriété, c’est forcément renoncer à se chauffer ?','Non, on peut éviter de chauffer une pièce vide inutilement.','Oui, chacun doit renoncer au même confort.','Les besoins varient. On peut économiser l’énergie gaspillée tout en aidant ceux qui ont froid à mieux se chauffer.']
+ ],
+ question:'L’écologie impose-t-elle la décroissance ?',
+ voices:[['Alix, couturière','Tant qu’on vend toujours plus, les économies de matière risquent de disparaître. Je préfère produire moins de neuf et réparer davantage.'],['Yan, artisan','Je vis de mes ventes. Je veux fabriquer des objets plus solides et développer mon atelier. Pourquoi faudrait-il arrêter de grandir ?']],
+ discuss:'Que voulez-vous voir diminuer ? Que voudriez-vous voir grandir ? Comment savoir si les ressources sont vraiment préservées ?',
+ options:[['Moins de neuf','Ouvrir une bibliothèque d’objets et former des artisans à la réparation.'],['Des ateliers durables','Aider les entreprises à développer des produits réparables et mesurer les matières utilisées.']]
+ }
+]
+const items=['Peau de banane','Bouteille en verre','Pile usagée','Vieux journaux','Trognon de pomme','Bocal vide','Pile bouton','Carton propre']
+const bins=[['Compost','apple','#528134','Les restes de fruits se décomposent et nourrissent le sol.'],['Verre','wine','#18847c','Les bouteilles et bocaux vides se recyclent. Attention, la vaisselle suit d’autres règles.'],['Collecte de piles','battery-full','#935aae','Les piles ont leur propre collecte. Dans la vraie vie, demande à un adulte de s’en occuper.'],['Papier et carton','newspaper','#367db4','Le papier et le carton propres peuvent devenir de nouveaux emballages.']]
+const trips=[
+ ['Léo habite tout près. Il sait pédaler et suit une piste protégée avec son père. Le bus ne passe pas ici.',[0,1,3]],
+ ['Inès part de la gare avec sa classe de 22 élèves. Tout le groupe doit voyager ensemble.',[2]],
+ ['Paul transporte un violoncelle encombrant. Le bus est complet et les deux voitures sont libres.',[1,3]],
+ ['Zoé peut suivre une piste cyclable avec sa sœur ou prendre le bus. Les voitures sont déjà parties.',[0,2]]
+]
+const vehicles=[['Vélo',0],['Voiture à essence',4],['Bus',1],['Voiture électrique',2]]
+
+// Chaque proposition est défendable. Le bonus évalue la nature d’une phrase.
+const reflections=[
+ [
+  ['On peut utiliser un gobelet lavable plusieurs fois.',true,'On peut le constater en comptant le nombre d’utilisations. Pour comparer les impacts, il faut aussi compter les lavages et le transport.'],
+  ['C’est plus agréable de venir avec son propre verre.',false,'Une personne aime utiliser son verre préféré, une autre trouve le transport encombrant. Elles peuvent toutes les deux avoir raison.']
+ ],
+ [
+  ['La rue devant l’école devrait d’abord appartenir aux piétons.',false,'On peut mesurer le bruit et la pollution. Décider qui passe en premier, c’est choisir une priorité.'],
+  ['Une voiture électrique émet des particules quand ses pneus s’usent.',true,'On peut mesurer ces particules. Ce fait ne suffit pas à décider si la vallée doit acheter une navette.']
+ ],
+ [
+  ['Pour notre vallée, sortir du nucléaire est le meilleur choix.',false,'Le mot « meilleur » dépend du poids que l’on donne aux coûts, au climat, à la sûreté et aux déchets.'],
+  ['En France, produire un kilowattheure nucléaire émet en moyenne moins de gaz à effet de serre que le produire au gaz.',true,'On peut comparer les émissions sur tout le cycle de vie. Les données de RTE confirment cette comparaison, sans trancher le débat à notre place.']
+ ],
+ [
+  ['Réparer un objet est une activité économique quand on paie une personne pour le faire.',true,'La réparation vendue est un service. Sa valeur peut être comptée, comme celle de la production d’un bien neuf.'],
+  ['Un atelier qui grandit est forcément une meilleure nouvelle pour le village.',false,'Cela dépend de ce que chacun veut préserver. Les emplois et les ressources consommées se mesurent. Leur importance relative se discute.']
+ ]
+]
+const futures=[
+ ['Les gobelets reviennent dans de grands paniers. Pour que le stock dure, les voisins comptent les retours après chaque fête.','Un stand prête des verres aux personnes qui arrivent les mains vides. Les bénévoles notent combien en prévoir la prochaine fois.'],
+ ['Les écoliers ont une rue piétonne le matin. Les voisins observent aussi les rues voisines pour voir si le trafic s’y déplace.','La navette passe par les hameaux. Les familles testent ses horaires et comptent les trajets en voiture qu’elle remplace.'],
+ ['Les premiers toits produisent du courant. Avant de remplacer la centrale, le village vérifie comment couvrir les nuits sans vent.','Le village demande à suivre les contrôles de la centrale. Les familles comparent leurs besoins en chauffage avant et après les travaux.'],
+ ['La bibliothèque prête ses premiers outils. Les artisans proposent un atelier pour apprendre à les entretenir.','Les artisans assemblent des objets démontables. Ils relèvent la quantité de matière utilisée et le nombre de réparations.']
+]
+const pairs=[['shirt','Pull','Une couture défaite ? On peut la recoudre ou demander de l’aide à un atelier.'],['drill','Perceuse','Une seule perceuse peut servir à tout un immeuble grâce au prêt entre voisins.'],['bike','Vélo','Devenu trop petit ? Après vérification par un adulte, le vélo peut faire le bonheur d’un autre enfant.'],['book-open','Livre','Une boîte à livres permet de partager les histoires qu’on a déjà lues.']]
+
+
+
+const $=id=>document.getElementById(id), root=$('game'), modal=$('modal')
+const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const choose=n=>Math.floor(Math.random()*n)
+function mix(list){
+ const a=list.slice()
+ for(let i=a.length-1;i>0;i--){const j=choose(i+1);[a[i],a[j]]=[a[j],a[i]]}
+ return a
+}
+function icon(n){return `<svg aria-hidden="true" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round">${icons[n]}</svg>`}
+const btn=(cmd,label,cl='',attr='')=>`<button type="button" data-do="${cmd}" class="${cl}" ${attr}>${label}</button>`
+const round=(cmd,n,label,cl='')=>btn(cmd,icon(n),'round '+cl,`title="${label}" aria-label="${label}"`)
+const go=(cmd,label='Continuer')=>btn(cmd,label+icon('arrow-right'),'primary')
+const sprite=i=>`<span aria-hidden="true" class="object" style="background-position:${(i%4)*100/3}% ${Math.floor(i/4)*100/3}%"></span>`
+const face=i=>`<span aria-hidden="true" class="face f${i}"></span>`
+const name=i=>esc(s.names[i%s.names.length])
+const turn=i=>`<span class="turn">${face(i%s.names.length)}${remote&&remote.seat!==i?'Au tour de':'À toi,'} ${name(i)} !</span>`
+const stars=n=>`<span class="stars" aria-label="${n} étoiles sur 3">${[0,1,2].map(i=>`<i class="${i<n?'gold':''}">${icon('star')}</i>`).join('')}</span>`
+function read(k){try{return JSON.parse(localStorage.getItem('demain-v1-'+k))}catch{return null}}
+function write(k,x){try{localStorage.setItem('demain-v1-'+k,JSON.stringify(x));return true}catch{return false}}
+let s=read('save'),sound=read('sound')!==false,audio,view='home',timer,reading=false,held=null
+
+let remote=null
+window.IKPair?.bind(r=>{
+ const old=remote
+ remote=r
+ s={...r.board,names:r.names}
+ view='play'
+ const keep=old?.board.phase===s.phase
+ render(keep)
+ if(!keep&&['result','learn'].includes(s.phase))sparkle()
+ else if(old&&r.turn===r.seat&&old.turn!==r.turn)play([440,660,880])
+ if(s.wrong||s.flips?.length===2||s.phase==='quiz'&&s.answer!==null)root.querySelector('#story .hint')?.scrollIntoView({block:'nearest'})
+})
+function onlineInfo(){
+ const other=1-remote.seat
+ return `<div class="duo-status">${face(other)}<span>Avec ${name(other)}<small id="duo-connected">${remote.connected?'En ligne':'En attente de reconnexion…'}</small></span></div>`
+}
+function remoteUI(){
+ root.querySelector('.panel,.mapTitle')?.insertAdjacentHTML('afterbegin',onlineInfo())
+ const back=root.querySelector('header button')
+ back.innerHTML=icon('x');back.title='Quitter le duo';back.setAttribute('aria-label',back.title)
+ if(remote.turn!==null && remote.turn!==remote.seat){
+  for(const b of root.querySelectorAll('#story button'))b.disabled=true
+  root.querySelector('#item')?.classList.add('watch')
+ }
+ if(s.phase==='agree'){
+  root.querySelectorAll('.project').forEach((b,i)=>{
+   const picked=s.choices[remote.seat]===i,other=s.choices[1-remote.seat]===i
+   if(picked||other)b.insertAdjacentHTML('beforeend',`<strong class="proposed">${picked?'Ton choix':name(1-remote.seat)}</strong>`)
+   b.classList.toggle('correct',picked)
+  })
+ }
+}
+function netAction(cmd,key,i){
+ if(['sound','full','close','help','library','read','recap','speak'].includes(cmd))return false
+ if(cmd==='point'&&i!==s.season)return false
+ if(cmd==='back'||cmd==='home'){
+  window.IKPair.quit();return true
+ }
+ if(cmd==='new'){window.IKPair.command('rematch');return true}
+ if(remote.turn!==null&&remote.turn!==remote.seat){notify('Au tour de '+s.names[remote.turn]);return true}
+ window.IKPair.command('move',key)
+ return true
+}
+
+function save(){if(!write('save',s)) notify('Sauvegarde indisponible. Gardez la page ouverte.')}
+function notify(t){$('notice').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('notice').textContent='',3300)}
+function play(notes=[480,610],len=.115){
+ if(!sound)return
+ try{
+ audio??=new AudioContext()
+ if(audio.state==='suspended')audio.resume()
+ notes.forEach((hz,i)=>{
+ const now=audio.currentTime+i*len*.77,osc=audio.createOscillator(),gain=audio.createGain()
+ osc.frequency.value=hz
+ gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.08,now+.016);gain.gain.exponentialRampToValueAtTime(.0001,now+len*2)
+ osc.connect(gain).connect(audio.destination);osc.start(now);osc.stop(now+len*2)
+ })
+ }catch{}
+}
+function hush(){if(reading){speechSynthesis.cancel();reading=false}}
+function narrate(){
+ const b=document.querySelector('[data-do="speak"]')
+ const end=()=>{reading=false;b.innerHTML=icon('speech');b.setAttribute('aria-label','Lire à voix haute')}
+ if(reading){hush();end();return}
+ const msg=new SpeechSynthesisUtterance($('story').innerText.replaceAll('CO₂','CO 2'))
+ msg.lang='fr-FR';msg.rate=.93;msg.onend=end
+ msg.onerror=e=>{end();if(!['canceled','interrupted'].includes(e.error))notify('La lecture vocale est indisponible sur cet appareil.')}
+ b.innerHTML=icon('pause');b.setAttribute('aria-label','Arrêter la lecture');reading=true;speechSynthesis.speak(msg)
+}
+function tools(){
+ return `<div class="tools">${round('sound',sound?'volume-2':'volume-x',sound?'Couper les sons':'Activer les sons')}${document.fullscreenEnabled?round('full',document.fullscreenElement?'minimize':'maximize',document.fullscreenElement?'Quitter le plein écran':'Plein écran'):''}</div>`
+}
+function logo(){
+ const line=(idx,y,fill)=>`<g transform="translate(340 ${y}) rotate(-3) scale(${idx?.91:.96} 1) translate(${idx?-248:-317} 0)"><path d="${titlePaths[idx]}" stroke="#103f39" stroke-width="19" stroke-linejoin="round" fill="${fill}" paint-order="stroke fill"/></g>`
+ return `<h1 aria-label="Demain à deux"><svg class="logo" viewBox="0 0 680 322" aria-hidden="true">
+ <defs><linearGradient id="vanilla" x2="0" y2="1"><stop stop-color="#ffffff"/><stop offset="1" stop-color="#fff6cf"/></linearGradient>
+ <linearGradient id="lemon" x2="0" y2="1"><stop stop-color="#fff075"/><stop offset=".65" stop-color="#ffd237"/><stop offset="1" stop-color="#ffaf20"/></linearGradient>
+ <g id="sprig" stroke="#103f39" stroke-width="7" stroke-linejoin="round"><path fill="#82ce3c" d="M0 0Q-50 11 -69 -47Q-13 -51 0 0Z"/><path fill="#b4e748" d="M-8 -10Q-32 -60 15 -85Q38 -31 -8 -10Z"/><path fill="none" stroke-linecap="round" stroke-width="4" d="M-3 -2L-41 -30M-5 -9L8 -53"/></g>
+ <path id="glint" d="M0 -20 Q3 -3 15 0Q3 3 0 20Q-3 3 -15 0Q-3 -3 0 -20" fill="#fff294" stroke="#17493b" stroke-width="4"/>
+ </defs>
+ <use href="#sprig" transform="translate(151 220) rotate(-24) scale(.94)"/>
+ <use href="#sprig" transform="translate(538 204) scale(-.92 .92) rotate(-34)"/>
+ ${line(0,150,'url(#vanilla)')}${line(1,272,'url(#lemon)')}
+ <use href="#glint" x="102" y="273"/><use href="#glint" x="601" y="227"/>
+ </svg><span class="ribbon">L’aventure écologique</span></h1>`
+}
+function home(){
+ return `${tools()}${btn('library',icon('book-open')+'<span>Carnet</span>','library cream','aria-label="Carnet"')}
+ <div class="brand">${logo()}</div>
+ <nav class="launch">
+ ${s?`${btn('resume',icon('play')+(s.phase==='end'?'Voir le bilan':'Reprendre'),'primary big')}${btn('new',icon('rotate-ccw')+'Nouvelle partie','cream big small')}`:
+ `${btn('duo',icon('users-round')+'Jouer à deux','primary big')}${btn('solo',icon('user-round')+'Jouer en solo','cream big small')}`}
+ </nav>
+ ${btn('help',icon('circle-help')+'Comment jouer ?','help')}`
+}
+function openDialog(title,html){
+ hush()
+ modal.innerHTML=`${round('close','x','Fermer','close')}<h2 id="mtitle">${title}</h2>${html}`
+ modal.showModal();modal.scrollTop=0
+}
+function setup(n){
+ openDialog(n===1?'Ton aventure':'Votre duo',`<p>${n===1?'Choisis ton prénom ou garde celui de ton renard.':'Sur le même écran, jouez à tour de rôle. Gardez ces noms ou écrivez les vôtres.'}</p>
+ <form id="setup">${['Roux','Basile'].slice(0,n).map((v,i)=>`<label class="player">${face(i)}<span>Joueur ${i+1}<input type="text" name="n${i}" maxlength="16" value="${v}" autocomplete="off"></span></label>`).join('')}
+ <button type="submit" class="primary">Explorer la vallée ${icon('arrow-right')}</button></form>`)
+ $('setup').onsubmit=e=>{
+  e.preventDefault()
+  s={names:Array.from({length:n},(_,i)=>$('setup').elements['n'+i].value.trim()||['Roux','Basile'][i]),season:0,phase:'map',results:[]}
+  modal.close();view='play';play([392,494,587,784]);render()
+ }
+}
+function help(){
+ openDialog('Comment jouer ?',`<div class="guide">
+ <p>${icon('users-round')}<span><b>À deux, ici ou à distance.</b> Sur le même écran, passez la main quand le portrait change. En ligne, chacun joue à son tour sur son appareil. Votez séparément, puis confirmez le même projet. Rechargez la page pour retrouver votre place en cas de coupure.</span></p>
+ <p>${icon('map')}<span><b>Quatre saisons, quatre lieux.</b> Suivez le repère doré. Chaque défi terminé rapporte une étoile. Vous pouvez réessayer sans limite.</span></p>
+ <p>${icon('star')}<span><b>Douze étoiles à gagner.</b> Après chaque défi, deux questions valent une étoile chacune. Une erreur révèle l’explication et la partie continue.</span></p>
+ <p>${icon('messages-square')}<span><b>Le conseil du village.</b> Écoutez deux avis, votez puis décidez ensemble. Chaque projet est valable. Ensuite, distinguez un fait d’un avis pour gagner un badge Esprit critique. Il y en a quatre à collectionner.</span></p>
+ <p>${icon('book-open')}<span><b>Le carnet</b> réunit les explications et les sources. Les parties sur un seul appareil restent dans ce navigateur si le stockage est autorisé. Une partie en ligne expire après 45 minutes d’inactivité.</span></p></div>${go('close','Compris')}`)
+}
+function chapter(i){
+ const c=seasons[i]
+ return `<p>${c.fact}</p>${c.more?`<p>${c.more}</p>`:''}<p class="hint"><b>À essayer en famille</b><br>${c.action}</p><div class="refs">${c.sources.map(k=>`<a href="${sources[k][1]}" target="_blank" rel="noopener noreferrer">${sources[k][0]} ${icon('arrow-up-right')}</a>`).join('')}</div>`
+}
+function library(){
+ openDialog('Carnet de la vallée',`<p>Retrouvez les découvertes de chaque saison et les sources pour aller plus loin.</p>${seasons.map((c,i)=>`<details><summary>${icon(c.icon)}${c.theme}</summary>${chapter(i)}</details>`).join('')}<small>Les points de carbone, les unités électriques et les effets des projets sont des règles simplifiées du jeu. Les chiffres réels sont signalés avec leur source. Le tri s’inspire des consignes genevoises.</small>`)
+}
+function top(){
+ return `<header>${round(view==='play'&&s.phase!=='map'&&s.phase!=='end'?'back':'home',s.phase==='map'||s.phase==='end'?'house':'map',s.phase==='map'||s.phase==='end'?'Accueil':'Voir la carte')}
+ <div class="total">${icon('star')}${s.results.reduce((a,r)=>a+r.stars,0)+(['learn','quiz','vote','agree','reflect'].includes(s.paused||s.phase)?s.stars:0)} / 12</div>
+ <div class="space"></div>${round('library','book-open','Carnet')}${round('help','circle-help','Comment jouer ?')}${tools()}</header>`
+}
+function counts(){
+ const a=s.results.filter(r=>r.badge).length
+ return `<div class="counts">${icon('badge-check')} Esprit critique · ${a}/4</div>`
+}
+function mapPage(){
+ return `<div class="mapTitle"><h2>${s.season<4?seasons[s.season].name:'Les quatre saisons'}</h2>${counts()}</div>
+ ${seasons.map((c,i)=>{
+ const done=s.results[i],active=i===s.season
+ return btn('point:'+i,`<span class="marker">${icon(done?(done.badge?'badge-check':'check'):active?c.icon:'lock')}</span><span class="sign">${done&&s.season===4?c.options[done.pick][0]:c.place}${done?stars(done.stars):''}</span>`,'pin p'+i+(s.season===4?' finished':'')+(active?' active':done?' done':''),`aria-label="${c.place}, ${c.name}${done?', bilan':active?', jouer':', à débloquer'}"`)
+ }).join('')}
+ <div class="dock">${face(0)}<div><small>${s.season===4?'Aventure terminée':'Mission '+(s.season+1)+' sur 4'}</small><b>${seasons[s.season]?.game||'Notre vallée'}</b></div>${go('point:'+s.season,s.season===4?'Bilan':s.paused?'Reprendre':'Jouer')}</div>`
+}
+function initRound(){
+ Object.assign(s,{phase:'intro',order:mix([0,1,2,3,4,5,6,7]),cards:mix([0,0,1,1,2,2,3,3]),flips:[],matched:[],step:0,wrong:'',trip:[],grid:[0,0,0],quiz:mix([0,1,2,3]).slice(0,2),correct:[choose(2),choose(2)],q:0,answer:null,stars:0,votes:[]})
+}
+const cNow=()=>seasons[s.season]
+function intro(){
+ const c=cNow()
+ return `<div class="art a${s.season}"></div><h2>${c.title}</h2><p>${c.intro}</p>${go('start','Lancer le défi')}`
+}
+function info(t){return `<div class="hint">${icon('lightbulb')}<span>${t}</span></div>`}
+function sortPage(){
+ const id=s.order[s.step]
+ return `${turn(s.step)}<h2>Où va cet objet ?</h2><small>Objet ${s.step+1} sur 8 · Touche un bac ou glisse l’objet.</small>
+ <div class="draggable" id="item">${sprite(id)}<b>${items[id]}</b></div>
+ <div class="bins">${bins.map(([n,ic,col],i)=>btn('bin:'+i,`<span class="bin">${icon(ic)}</span>${n}`,'binBtn',`style="--bin:${col}"`)).join('')}</div>
+ ${s.wrong?info(s.wrong):'<small>Dans la vraie vie, laisse un adulte manipuler les piles.</small>'}`
+}
+function transport(){
+ const [story,allowed]=trips[s.step]
+ const used=s.trip.reduce((n,i)=>n+vehicles[i][1],0)
+ return `${turn(s.step)}<h2>Trajet ${s.step+1} sur 4</h2><div class="budget">${icon('leaf')} Budget carbone restant ${4-used} / 4</div>
+ <p>${story}</p>
+ <div class="vehicles">${vehicles.map(([n,c],i)=>btn('ride:'+i,`${sprite(i+8)}${n}<small>${c} pt${c>1?'s':''}</small>`,'tile',allowed.includes(i)?'':'disabled')).join('')}</div>
+ <small>Points fictifs pour ces trajets. Le vrai bilan dépend de la distance, de l’énergie, de la fabrication et du nombre de voyageurs.</small>
+ ${s.wrong?info(s.wrong):''}${s.step?btn('undo',icon('arrow-left')+'Revoir le dernier trajet','text'):''}`
+}
+const schedules=[
+ {weather:'Soleil le jour, vent faible la nuit',need:[5,3],out:[[2,2],[2,1],[3,0]]},
+ {weather:'Ciel couvert puis nuit venteuse',need:[3,5],out:[[2,2],[1,3],[1,0]]}
+]
+function power(){
+ const m=schedules[s.step]
+ return m.need.map((_,k)=>m.out.reduce((sum,o,i)=>sum+s.grid[i]*o[k],0))
+}
+function energy(){
+ const m=schedules[s.step],total=power(),full=s.grid.reduce((a,b)=>a+b)===3,ready=total.every((v,k)=>v>=m.need[k])
+ return `${turn(s.step)}<h2>${m.weather}</h2><p>Atteins les deux objectifs avec 3 blocs au maximum, dont 2 au plus par source. Le surplus est accepté.</p>
+ <div class="meters">${total.map((v,k)=>`<b class="${v>=m.need[k]?'ok':''}">${icon(k?'moon':'sun')}${k?'Nuit':'Jour'} ${v} / ${m.need[k]}</b>`).join('')}</div>
+ <div class="power">${m.out.map(([day,night],i)=>`<div class="tile">${sprite(12+i)}${['Nucléaire','Éolien','Solaire'][i]}<small>${icon('sun')} +${day} ${icon('moon')} +${night}</small><div class="counter">${btn('sub:'+i,icon('minus'),'circle',`aria-label="Enlever, source ${i+1}" ${s.grid[i]?'':'disabled'}`)}${s.grid[i]}${btn('add:'+i,icon('plus'),'circle',`aria-label="Ajouter, source ${i+1}" ${full||s.grid[i]===2?'disabled':''}`)}</div></div>`).join('')}</div>
+ <small>Chaque bloc représente une part de l’électricité du réseau. Les valeurs sont inventées pour ce défi.</small>
+ ${ready?go('power','Alimenter le village'):full?info('Retire un bloc avec le bouton − puis essaie un autre mélange.'):'<b>Ajoute des blocs avec les boutons +</b>'}`
+}
+function memory(){
+ return `${turn(s.step)}<h2>Retrouve les paires</h2><small>${s.matched.length} / 4 · Retourne deux cartes identiques.</small>
+ <div class="memory">${s.cards.map((v,i)=>{
+ const done=s.matched.includes(v),shown=done||s.flips.includes(i)
+ return btn('flip:'+i,shown?icon(pairs[v][0])+pairs[v][1]:icon('leaf'),shown?done?'found':'shown':'hidden',`${shown||s.flips.length===2?'disabled':''} aria-label="Carte ${i+1}${shown?' '+pairs[v][1]:''}"`)
+ }).join('')}</div>
+ ${s.flips.length===2?`${info(s.matched.includes(s.cards[s.flips[0]])?pairs[s.cards[s.flips[0]]][2]:'Ces deux objets sont différents. Garde leur place en mémoire !')}${go('pair',s.matched.length===4?'Défi terminé':'Tour suivant')}`:''}`
+}
+
+function quizPage(){
+ const c=cNow(),q=c.quiz[s.quiz[s.q]],answered=s.answer!==null,right=s.correct[s.q]
+ return `${turn(s.q)}<small>Question ${s.q+1} sur 2</small><h2>${q[0]}</h2>
+ ${[0,1].map(i=>btn('answer:'+i,`<b>${answered&&i===right?icon('check'):answered&&i===s.answer?icon('x'):'AB'[i]}</b>${q[right===i?1:2]}`,'choice '+(answered?(i===right?'correct':i===s.answer?'miss':''):''),answered?'disabled':'')).join('')}
+ ${answered?`${info(`<strong>${s.answer===right?'Bien vu ! +1 étoile':'Presque !'}</strong> ${q[3]}`)}${go('nextQ',s.q?'Au conseil du village':'Question suivante')}`:''}`
+}
+function proposals(cmd){
+ return cNow().options.map(([label,t],i)=>btn(cmd+':'+i,`<b>${'AB'[i]}</b><span><strong>${label}</strong><br>${t}</span>`,'choice project')).join('')
+}
+function council(){
+ const c=cNow(),v=remote?remote.seat:s.votes.length
+ if(remote&&s.phase==='vote'&&s.votes[v]!==null)return `<h2>Vote enregistré</h2><p>Ton vote est secret. En attente de ${name(1-v)}…</p>`
+ if(s.phase==='agree'){
+ const same=s.votes[0]===s.votes[1]
+ return `<h2>${same?'Même idée !':'Deux idées à défendre'}</h2><div class="choices">${s.votes.map((p,i)=>`<div>${face(i)}<b>${name(i)}</b>${c.options[p][0]}</div>`).join('')}</div>${info(c.discuss)}<strong>${remote?'Confirmez le même projet sur vos deux écrans. Vous pouvez changer de choix.':'Choisissez votre projet commun.'}</strong>${proposals('pick')}`
+ }
+ if(v===1&&!s.passed)return `<div class="pass">${face(1)}</div><h2>À toi, ${name(1)} !</h2><p>Le premier vote est caché. Prends l’écran et fais ton choix.</p>${go('pass','Voir les projets')}`
+ return `${turn(v)}<h2>${c.question}</h2><div class="voices">${c.voices.map(([n,t])=>`<blockquote><b>${n}</b>« ${t} »</blockquote>`).join('')}</div><details class="facts"><summary>${icon('book-open')}Le point sur les faits</summary>${chapter(s.season)}</details>
+ ${s.names.length===1?info(c.discuss):''}<strong>${s.names.length===2?'Vote en secret pour un projet.':'Quel projet choisis-tu ?'}</strong>${proposals('vote')}`
+}
+
+function reflection(){
+ const [quote,fact,why]=reflections[s.season][s.project]
+ const answered=s.judgment!==null
+ return `${remote?turn(s.season%2):''}<small>Bonus · Esprit critique</small><h2>Un fait ou un avis ?</h2>
+ <p>Votre projet est adopté. ${s.names.length===2?'Réfléchissez ensemble':'Réfléchis'} à cette phrase entendue au conseil.</p>
+ <blockquote class="quote">« ${quote} »</blockquote>
+ ${['Un fait · On peut le vérifier','Un avis · On exprime une préférence'].map((label,i)=>btn('judge:'+i,icon(i?'messages-square':'book-open')+label,'choice '+(answered?(i===Number(!fact)?'correct':i===s.judgment?'miss':''):''),answered?'disabled':'')).join('')}
+ ${answered?info('<b>'+(s.judgment===Number(!fact)?'Badge gagné ! ':'')+(fact?'C’est un fait.':'C’est un avis.')+'</b> '+why)+go('finish','Découvrir le projet'):''}`
+}
+function summary(i){
+ const r=s.results[i],c=seasons[i]
+ return `${stars(r.stars)}<h2>${c.name} réussi !</h2><div class="decision">${icon(c.icon)}<div><b>${c.options[r.pick][0]}</b><br>${futures[i][r.pick]}</div></div>${r.badge?`<div class="earned">${icon('badge-check')} Badge Esprit critique</div>`:''}${info(c.action)}${btn('read:'+i,icon('book-open')+'Approfondir ce thème','text')}`
+}
+function endPage(){
+ const n=s.results.reduce((a,r)=>a+r.stars,0),allBadges=s.results.every(r=>r.badge)
+ return `<div class="cup">${icon('trophy')}</div><h2>${allBadges?'As de l’esprit critique !':'La vallée prend vie !'}</h2>
+ <b>${s.names.map(esc).join(' et ')} · ${n} étoiles sur 12</b>${counts()}
+ <p>Quatre projets ont vu le jour. Ouvrez les souvenirs de chaque saison et choisissez un geste à essayer en famille.</p>
+ <div class="decisions">${s.results.map((r,i)=>btn('recap:'+i,icon(seasons[i].icon)+seasons[i].options[r.pick][0]+stars(r.stars),'row')).join('')}</div>
+ ${remote?(remote.again[remote.seat]?'<b>En attente de la revanche…</b>':go('new',remote.again[1-remote.seat]?'Accepter la revanche':'Proposer une revanche')):btn('back',icon('map')+'Notre vallée','cream')+go('new','Rejouer')}${btn('home','Retour à l’accueil','text')}`
+}
+function gamePage(){
+ const c=cNow()
+ let story
+ switch(s.phase){
+ case 'intro':story=intro();break
+ case 'task':story=[sortPage,transport,energy,memory][s.season]();break
+ case 'learn':story=`<div class="cup">${icon('star')}</div><h2>Défi réussi !</h2><strong>Une étoile pour l’équipe</strong><p>${c.fact}</p>${go('quiz','À vous de jouer')}`;break
+ case 'quiz':story=quizPage();break
+ case 'vote':case 'agree':story=council();break
+ case 'reflect':story=reflection();break
+ case 'result':story=summary(s.season)+go('advance',s.season===3?'Voir le bilan':'Saison suivante');break
+ case 'end':story=endPage();break
+ }
+ return `<section class="panel"><div class="tag">${icon(c?.sym||'trophy')}${c?c.name+' · '+(['vote','agree'].includes(s.phase)?'Conseil':c.place):'Bilan de l’aventure'}</div>
+ ${'speechSynthesis' in window?round('speak','speech','Lire à voix haute','speak'):''}
+ <div id="story">${story}</div></section>`
+}
+function render(keep=false){
+ hush()
+ const topPos=root.scrollTop
+ const atHome=view==='home',map=!atHome&&s.phase==='map'
+ document.body.className=atHome?'home':(map?'map':'level')+' season'+s.season
+ root.innerHTML=atHome?home():top()+(map?mapPage():gamePage())
+ if(remote)remoteUI();else if(!atHome)save()
+ root.focus({preventScroll:true});root.scrollTop=keep?topPos:0
+}
+function sparkle(){
+ play([523,659,784,1047],.16)
+ for(let i=0;i<22;i++){
+ const el=document.createElement('i')
+ el.className='confetti'
+ el.style.cssText=`left:${5+choose(90)}%;background:${['#ffb429','#ff6c4c','#2bc492','#fce947'][i%4]};animation-delay:${choose(450)}ms`
+ document.body.appendChild(el);setTimeout(()=>el.remove(),2500)
+ }
+}
+function complete(){s.phase='learn';s.stars=1;sparkle()}
+function pick(i){
+ s.project=i;s.phase='reflect';s.judgment=null;play([523,659,784])
+}
+function action(key){
+ let [cmd,arg]=key.split(':'),i=Number(arg)
+ if(remote&&netAction(cmd,key,i))return
+ if(cmd!=='sound')play([520],.06)
+ switch(cmd){
+ case 'sound': sound=!sound;write('sound',sound);if(sound)play();else hush();document.querySelector('.tools').outerHTML=tools();return
+ case 'full': (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>notify('Plein écran indisponible.'));return
+ case 'speak':narrate();return
+ case 'close':modal.close();return
+ case 'duo':
+ if(window.IKPair){modal.close();window.IKPair.launch('vallee',{local:()=>setup(2)})}
+ else setup(2)
+ return
+ case 'solo':setup(1);return
+ case 'help':help();return
+ case 'library':library();return
+ case 'read':openDialog(seasons[i].theme,chapter(i));return
+ case 'new':openDialog('Nouvelle partie',`<p>La nouvelle aventure remplacera la partie enregistrée dès que vous lancerez l’exploration.</p><div class="stack">${btn('duo',icon('users-round')+'Jouer à deux','primary')}${btn('solo',icon('user-round')+'Jouer en solo','cream')}</div>`);return
+ case 'resume':view='play';break
+ case 'home':view='home';break
+ case 'back':
+ if(s.phase==='result'){s.season++;s.paused=null}
+ else if(s.phase!=='end')s.paused=s.phase
+ s.phase='map';break
+ case 'recap':openDialog(seasons[i].place,summary(i));return
+ case 'point':
+ if(i<s.season){action('recap:'+i);return}
+ if(i>s.season){notify('Termine d’abord la mission '+(s.season+1)+' pour débloquer ce lieu.');return}
+ if(i===4)s.phase='end'
+ else if(s.paused){s.phase=s.paused;s.paused=null}
+ else initRound()
+ break
+ case 'start':s.phase='task';break
+ case 'bin':{
+ const right=s.order[s.step]%4
+ if(i!==right){s.wrong=bins[right][3];play([280,220]);break}
+ play([659,880]);s.wrong='';s.step++
+ if(s.step===8)complete()
+ break}
+ case 'ride':{
+ if(!trips[s.step][1].includes(i))return
+ const total=[...s.trip,i].reduce((n,v)=>n+vehicles[v][1],0)
+ if(total>4){s.wrong='Le budget serait dépassé. Essaie un autre véhicule ou reviens sur un trajet pour économiser des points.';break}
+ s.trip.push(i);s.step++;s.wrong='';play()
+ if(s.step===4)complete()
+ break}
+ case 'undo':s.trip.pop();s.step--;s.wrong='';break
+ case 'sub':case 'add':s.grid[i]+=cmd==='sub'?-1:1;break
+ case 'power':s.step++;s.grid=[0,0,0];if(s.step===2)complete();else play([440,660,880]);break
+ case 'flip':
+ s.flips.push(i)
+ if(s.flips.length===2&&s.cards[s.flips[0]]===s.cards[i]){s.matched.push(s.cards[i]);play([660,784,988])}
+ break
+ case 'pair':s.step++;s.flips=[];if(s.matched.length===4)complete();break
+ case 'quiz':s.phase='quiz';break
+ case 'answer':s.answer=i;if(i===s.correct[s.q]){s.stars++;play([660,880,1047])}else play([330,262]);break
+ case 'nextQ':s.q++;s.answer=null;if(s.q===2){s.phase='vote';s.passed=false}break
+ case 'vote':s.votes.push(i);if(s.names.length===1)pick(i);else if(s.votes.length===2)s.phase='agree';break
+ case 'pass':s.passed=true;break
+ case 'pick':pick(i);break
+ case 'judge':s.judgment=i;play(i===Number(!reflections[s.season][s.project][1])?[660,784,988]:[330,262]);break
+ case 'finish':
+ s.results.push({pick:s.project,stars:s.stars,badge:s.judgment===Number(!reflections[s.season][s.project][1])})
+ s.phase='result';sparkle();break
+ case 'advance':s.season++;s.phase=s.season===4?'end':'map';break
+ default:return
+ }
+ render(['sub','add','flip','bin','answer','ride','undo'].includes(cmd))
+ if((cmd==='answer'||s?.wrong||s?.flips?.length===2)&&view==='play')root.querySelector('#story .hint')?.scrollIntoView({block:'nearest'})
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-do]')
+ if(b&&!b.disabled)action(b.dataset.do)
+})
+document.addEventListener('fullscreenchange',()=>{document.querySelector('.tools').outerHTML=tools()})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&!document.fullscreenElement&&view==='play')action(s.phase==='map'||s.phase==='end'?'home':'back')
+})
+root.addEventListener('pointerdown',e=>{
+ const item=e.target.closest('#item')
+ if(!item||held||item.classList.contains('watch'))return
+ e.preventDefault()
+ item.setPointerCapture(e.pointerId)
+ held={item,id:e.pointerId,x:e.clientX,y:e.clientY}
+})
+function overBin(e){return document.elementFromPoint(e.clientX,e.clientY)?.closest('.binBtn')}
+root.addEventListener('pointermove',e=>{
+ if(e.pointerId!==held?.id)return
+ held.item.style.transform=`translate(${e.clientX-held.x}px,${e.clientY-held.y}px) scale(.86)`
+ held.item.classList.add('dragging')
+ document.querySelector('.hover')?.classList.remove('hover')
+ overBin(e)?.classList.add('hover')
+})
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(ev,e=>{
+ if(held?.id!==e.pointerId)return
+ const b=overBin(e)
+ held.item.classList.remove('dragging');held.item.style.transform='';held=null
+ document.querySelector('.hover')?.classList.remove('hover')
+ if(b&&ev==='pointerup')action(b.dataset.do)
+})
+$('air').innerHTML=Array.from({length:22},(_,i)=>`<i style="left:${choose(100)}%;animation-delay:-${choose(200)/10}s;animation-duration:${9+choose(13)}s;--drift:${choose(20)-10}vw"></i>`).join('')
+render()
+
+
+})()</script>
+<!--baloo-2-LICENSE.txt
+Copyright 2019 The Baloo 2 Project Authors (https://github.com/EkType/Baloo2)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+—————————————————————————————-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+—————————————————————————————-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting — in part or in whole — any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+lucide-static-LICENSE.txt
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+—-
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+nunito-LICENSE.txt
+Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito) Nunito-Italic[wght].ttf: Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+—————————————————————————————-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+—————————————————————————————-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting — in part or in whole — any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+titan-one-LICENSE.txt
+Copyright (c) 2011 Rodrigo Fuenzalida (hello@rfuenzalida.com), with Reserved Font Name "Titan One"
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+—————————————————————————————-
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+—————————————————————————————-
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting — in part or in whole — any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+-->
+<nav aria-label="iKamy" class="ik-games"><a href="/jeux/" class="cream" aria-label="Retour aux jeux"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Jeux</span></a><div data-game-language></div><button type="button" class="valley-profile" aria-haspopup="dialog">Profil</button></nav>
+<script defer src="/jeux/connexion-joueur.js?v=2"></script><script defer src="/jeux/game-window.js?v=4"></script><script defer src="/jeux/game-access.js?v=2"></script>
+</body>
+</html>

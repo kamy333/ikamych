@@ -20,6 +20,7 @@ final class RivieraRace
     private static function start(array &$room, int $now): void
     {
         $room['phase'] = 'race';
+        unset($room['pausedAt'], $room['pausedBy']);
         $room['start'] = $now + 3500;
         $room['elapsed'] = 0;
         $room['round']++;
@@ -112,14 +113,30 @@ final class RivieraRace
                 self::finish($room,$left[0] && $left[1] ? -1 : (int)$left[0],'offline');
             }
         }
+        // Keep the two clocks stopped together. Allow time to reload a paused tab.
+        if ($room['phase']==='paused' && $now-min($room['seen'])>60000) {
+            $late=[$now-$room['seen'][0]>60000,$now-$room['seen'][1]>60000];
+            self::finish($room,$late[0] && $late[1] ? -1 : (int)$late[0],'offline');
+        }
         $room['seen'][$seat]=$now;
+        $sameRound=($input['round']??null)===$room['round'];
         if ($action==='leave' && $room['phase']!=='done') {
-            if ($room['phase']==='race') self::finish($room,$other,'leave');
+            if (in_array($room['phase'],['race','paused'],true)) self::finish($room,$other,'leave');
             elseif ($seat===0) $room['phase']='closed';
             else {
                 $room['keys'][1]=$room['names'][1]=null;
                 $room['phase']='waiting';
             }
+        } elseif ($action==='pause' && $sameRound && $room['phase']==='race') {
+            $room['phase']='paused';
+            $room['pausedAt']=$now;
+            $room['pausedBy']=$seat;
+            $room['cars'][0]['pedal']=$room['cars'][1]['pedal']=0;
+        } elseif ($action==='resume' && $sameRound && $room['phase']==='paused'
+            && $seat===$room['pausedBy'] && $now-$room['seen'][$other]<5000) {
+            $room['start']+=$now-$room['pausedAt'];
+            unset($room['pausedAt'],$room['pausedBy']);
+            $room['phase']='race';
         } elseif ($action==='start' && $seat===0 && $room['phase']==='ready' && $now-$room['seen'][1]<5000) {
             self::start($room,$now);
         } elseif ($action==='rematch' && $room['phase']==='done' && ($input['round']??null)===$room['round']) {
