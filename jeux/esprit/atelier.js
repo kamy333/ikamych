@@ -643,9 +643,10 @@ function boot(){
  setDelay();start();
 }
 profile.getLeaderboardBoard=()=>board;
+profile.isPlaying=()=>playing;
 document.addEventListener('game-player-changed',boot);
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&daily&&new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date())!==day&&(!playing||!round))start();
+ if(!document.hidden&&daily&&!playing&&new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date())!==day)start();
 });
 document.addEventListener('game-language-change',()=>{if(['fr','en','pt-BR'][lang]!==document.documentElement.lang)boot()});
 document.addEventListener('DOMContentLoaded',()=>{

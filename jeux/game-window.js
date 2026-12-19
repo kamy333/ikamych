@@ -149,7 +149,10 @@
           title.textContent = translate('Player profile', 'Profil joueur');
           content.scrollTop = 0;
         }
-        if (panel === 'connexion') window.IKPair?.showPlayers?.(content);
+        if (panel === 'connexion') {
+          window.IKPair?.showPlayers?.(content);
+          window.ikamyRefresh?.mountGameButton(content);
+        }
       } catch {
         if (request.signal.aborted) return;
         if (results) {
@@ -174,11 +177,13 @@
       if (!form.matches('.game-club-filter')) return;
       event.preventDefault();
       const url = new URL(form.getAttribute('action'), location.origin);
-      url.search = new URLSearchParams(new FormData(form));
+      url.search = new URLSearchParams(new FormData(form, event.submitter));
       url.searchParams.set('panneau', 'classement');
       // Math Rain's challenge also changes the links to the two top tens.
       const refreshPanel = url.searchParams.get('jeu') === 'pluie-de-calculs' || form.querySelector('optgroup');
-      load(url, !refreshPanel && form.matches('[data-game-ranking-filter]') ? form : null);
+      load(url, !refreshPanel && form.matches('[data-game-ranking-filter]') ? form : null).then(() => {
+        if (form.hasAttribute('data-length-filter')) content.querySelector('[data-length-filter] [aria-pressed=true]')?.focus({preventScroll:true});
+      });
     });
     content.addEventListener('click', event => {
       const login = event.target.closest('[data-game-panel-login]');

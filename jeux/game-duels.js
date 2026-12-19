@@ -32,6 +32,7 @@
   }
   window.openDuel=open;
   window.gameDuel={
+    get inProgress(){return !!(active || attached)},
     mount(content){
       const panel=content.querySelector('#classement');
       if(!panel)return;

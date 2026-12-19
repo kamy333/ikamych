@@ -350,6 +350,43 @@ body.crud-modal-body::-webkit-scrollbar {
     color: #075985;
 }
 
+.nav-user-menu .dropdown-menu a > .fa-fw {
+    margin-right: 6px;
+    font-size: 16px;
+    vertical-align: -1px;
+}
+
+.nav-user-menu .ikamy-account-version {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 8px;
+    padding: 6px 16px 10px;
+    color: #475569;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.ikamy-account-version span[translate="no"] {
+    padding: 3px 6px;
+    border-radius: 6px;
+    background: #edf3fa;
+    color: #244569;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.navbar-default .navbar-nav > li.nav-user-menu .dropdown-menu > li > a.ikamy-account-logout {
+    color: #bd1e2e;
+}
+
+.navbar-default .navbar-nav > li.nav-user-menu .dropdown-menu > li > a.ikamy-account-logout:is(:hover, :focus) {
+    color: #9d1424;
+    background: #fff0f1;
+}
+
 .navbar-default .navbar-nav > li.ikamy-management-menu > a {
     font-weight: 700;
 }

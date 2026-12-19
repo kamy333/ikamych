@@ -478,6 +478,8 @@
       const page = document.querySelector('.page');
       if (page) observeExpansion.observe(page, {attributes: true, attributeFilter: ['data-expanded']});
     }
-    window.addEventListener('pageshow', event => { if (event.persisted && (current.picker || loadProfileOnRestart)) location.reload(); });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted && (current.picker || loadProfileOnRestart) && !window.ikamyRefresh?.inProgress?.()) location.reload();
+    });
   });
 })();

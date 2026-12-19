@@ -279,14 +279,20 @@ h2{font-size:26px}
 .ik-games a{height:var(--frame);padding:0 15px 3px;display:flex;gap:7px;align-items:center;text-decoration:none;color:var(--ink);font-size:18px}
 .ik-games .valley-profile{display:block;color:white;background:#14263c;border:1px solid white;height:44px;padding:0 9px;border-radius:10px;font:800 14px Nunito;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ik-games .valley-profile[data-connected=true]{background:#087451}
-.home .library{left:calc(var(--gap) + 295px);top:var(--gap)}
+.home .library{left:calc(var(--gap) + 342px);top:var(--gap)}
 body:not(.home) .ik-games{display:none}
 @media(max-width:1050px),(max-height:520px){
 .ik-games{gap:5px}
 .ik-games a{min-height:39px;width:40px;justify-content:center;padding:0 0 2px}
-.ik-games .valley-profile{max-width:clamp(54px,calc(100vw - 275px),95px);font-size:13px;padding:0 5px}
-.home .library{left:calc(var(--gap) + 97px + clamp(54px,calc(100vw - 275px),95px));width:40px;min-height:39px;padding:0 0 3px}
+.ik-games .valley-profile{max-width:clamp(50px,calc(100vw - 307px),95px);font-size:13px;padding:0 5px}
+.home .library{left:calc(var(--gap) + 150px + clamp(50px,calc(100vw - 307px),95px));width:40px;min-height:39px;padding:0 0 3px}
 .library span,.ik-games a span{display:none}
+}
+@media(max-width:356px){
+ .home .tools,.ik-games{gap:3px}
+ .ik-games{left:4px}
+ .home .tools{right:4px}
+ .home .library{left:calc(100vw - 124px)}
 }
 </style>
 </head>
@@ -1154,6 +1160,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <nav aria-label="iKamy" class="ik-games"><a href="/jeux/" class="cream" aria-label="Retour aux jeux"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Jeux</span></a><div data-game-language></div><button type="button" class="valley-profile" aria-haspopup="dialog">Profil</button></nav>
-<script defer src="/jeux/connexion-joueur.js?v=2"></script><script defer src="/jeux/game-window.js?v=4"></script><script defer src="/jeux/game-access.js?v=2"></script>
+<script defer src="/jeux/connexion-joueur.js?v=2"></script><script defer src="/jeux/game-window.js?v=5"></script><script defer src="/jeux/game-access.js?v=2"></script>
+<script defer src="/app-refresh.js?v=2"></script>
 </body>
 </html>

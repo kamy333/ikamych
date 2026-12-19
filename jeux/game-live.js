@@ -125,6 +125,8 @@
     const info = document.getElementById('broadcast-info');
     const key = 'live-sharing';
     let enabled = false, state = 'idle', viewers = 0, change = 0, phase = null;
+    // Games report their phase even for guests and when sharing is off.
+    profile.isPlaying ??= () => phase !== null;
 
     function render() {
       const owner = profile.liveProfile();

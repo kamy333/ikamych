@@ -8,11 +8,12 @@
 <link rel="icon" href="/favicon.ico">
 <link rel="preload" href="nunito.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/jeux/game-profile.css?v=14">
-<link rel="stylesheet" href="jeu.css?v=1">
+<link rel="stylesheet" href="jeu.css?v=2">
 <script src="/jeux/profil-jeu.php?jeu=mot-mystere"></script>
 <link rel="stylesheet" href="/jeux/bilans/bilan.css?v=1">
-<script defer src="/jeux/bilans/bilan.js?v=20261217c"></script>
-<script defer src="jeu.js?v=20261217d"></script>
+<script defer src="/jeux/bilans/bilan.js?v=20261218"></script>
+<script defer src="langues.js?v=1"></script>
+<script defer src="jeu.js?v=20261218"></script>
 <link rel="stylesheet" href="/jeux/game-language.css?v=2">
 <link rel="stylesheet" href="/jeux/esprit/legacy.css?v=1">
 <script defer src="/jeux/game-translations.js?v=18"></script>
@@ -31,6 +32,7 @@
  <symbol id="check" viewBox="0 0 24 24"><path stroke-width="3" d="M4 12l5 5L20 6"/></symbol>
  <symbol id="remove" viewBox="0 0 24 24"><path d="M9 5H22v14H9l-7-7ZM12 9l6 6m0-6-6 6"/></symbol>
  <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14m8-14v14"/></symbol>
+ <symbol id="recent" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 1 7M12 7v5l4 2"/></symbol>
  <symbol id="lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.6"/><path stroke-width="3.5" d="m16 16 5 5"/><path d="M6 10Q6 6 10 6"/></symbol>
 </svg>
 <div id="app">
@@ -39,6 +41,7 @@
   <h1><svg><use href="#lens"/></svg>Mot <b>Mystère</b></h1>
   <div class="club"><div data-game-player-slot></div><div class="game-language-slot" data-game-language></div></div>
   <nav aria-label="Options">
+   <button class="tool" id="historyIcon" title="Mes 30 dernières parties" aria-label="Mes 30 dernières parties"><svg><use href="#recent"/></svg></button>
    <button class="tool" id="sound" aria-label="Activer le son"><svg><use href="#silent"/></svg></button>
    <button class="tool" id="full" title="Plein écran" aria-label="Plein écran"><svg><use href="#expand"/></svg></button>
    <button class="tool" id="helpBtn" title="Aide et réglages" aria-label="Aide et réglages"><svg><use href="#help"/></svg></button>
@@ -49,12 +52,18 @@
   <aside>
    <div class="picture"><img src="hibou.svg" alt="Un hibou détective, sa loupe à la main, veille sur une pile de livres."></div>
    <div class="case">
-    <h2>À toi de mener l’enquête !</h2>
-    <p>Trouve le mot en <b>6 essais</b>. Chaque proposition te donne de nouveaux indices.</p>
+    <h2>À toi de mener l’enquête&nbsp;!</h2>
+    <p id="description">Trouve le mot en 6 essais. Chaque proposition te donne de nouveaux indices.</p>
     <div id="size" role="group" aria-label="Nombre de lettres">
      <button data-length="5" aria-pressed="true">5 lettres</button>
      <button data-length="6" aria-pressed="false">6 lettres</button>
      <button data-length="7" aria-pressed="false">7 lettres</button>
+    </div>
+    <div id="modes" role="group" aria-label="Mode de jeu">
+     <button data-mode="classic" aria-pressed="true">Classique</button>
+     <button data-mode="practice" aria-pressed="false">Entraînement</button>
+     <button data-mode="chrono" aria-pressed="false">Chrono solo</button>
+     <button data-mode="duo" aria-pressed="false">Duo chrono</button>
     </div>
    </div>
    <div class="keyGuide">
@@ -65,13 +74,15 @@
   </aside>
   <section class="surface" aria-label="Partie de Mot Mystère">
    <div class="stats">
-    <div class="turn">Essai <b id="turn">1</b><span>/ 6</span></div>
-    <div class="record"><svg><use href="#cup"/></svg><span id="recLabel">Record</span><b id="best">0</b></div>
+    <div class="turn">Essai <b id="turn">1</b><span id="limit">/ 6</span></div>
+    <div class="record" id="record"><svg><use href="#cup"/></svg><span id="recLabel">Record</span><b id="best">0</b></div>
+    <button id="training" hidden>Mes pistes</button>
+    <div id="timing" hidden><span id="seat"></span> <b id="timer" role="timer">00:00</b></div>
     <button id="hint" title="Révéler une lettre contre 50 points"><svg><use href="#bulb"/></svg>Indice</button>
     <button id="reopen" hidden>Résultat</button>
     <button class="tool" id="pause" title="Pause" aria-label="Pause" hidden><svg><use href="#pauseIcon"/></svg></button>
    </div>
-   <div class="boardWrap"><div id="board" role="group" aria-label="Les six essais"></div></div>
+   <div class="boardWrap"><div id="board" role="group" aria-label="Grille des essais"></div></div>
    <div id="message" role="status"></div>
    <div id="keys" aria-label="Clavier du jeu" data-game-touch></div>
   </section>
@@ -92,7 +103,10 @@
  <section id="guide" hidden>
   <p>Choisis un mot français de la longueur demandée et valide-le. Les lettres changent de couleur pour t’aider à trouver le mot caché.</p>
   <p>Ignore les accents et écris Œ avec O et E. Chaque lettre du mot caché ne compte qu’une fois par occurrence. Un mot refusé ne consomme aucun essai.</p>
-  <p><b>600 points</b> si tu trouves au premier essai, puis 100 de moins par essai. L’indice coûte 50 points en cas de victoire. Il n’y a pas de limite de temps.</p>
+  <p>600 points au premier essai, puis 100 de moins par essai. Chaque lettre révélée coûte 50 points. Le score ne descend jamais sous zéro.</p>
+  <p>En entraînement, prends ton temps. Les essais et les indices sont libres, sans classement. Tape le mot entier, même les lettres déjà affichées.</p>
+  <p>En chrono solo, mesure ton temps dès la première touche. Seuls les points comptent pour le classement.</p>
+  <p>En duo, passez-vous l’appareil sans regarder le tour de l’autre. Le plus rapide à trouver le même mot gagne. Chaque indice ajoute 30 secondes. Ce défi reste hors classement.</p>
   <label>Clavier<select id="layout"><option>AZERTY</option><option>QWERTZ</option><option>QWERTY</option></select></label>
   <label>Jouer par survol<select id="dwell"><option value="0">Désactivé</option><option value="450">0,45 s</option><option value="750">0,75 s</option><option value="1200">1,2 s</option></select></label>
   <small>Laisse la souris sur une touche pour la sélectionner sans clic. Pour doubler une lettre, quitte la touche puis reviens dessus.</small>
@@ -102,9 +116,11 @@
  <div id="feedback"></div>
  <div class="actions">
   <button id="primary"></button><button id="cancel">Annuler</button>
+  <button id="firstReview" hidden>Comprendre le tour du joueur 1</button>
   <button id="review">Revoir ma partie</button><button id="ranking">Voir le classement</button>
   <button id="login">Me connecter</button><button id="change">Changer de mot</button>
   <button id="leave">Voir la grille</button>
+  <button id="historyBtn">Mes 30 dernières parties</button>
  </div>
 </dialog>
 </body>

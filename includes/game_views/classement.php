@@ -15,18 +15,30 @@
     <?php endif; ?>
     <?php if ($canViewProfiles): ?>
         <div class="game-club-actions game-ranking-views">
+            <?php if ($player): ?>
+                <a class="ikamy-button ikamy-button--quiet" href="<?= h($panel ? $panelUrl . '&vue=historique' : '#historique') ?>"><?= h(ikamy_game_tr('My last 30 games', 'Mes 30 dernières parties')) ?></a>
+            <?php endif; ?>
             <a class="ikamy-button ikamy-button--quiet" href="<?= h($panelUrl . '&vue=top-10#classement') ?>"><?= h(ikamy_game_tr('Overall top 10', 'Top 10 général')) ?></a>
             <?php if ($defaultProfile): ?>
                 <a class="ikamy-button ikamy-button--quiet" href="<?= h($profileUrl((int) $defaultProfile['id'])) ?>"><?= h(ikamy_game_tr('Top 10 by player', 'Top 10 par joueur')) ?></a>
             <?php endif; ?>
         </div>
     <?php endif; ?>
-    <form class="game-club-filter" method="get" action="/jeux/joueurs.php#classement" data-game-ranking-filter>
+    <form class="game-club-filter" method="get" action="/jeux/joueurs.php#classement" <?= $game === 'mot-mystere' ? 'data-length-filter' : 'data-game-ranking-filter' ?>>
         <input type="hidden" name="jeu" value="<?= h($game) ?>">
         <?php if ($groupId): ?><input type="hidden" name="groupe" value="<?= h($groupId) ?>"><?php endif; ?>
         <?php if ($panel): ?><input type="hidden" name="panneau" value="classement"><?php endif; ?>
+        <?php if ($game === 'mot-mystere'): ?>
+        <div class="game-club-actions game-ranking-views" role="group" aria-label="<?= h(ikamy_game_tr('Number of letters', 'Nombre de lettres')) ?>">
+            <?php foreach ($rankedBoards as $key => $rule): ?>
+                <button type="submit" name="epreuve" value="<?= h($key) ?>" aria-pressed="<?= $key === $board ? 'true' : 'false' ?>"
+                    class="ikamy-button ikamy-button--<?= $key === $board ? 'primary' : 'quiet' ?>"><?= h($rule['label']) ?></button>
+            <?php endforeach; ?>
+        </div>
+        <?php else: ?>
         <?php $renderBoardSelect('game-board'); ?>
         <button class="ikamy-button ikamy-button--quiet" type="submit"><?= h(ikamy_game_tr('Show', 'Afficher')) ?></button>
+        <?php endif; ?>
     </form>
     <?php if ($game === 'aiguillages'): ?>
         <p class="game-club-note"><?= h(ikamy_game_tr('Play the full round at 55% or 100% to enter the matching leaderboard. Other speeds are saved in your history.', 'Termine la manche à 55 % ou 100 % pour rejoindre le classement correspondant. Les autres vitesses sont gardées dans ton historique.')) ?></p>

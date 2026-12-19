@@ -245,8 +245,9 @@
 
     function makeField(field, slug, storage, type, layoutLabel) {
       const title = create('span', field.label);
-      const label = create('label', '', 'game-profile-field');
-      const control = field.values ? select(field.values) : create('input');
+      const lengths = field.key === 'mystere.length';
+      const label = create(lengths ? 'div' : 'label', '', 'game-profile-field');
+      const control = lengths ? create('div', '', 'game-profile-devices') : field.values ? select(field.values) : create('input');
       control.dataset.gamePreference = field.key;
       if (field.type) control.type = field.type;
       if (field.type === 'range') Object.assign(control, {min: field.min, max: field.max, step: field.step});
@@ -255,6 +256,22 @@
       control.value = (field.values && !Object.hasOwn(field.values, value)) ? fallback : value ?? fallback;
       const amount = field.unit ? create('output', control.value + ' ' + field.unit) : null;
       label.append(title, control);
+      if (lengths) {
+        label.style.gridColumn = '1 / -1';
+        control.setAttribute('role', 'group');
+        control.setAttribute('aria-label', field.label);
+        for (const [size, text] of Object.entries(field.values)) {
+          const button = create('button', text, 'ikamy-button');
+          button.type = 'button';
+          button.setAttribute('aria-pressed', size === control.value);
+          button.onclick = () => {
+            control.value = size;
+            for (const item of control.children) item.setAttribute('aria-pressed', item === button);
+            control.dispatchEvent(new Event('change', {bubbles: true}));
+          };
+          control.append(button);
+        }
+      }
       if (amount) {
         label.append(amount);
         control.addEventListener('input', () => { amount.value = control.value + ' ' + field.unit; });

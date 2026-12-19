@@ -46,13 +46,36 @@
             line-height: 1.55;
             margin: 0;
         }
+
+        button {
+            margin-top: 22px;
+            padding: 13px 22px;
+            border: 0;
+            border-radius: 10px;
+            background: #0b397c;
+            color: white;
+            font: bold 17px Arial, sans-serif;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body>
 <main>
     <img src="/public/favicon.png" alt="">
     <h1>You are offline</h1>
-    <p>Reconnect to the internet, then reopen or refresh ikamy.ch.</p>
+    <p>Check your internet connection and try again.</p>
+    <button type="button">↻ Refresh</button>
 </main>
+<script>
+    const button = document.querySelector('button');
+    button.onclick = () => location.reload();
+    if (navigator.language.startsWith('fr')) {
+        document.documentElement.lang = 'fr';
+        document.title = 'ikamy.ch hors ligne';
+        document.querySelector('h1').textContent = 'Tu es hors ligne';
+        document.querySelector('p').textContent = 'Vérifie ta connexion Internet et réessaie.';
+        button.textContent = '↻ Rafraîchir';
+    }
+</script>
 </body>
 </html>

@@ -50,6 +50,7 @@ if ($layout_context == "public") {
 
             <a class="navbar-brand active" href="<?php echo SITE_URL; ?>/public/index.php"><?php echo LOGO ?><?php if ($show_admin_context_label) { ?><span class="ikamy-logo-context-label">Admin</span><?php } ?></a>
             <?php include LIB_PATH . DS . 'ui_language_menu.php'; ?>
+            <script defer src="/app-refresh.js?v=<?= filemtime(SITE_ROOT . '/app-refresh.js') ?>"></script>
 
         </div>
         <div class="collapse navbar-collapse" id="collapse">
@@ -482,8 +483,8 @@ if ($layout_context == "public") {
                         <ul class="dropdown-menu">
 
                             <?php if (isset($_SESSION["user_id"]) and $user->is_admin()) { ?>
-                                <li><a href="<?php echo $path_admin; ?>index.php"><?php echo ikamy_te('Index Admin'); ?></a></li>
-                                <li><a href="<?php echo $path_admin; ?>profile.php"><?php echo ikamy_te('Profile'); ?></a></li>
+                                <li><a href="<?php echo $path_admin; ?>index.php"><i class="fa fa-dashboard fa-fw" aria-hidden="true"></i> <?php echo ikamy_te('Index Admin'); ?></a></li>
+                                <li><a href="<?php echo $path_admin; ?>profile.php"><i class="fa fa-user fa-fw" aria-hidden="true"></i> <?php echo ikamy_te('Profile'); ?></a></li>
                                 <li><a href="<?php echo $path_admin; ?>upload.php"><?php echo ikamy_te('Upload file photo'); ?></a></li>
                                 <li class="divider"></li>
 
@@ -496,7 +497,14 @@ if ($layout_context == "public") {
                                 <li class="divider"></li>
                             <?php } ?>
 
-                            <li><a href="<?php echo $path_admin; ?>logout.php"><?php echo ikamy_te('Logout'); ?></a></li>
+                            <?php if ($user && $session->has_valid_login()): ?>
+                                <?php require_once SITE_ROOT . '/app-version.php'; ?>
+                                <li class="ikamy-account-version">
+                                    <span><?= $nav_in_french ? 'Version iKamy' : 'iKamy version' ?></span>
+                                    <span translate="no"><?= h(ikamy_app_build()['label']) ?></span>
+                                </li>
+                            <?php endif; ?>
+                            <li><a class="ikamy-account-logout" href="<?php echo $path_admin; ?>logout.php"><i class="fa fa-sign-out fa-fw" aria-hidden="true"></i> <?php echo ikamy_te('Logout'); ?></a></li>
 
                         </ul>
 

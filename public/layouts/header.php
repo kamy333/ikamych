@@ -43,12 +43,12 @@
     <meta name="apple-mobile-web-app-title" content="ikamy">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
 
-    <link rel="stylesheet" type="text/css" href="<?php echo $Nav->path_public; ?>css/bootstrap.min.css">
-    <link rel="stylesheet" type="text/css" href="<?php echo $Nav->path_public; ?>js/flatpickr/flatpickr.min.css">
-    <link rel="stylesheet" type="text/css" href="<?php echo $Nav->path_public; ?>css/custom.css?v=<?php echo filemtime(SITE_ROOT . DS . 'public' . DS . 'css' . DS . 'custom.css'); ?>">
-    <link rel="stylesheet" type="text/css" href="<?php echo $Nav->path_public; ?>css/styles.css">
+    <link rel="stylesheet" href="/public/css/bootstrap.css?v=<?= filemtime(__DIR__ . '/../css/bootstrap.css') ?>">
+    <link rel="stylesheet" href="/public/js/flatpickr/flatpickr.min.css">
+    <link rel="stylesheet" href="/public/css/custom.css?v=<?= filemtime(__DIR__ . '/../css/custom.css') ?>">
+    <link rel="stylesheet" href="/public/css/styles.css?v=<?= filemtime(__DIR__ . '/../css/styles.css') ?>">
 
-    <link href="<?php echo $Nav->path_public; ?>css/plugins/select2/select2.min.css" rel="stylesheet" />
+    <link href="/public/css/plugins/select2/select2.min.css" rel="stylesheet" />
 
     <?php if ($stylesheets == "fade_php") { ?>
         <link rel="stylesheet" href="/public/_js/dist/stylesheets/superslides.css">
@@ -61,8 +61,7 @@
 
 <!--    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">-->
 
-    <link href="<?php echo $Nav->path_public; ?>css/bootstrap.min.css" rel="stylesheet">
-    <link href="<?php echo $Nav->path_public; ?>font-awesome/css/font-awesome.css" rel="stylesheet">
+    <link href="/public/font-awesome/css/font-awesome.css" rel="stylesheet">
 
     <?php if ($stylesheets == 'ikamy_home') { ?>
         <link rel="stylesheet" href="/public/css/ikamy-home.css?v=<?php echo filemtime(SITE_ROOT . DS . 'public' . DS . 'css' . DS . 'ikamy-home.css'); ?>">

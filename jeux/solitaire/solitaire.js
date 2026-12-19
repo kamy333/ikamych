@@ -76,6 +76,9 @@
     return;
   }
   const live = window.GameLive?.share(visibleTable);
+  // Restoring the deck does not start a broadcast.
+  if (window.ikamyGame) window.ikamyGame.isPlaying = () =>
+    dragging || !!playback || !!selected || (actions.length > 0 && !rules.won(state()));
   let sharingRound = false;
   function publishMove() {
     sharingRound = !rules.won(state());

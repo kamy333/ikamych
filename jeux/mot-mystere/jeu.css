@@ -46,6 +46,28 @@ aside{display:flex;flex-direction:column}
 #app #size button{flex:1;min-height:39px;padding:4px 2px;border:1px solid transparent;background:none;color:var(--faint);font-size:clamp(13px,1.1vw,16px);white-space:nowrap}
 #app #size button[aria-pressed=true]{background:#595195;color:#fff;border-color:#807ac1;box-shadow:0 2px 5px #0b0e203d}
 #size button:disabled{opacity:.7}
+#modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:12px}
+#app #modes button{padding:6px 2px;font-size:clamp(14px,1.2vw,16px);border-color:#595f86}
+#app #modes button[aria-pressed=true]{background:var(--mint);border-color:var(--mint);color:#0c3939}
+#modes button:disabled:not([aria-pressed=true]){opacity:.55}
+body:is([data-mode=practice],[data-mode=duo]) #broadcast{display:none}
+#app #training,#timing{font-size:16px;font-weight:900;color:var(--mint);white-space:nowrap}
+#app #training{border-color:#468477;background:#234552}
+#panel[data-kind=tips] #info p{font-size:17px}
+#panel[data-kind=tips] #info strong{font-size:clamp(21px,6.5vw,29px);white-space:nowrap}
+#panel[data-kind=tips] #info button{width:100%;color:var(--mint)}
+body[data-mode=practice] #message{font-size:clamp(16px,1.4vw,19px);line-height:1.28;min-height:3em}
+.game-window [data-length-filter] .game-ranking-views{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0 0}
+.game-window [data-length-filter] .ikamy-button{width:100%;padding-inline:3px;font-size:16px}
+#timer{font-variant-numeric:tabular-nums;font-size:22px}
+#seat:not(:empty){margin-right:5px}
+#panel #info article{border-top:1px solid var(--edge);text-align:left;padding:9px 0}
+#panel #info article p{margin:0;font-size:16px}
+#panel #info article p:first-child{color:var(--faint);font-size:14px}
+#panel[data-kind=history]{width:min(480px,95vw)}
+#panel[data-kind=history] .actions{position:sticky;bottom:0;background:#1e2345;padding-block:6px}
+#panel:is([data-kind=coach],[data-kind=hint]) #info{font-size:18px;line-height:1.5}
+#panel[data-kind=pass]::backdrop{background:#10132b}
 .keyGuide{display:grid;gap:clamp(7px,1.5vh,16px);border-top:1px solid #404668;padding:clamp(13px,2.6vh,26px) 0}
 .keyGuide div{gap:12px;font-size:15px;color:#e5e5fa}
 .keyGuide span,.cell{position:relative;display:grid;place-items:center}
@@ -68,6 +90,9 @@ aside{display:flex;flex-direction:column}
 #app #hint:disabled{opacity:.55}
 #app #reopen{background:var(--gold);color:#3b2839;margin-left:auto}
 #app #pause{margin-left:-6px}
+@media(min-width:1141px) and (min-height:531px){
+ #app .club #ik-refresh span{display:inline}
+}
 .boardWrap{min-height:0;flex:1;display:grid;place-items:center;margin:clamp(7px,1.55vh,18px) 0 0;container-type:size}
 #board{--g:clamp(4px,1.9cqh,10px);--tile:min(15.02cqh,calc((99cqw - (var(--n) - 1) * var(--g))/var(--n)),82px);display:grid;gap:var(--g);padding-bottom:3px}
 .guess{display:grid;grid-template-columns:repeat(var(--n),var(--tile));gap:var(--g)}
@@ -127,6 +152,8 @@ body[data-view] #message{min-height:30px}
  #message{min-height:37px}
 }
 @media(max-width:980px){
+ #app .club button.game-icon-button .game-account-label{display:none}
+ #app #modes button{font-size:13px}
  .club,.top nav{gap:6px}
  .top{gap:10px}
  .club .game-player-tools :is(.game-player-name,.game-player-picker){max-inline-size:103px}
@@ -141,6 +168,13 @@ body[data-view] #message{min-height:30px}
  #app #keys #valid svg{display:none}
 }
 @media(max-width:780px){
+ #modes{gap:5px;margin-top:5px}
+ #app #modes button{font-size:15px;min-height:36px}
+ .started #modes{display:none}
+ #app #training,#timing{font-size:14px}
+ #app #training{padding:0 8px;min-height:37px}
+ #timer{font-size:17px}
+ #app #modes button{border-radius:10px}
  #app .top h1 svg{display:none}
  .top h1:before{content:'';display:block;width:1.55em;height:1.55em;border-radius:50%;margin-right:.12em;background:#494784 url(hibou.svg) 48% 42%/185% auto no-repeat;box-shadow:0 0 0 1px #8777bb}
  #app{width:100%;padding:calc(7px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));gap:8px;height:100dvh;min-height:485px}
@@ -157,7 +191,12 @@ body[data-view] #message{min-height:30px}
  #app #broadcast:not([hidden]){padding:0 4px;margin:0}
  #app #broadcast :is(#broadcast-stop,#broadcast-toggle){font-size:12px}
  #app svg{width:19px;height:19px}
- .started .club{display:none}
+ .started .club{display:contents}
+ .started .club [data-game-language]{display:contents}
+ .started .club>:not([data-game-language]),.started .club [data-game-language]>:not(#ik-refresh){display:none!important}
+ .started #app #ik-refresh{order:1;min-width:37px;height:37px;min-height:37px}
+ .started .top nav{margin-left:auto}
+ .started #historyIcon{display:none}
  main{display:flex;flex-direction:column;gap:7px}
  aside{flex:none;background:none;border:none;border-radius:0;overflow:visible;display:flex;flex-direction:column;gap:7px;box-shadow:none}
  .case{margin:0;padding:0}
@@ -190,6 +229,10 @@ body[data-view] #message{min-height:30px}
  #step{order:-1;width:100%;text-align:center;font-size:13px}
 }
 @media(max-width:365px){
+ html[lang=pt-BR] #app #training{font-size:12px;padding-inline:2px}
+ #app .top nav{gap:4px}
+ #app #hint svg{display:none}
+ #app #training{padding-inline:5px}
  .top h1:before{display:none}
  #full,#recLabel,#app h1 svg{display:none!important}
  #app .club button.game-icon-button .caption{display:none}
@@ -200,6 +243,12 @@ body[data-view] #message{min-height:30px}
  #message{font-size:12px}
 }
 @media(max-height:530px) and (min-width:560px){
+ #app #historyIcon{display:none}
+ body[data-mode=practice] #message{min-height:28px;font-size:13px;line-height:1.1}
+ #modes{grid-template-columns:repeat(4,auto);gap:4px;margin:0}
+ #app #modes button{font-size:12px;padding:3px 6px;min-height:32px}
+ body:not(.started) .keyGuide{display:none}
+ .started #modes{display:none}
  #app .club button.game-icon-button[data-game-icon=account] .game-account-label,.top h1:before{display:none}
  #app .club button.game-icon-button[data-game-icon=account]{inline-size:36px;padding-inline:0!important}
  #app{min-height:300px;padding:4px 7px;gap:5px}
@@ -239,10 +288,17 @@ body[data-view] #message{min-height:30px}
  body[data-view] #name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 }
 @media(max-width:540px) and (max-height:680px) and (orientation:portrait){
+ #app{min-height:550px}
+ #app #modes button{min-height:32px;font-size:14px}
  #app{gap:6px}
  .surface{padding-block:5px 8px}
  #app #keys button{height:36px}
  #message{min-height:29px;font-size:12px}
  #board{--g:4px;--tile:min(calc((100cqh - 24px)/6),calc((99cqw - (var(--n) - 1)*4px)/var(--n)))}
  .guess{grid-template-columns:repeat(var(--n),min(12cqw,calc(var(--tile)*1.32)))}
+}
+@media(max-width:540px) and (max-height:610px){
+ body:not(.started) .keyGuide{display:none}
+ body:not(.started) .guess.future:nth-last-child(-n+3){display:none}
+ body:not(.started) #board{--tile:min(calc((100cqh - 12px)/3),calc((99cqw - (var(--n) - 1)*4px)/var(--n)))}
 }

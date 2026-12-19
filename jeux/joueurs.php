@@ -192,7 +192,8 @@ $profileChange = $canManage ? match ($_SESSION['game_profile_change'] ?? '') {
 if (!$panel) unset($_SESSION['game_invitation_flash'], $_SESSION['game_profile_change']);
 
 $leaders = $available && $panel !== 'connexion' ? GameScores::leaderboard($game, $board, $groupId) : [];
-$recent = $available && $player && !$panel ? GameScores::latest((int) $player['id'], $game, null, $groupId) : [];
+$historyPanel = $panel === 'classement' && $player && $rankedBoards && ($_GET['vue'] ?? '') === 'historique';
+$recent = $available && $player && (!$panel || $historyPanel) ? GameScores::latest((int) $player['id'], $game, null, $groupId) : [];
 $canViewProfiles = $available && ($canManage || $player !== null);
 $roster = $canViewProfiles && $panel !== 'connexion' ? GamePlayers::roster() : [];
 $profilePlayers = array_column($groupId && $roster ? GameGroups::players($groupId) : $roster, null, 'id');
@@ -368,6 +369,13 @@ if ($panel) {
         } else {
             require __DIR__ . '/../includes/game_views/connexion.php';
         }
+    } elseif ($historyPanel) {
+        ?>
+        <a class="game-dialog-back" href="<?= h($panelUrl . '#classement') ?>">&larr; <?= h(ikamy_game_tr('Back to leaderboard', 'Retour au classement')) ?></a>
+        <h2><?= h($games[$game]) ?> · <?= h(ikamy_game_tr('My last 30 games', 'Mes 30 dernières parties')) ?></h2>
+        <?php if ($recent) $renderResults($recent); else { ?>
+            <p><?= h(ikamy_game_tr('No results yet.', 'Aucun résultat pour le moment.')) ?></p>
+        <?php }
     } elseif ($profile && !$showOverallTopTen) {
         if ($group) echo '<p class="game-club-note">' . h($group['name']) . '</p>';
         echo '<a class="game-dialog-back" href="' . h($panelUrl . '#classement') . '">&larr; '

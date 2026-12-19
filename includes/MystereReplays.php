@@ -28,18 +28,18 @@ final class MystereReplays
         return $marks;
     }
 
-    public static function points(int $length, array $rows, bool $hint): int
+    public static function points(int $length, array $rows, int $hints): int
     {
         $n = count($rows);
         if (!$n || $rows[$n-1][1] !== str_repeat('2', $length)) return 0;
-        return 100 * (7 - $n) - ($hint ? 50 : 0);
+        return max(0, 100 * (7 - $n) - 50 * $hints);
     }
 
     public static function liveScore(array $s): ?int
     {
         if (count($s) !== 5 || !in_array($s['length'] ?? null, [5,6,7], true)
             || !is_array($s['rows'] ?? null) || !array_is_list($s['rows']) || count($s['rows']) > 6
-            || !array_key_exists('hint', $s) || !is_bool($s['done'] ?? null)
+            || !is_bool($s['done'] ?? null)
             || !is_string($s['answer'] ?? null)) return null;
         $n = $s['length'];
         $won = false;
@@ -49,14 +49,22 @@ final class MystereReplays
                 || !is_string($row[1]) || !preg_match("/^[012]{{$n}}$/D", $row[1])) return null;
             $won = $row[1] === str_repeat('2', $n);
         }
-        $hint = $s['hint'];
-        if ($hint !== null && (!is_array($hint) || !array_is_list($hint) || count($hint) !== 3
-            || !is_int($hint[0]) || $hint[0] < 0 || $hint[0] >= $n
-            || !is_string($hint[1]) || !preg_match('/^[A-Z]$/D', $hint[1])
-            || !is_int($hint[2]) || $hint[2] < 0 || $hint[2] > count($s['rows']))) return null;
+        // Older clients published a single optional hint.
+        $hints = array_key_exists('hint', $s) ? ($s['hint'] === null ? [] : [$s['hint']]) : ($s['hints'] ?? null);
+        if (!is_array($hints) || !array_is_list($hints) || count($hints) >= $n) return null;
+        $seen = [];
+        $turn = 0;
+        foreach ($hints as $hint) {
+            if (!is_array($hint) || !array_is_list($hint) || count($hint) !== 3
+                || !is_int($hint[0]) || $hint[0] < 0 || $hint[0] >= $n || isset($seen[$hint[0]])
+                || !is_string($hint[1]) || !preg_match('/^[A-Z]$/D', $hint[1])
+                || !is_int($hint[2]) || $hint[2] < $turn || $hint[2] > count($s['rows'])) return null;
+            $seen[$hint[0]] = true;
+            $turn = $hint[2];
+        }
         if ($s['done'] !== ($won || count($s['rows']) === 6)) return null;
         if ($s['done'] ? !preg_match('/^[A-ZÀ-ÖØ-ÞŒÆ]{4,7}$/uD', $s['answer']) : $s['answer'] !== '') return null;
-        return self::points($n, $s['rows'], $hint !== null);
+        return self::points($n, $s['rows'], count($hints));
     }
 
     // A ranking must match a completed, server-judged round in this session.
@@ -100,6 +108,9 @@ final class MystereReplays
             ON DUPLICATE KEY UPDATE result_id=result_id',[(int)$row['id'],$recording]);
         $keep=array_column(self::bestForPlayer($player,$group),'result_id');
         if (count($keep)===self::TOP_LIMIT) {
+            // Keep the recent history playable even after a string of lower scores.
+            $recent = GameScores::latest($player,self::GAME,null,$group);
+            $keep = array_unique([...$keep,...array_column($recent,'result_id')]);
             $slots=implode(',',array_fill(0,count($keep),'?'));
             $database->execute_prepared("DELETE p FROM game_mystere_replays p JOIN game_results r ON p.result_id=r.id
                 WHERE r.game=? AND r.player_id=? AND r.group_id <=> ? AND r.id NOT IN ($slots)",

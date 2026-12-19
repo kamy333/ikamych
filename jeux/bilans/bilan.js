@@ -101,9 +101,9 @@ function marks(answer,w){
   }
   return res.join('');
 }
-function conflicts(w,prior,hint){
+function conflicts(w,prior,hints){
   const found=new Set();
-  if(hint&&w[hint[0]]!==hint[1])found.add('L’indice donnait '+hint[1]+' en position '+(hint[0]+1)+'.');
+  for(const [i,c] of hints)if(w[i]!==c)found.add('L’indice donnait '+c+' en position '+(i+1)+'.');
   for(const [old,colors] of prior){
     for(let i=0;i<old.length;i++){
       const c=old[i];
@@ -122,6 +122,24 @@ function conflicts(w,prior,hint){
   }
   return [...found];
 }
+// Suggestions use only information already revealed on the board.
+async function suggestions(data,language){
+  const other=['en','pt-BR'].includes(language)?'/jeux/esprit/'+language:null;
+  const [dict,common]=await Promise.all([
+    list(other?other+'.txt':'/jeux/mot-mystere/lexique.txt'),
+    list(other?other+'-examples.txt':'/jeux/bilans/exemples.txt').catch(()=>new Set())
+  ]);
+  const sample=[];
+  for(const source of [common,dict]){
+    for(const w of source){
+      if(w.length!==data.length||!dict.has(w)||sample.includes(w))continue;
+      if(data.hints.some(([i,c])=>w[i]!==c)||data.rows.some(([guess,m])=>marks(w,guess)!==m))continue;
+      sample.push(w);
+      if(sample.length===3)return sample;
+    }
+  }
+  return sample;
+}
 async function mystere(data){
   if(!data?.done)return;
   const answer=normalize(data.answer);
@@ -130,12 +148,12 @@ async function mystere(data){
   const {dict,common}=words;
   let pool=[...dict].filter(w=>w.length===data.length);
   const turns=data.rows.map(([w,m],i)=>{
-    const hint=data.hint?.[2]<=i?data.hint:null;
-    if(hint)pool=pool.filter(c=>c[hint[0]]===hint[1]);
+    const hints=(data.hints??(data.hint?[data.hint]:[])).filter(h=>h[2]<=i);
+    for(const [at,c] of hints)pool=pool.filter(w=>w[at]===c);
     const prior=data.rows.slice(0,i),before=pool;
-    const issues=conflicts(w,prior,hint);
+    const issues=conflicts(w,prior,hints);
     pool=pool.filter(c=>marks(c,w)===m);
-    return {label:'Essai '+(i+1)+' · '+w,w,m,prior,before,after:pool.length,issues,hint};
+    return {label:'Essai '+(i+1)+' · '+w,w,m,prior,before,after:pool.length,issues,hints};
   });
   const mistake=turns.findIndex(t=>t.issues.length);
   const first=mistake<0?Math.max(0,turns.length-1):mistake;
@@ -170,11 +188,11 @@ async function mystere(data){
     const example=box(root,'Une autre piste avant cet essai',sample.length?
       'Ces mots respectaient les indices déjà connus : '+sample.join(', ')+'. Ils auraient permis de tester d’autres lettres.':
       'Les indices limitaient déjà beaucoup les choix. La solution compatible était '+data.answer+'.');
-    if(t.hint)example.append(node('p','Indice déjà reçu : '+t.hint[1]+' en position '+(t.hint[0]+1)+'.'));
+    for(const [at,c] of t.hints)example.append(node('p','Indice déjà reçu : '+c+' en position '+(at+1)+'.'));
     exercise(root,'Quel mot de '+data.length+' lettres aurais-tu pu proposer à cet instant ?', (w,feedback)=>{
       feedback.replaceChildren();
       if(w.length!==data.length||!dict.has(w)){feedback.textContent='Choisis un mot français de '+data.length+' lettres.';return}
-      const warnings=conflicts(w,t.prior,t.hint);
+      const warnings=conflicts(w,t.prior,t.hints);
       feedback.append(colored(w,marks(answer,w)),node('p',w===answer?'Bravo, tu as retrouvé le mot !':warnings[0]??'Ce choix respecte les indices connus à cet instant. Voici les couleurs que tu aurais obtenues.'));
     });
   });
@@ -334,5 +352,5 @@ function calculs(game){
   }
   show();
 }
-window.Bilan={review:{begin,pages,box,node,btn,dialog},button,mystere,lettres,calculs,method,marks,conflicts};
+window.Bilan={review:{begin,pages,box,node,btn,dialog},button,mystere,suggestions,lettres,calculs,method,marks,conflicts};
 })();

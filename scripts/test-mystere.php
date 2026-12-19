@@ -35,4 +35,17 @@ foreach($bank as $i=>$list){
     }
 }
 checkMystere(!MystereReplays::valid(['attempt'=>'no-session','replay'=>'{}'],1,null),'unverified score');
+$multi=['length'=>5,'rows'=>[['POMME','22222']],'done'=>true,'answer'=>'POMME','hints'=>[[0,'P',0],[1,'O',0]]];
+checkMystere(MystereReplays::liveScore($multi)===500,'two hints on same turn');
+foreach ([[[1,'O',0],[1,'O',0]],[[0,'P',2]],[[5,'A',0]],[[0,'AB',0]],[[0,'P',1],[1,'O',0]]] as $bad) {
+    checkMystere(MystereReplays::liveScore(['hints'=>$bad]+$multi)===null,'invalid hint list');
+}
+$multi['rows']=array_map(fn($w)=>[$w,MystereReplays::marks('POMME',$w)],['TERRE','VERRE','VITRE','ROUTE','PLAGE','POMME']);
+checkMystere(MystereReplays::liveScore($multi)===0,'win at zero points');
+array_pop($multi['rows']);
+$multi['answer']='';
+$multi['done']=false;
+checkMystere(MystereReplays::liveScore($multi)===0,'still playing after five guesses');
+$multi['rows'][]=['POMME','22222'];
+checkMystere(MystereReplays::liveScore($multi)===null,'cannot continue after a win');
 echo "$count solutions, repeats, hints, live and score checks passed.\n";

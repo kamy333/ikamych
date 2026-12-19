@@ -482,7 +482,7 @@ final class GameScores
         $result = $database->query_prepared(
             'SELECT ' . $columns . 'r.id AS result_id, r.board, r.score, r.total, r.played_with, r.played_at FROM game_results r' . $join . '
              WHERE r.game = ? AND r.group_id <=> ?' . $filter . ' ORDER BY ' . $order . ' LIMIT ?',
-            [...$params, ...$boards, $topTen ? 10 : 16]
+            [...$params, ...$boards, $topTen ? 10 : 30]
         );
         return $result->fetch_all(MYSQLI_ASSOC);
     }

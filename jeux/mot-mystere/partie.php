@@ -17,8 +17,14 @@ $n = $data['length'] ?? null;
 $group = $data['group'] ?? null;
 $action = $data['action'] ?? null;
 $turn = $data['turn'] ?? null;
+$mode = $data['mode'] ?? 'classic';
+$first = $data['first'] ?? null;
+$hintCount = $data['hintCount'] ?? (int)!empty($data['withHint']);
 if (!is_string($id) || !preg_match('/^[a-f0-9]{32}$/D', $id) || !in_array($n,[5,6,7],true)
-    || !in_array($action,['guess','hint'],true) || !is_int($turn) || $turn < 0 || $turn > 5
+    || !in_array($mode,['classic','chrono','practice','duo'],true)
+    || ($first !== null && ($mode !== 'duo' || !is_string($first) || !preg_match('/^[a-f0-9]{32}$/D',$first)))
+    || !is_int($hintCount) || $hintCount < 0 || $hintCount > $n
+    || !in_array($action,['guess','hint'],true) || !is_int($turn) || $turn < 0 || ($mode !== 'practice' && $turn > 5)
     || ($group !== null && (!is_int($group) || $group < 1))) rejectWord(422,'request');
 
 require_once dirname(__DIR__,2).'/includes/GamePlayers.php';
@@ -46,44 +52,61 @@ if ($action === 'guess') {
 }
 $_SESSION['mystere_games'] ??= [];
 $games =& $_SESSION['mystere_games'];
-$context = [$owner, $group, $n, $revision, $lang, $player['played_with'] ?? null];
+$context = [$owner, $group, $n, $revision, $lang, $player['played_with'] ?? null, $mode, 'first'=>$first];
 if (!isset($games[$id])) {
-    if ($turn || !empty($data['withHint'])) rejectWord(409,'session');
-    $bank = ($lang==='fr' ? require __DIR__.'/mots.php' :
-         json_decode(file_get_contents(dirname(__DIR__).'/esprit/'.$lang.'-words.json'),true,5,JSON_THROW_ON_ERROR))[$n-5];
-    $last = $_SESSION['mystere_last'][$n] ?? '';
-    do { $choice = $bank[random_int(0,count($bank)-1)]; } while ($choice[0] === $last);
-    $_SESSION['mystere_last'][$n] = $choice[0];
+    if ($turn || $hintCount) rejectWord(409,'session');
+    if ($first !== null) {
+        $previous = $games[$first] ?? null;
+        $expected = $context;
+        $expected['first'] = null;
+        if (empty($previous['done']) || $previous['context'] !== $expected || isset($previous['second'])) rejectWord(409,'session');
+        $choice = $previous['target'];
+        $games[$first]['second'] = $id;
+    } else {
+        $bank = ($lang==='fr' ? require __DIR__.'/mots.php' :
+             json_decode(file_get_contents(dirname(__DIR__).'/esprit/'.$lang.'-words.json'),true,5,JSON_THROW_ON_ERROR))[$n-5];
+        $last = $_SESSION['mystere_last'][$n] ?? '';
+        do { $choice = $bank[random_int(0,count($bank)-1)]; } while ($choice[0] === $last);
+        $_SESSION['mystere_last'][$n] = $choice[0];
+    }
     if (count($games) >= 32) unset($games[array_key_first($games)]);
-    $games[$id] = ['context'=>$context,'target'=>$choice,'rows'=>[],'hint'=>null];
+    $games[$id] = ['context'=>$context,'target'=>$choice,'rows'=>[],'hints'=>[],'turn'=>0,'known'=>[],'done'=>false];
 }
 $round =& $games[$id];
 if ($round['context'] !== $context) rejectWord(409,'session');
 [$target,$spelling] = $round['target'];
 $rows =& $round['rows'];
-if (!isset($round['receipt'])) {
+$hints =& $round['hints'];
+if (!$round['done']) {
     if ($action === 'guess') {
         // A repeated request after a network interruption must not consume a turn.
-        if ($turn === count($rows)) {
+        if ($turn === $round['turn']) {
             if (in_array($word,array_column($rows,0),true)) rejectWord(422,'repeat');
-            $rows[]=[$word,MystereReplays::marks($target,$word)];
-        } elseif (($rows[$turn][0] ?? null) !== $word) rejectWord(409,'session');
-    } elseif (!$round['hint']) {
-        $unknown=[];
-        for ($i=0;$i<$n;$i++) {
-            foreach ($rows as $row) if ($row[1][$i] === '2') continue 2;
-            $unknown[]=$i;
-        }
-        if (!$unknown) rejectWord(422,'known');
-        $i=$unknown[array_rand($unknown)];
-        $round['hint']=[$i,$target[$i],count($rows)];
+            $marks = MystereReplays::marks($target,$word);
+            for ($i=0;$i<$n;$i++) if ($marks[$i]==='2') $round['known'][$i]=true;
+            $rows[]=[$word,$marks];
+            // Practice has no turn limit. Only the browser needs the full lesson.
+            if (count($rows)>6) array_shift($rows);
+            $round['turn']++;
+            $round['done'] = $word === $target || ($mode !== 'practice' && $round['turn'] === 6);
+        } elseif ($turn !== $round['turn']-1 || end($rows)[0] !== $word) rejectWord(409,'session');
+    } elseif ($turn !== $round['turn'] || $hintCount > count($hints)) {
+        rejectWord(409,'session');
+    } elseif ($hintCount === count($hints)) {
+        // A retry after a lost response returns the same hints without another penalty.
+        $unknown = array_diff_key(range(0,$n-1),$round['known']);
+        if (!$unknown || ($mode !== 'practice' && count($unknown)===1)) rejectWord(422,'known');
+        $i = array_key_first($unknown);
+        $round['known'][$i]=true;
+        $hints[]=[$i,$target[$i],$turn];
     }
 }
-$score=MystereReplays::points($n,$rows,$round['hint']!==null);
-$done=$score>0 || count($rows)===6;
-$state=['length'=>$n,'rows'=>$rows,'hint'=>$round['hint'],'done'=>$done,'answer'=>$done?$spelling:''];
+$ranked=in_array($mode,['classic','chrono'],true);
+$score=$ranked ? MystereReplays::points($n,$rows,count($hints)) : 0;
+$done=$round['done'];
+$state=['length'=>$n,'rows'=>$rows,'hints'=>$hints,'done'=>$done,'answer'=>$done?$spelling:''];
 $recording=null;
-if ($done) {
+if ($done && $ranked) {
     $recording=json_encode($lang==='fr'?$state:$state+['lang'=>$lang],JSON_THROW_ON_ERROR);
     $round['receipt']=[$owner,$group,'mot-'.$n,$score,$revision,hash('sha256',$recording)];
 }

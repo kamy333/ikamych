@@ -1,0 +1,5 @@
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|js|mjs|css|json|txt|gz|woff2?|svg|png|jpe?g|webp|avif|mp3|wav|ogg|mp4|webm|wasm)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>
