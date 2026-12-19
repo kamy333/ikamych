@@ -63,7 +63,7 @@ if ($action === 'settings') {
     $ok = GameScores::writeAtRevision($id, $game, $revision, static fn(): bool =>
         is_array($payload['values'] ?? null) && GameScores::saveSettings($id, $game, $payload['values'])
     );
-} elseif ($action === 'score') {
+} elseif ($action === 'score' && !isset(Ateliers::TITLES[$game])) {
     try {
         if ($game === 'mot-mystere' || $game === 'coffre-secret') {
             $store = $game === 'mot-mystere' ? MystereReplays::class : CoffreReplays::class;

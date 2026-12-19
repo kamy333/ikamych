@@ -23,6 +23,11 @@ final class GameLive
         'rebond' => [LiveSnapshots::class, 'paddle'],
         'aiguillages' => [LiveSnapshots::class, 'rail'],
         'pluie-de-calculs' => [LiveSnapshots::class, 'rain'],
+        'sprint-calcul' => [LiveSnapshots::class, 'math'],
+        'port-des-divisions' => [LiveSnapshots::class, 'math'],
+        'cible-exacte' => [LiveSnapshots::class, 'math'],
+        'petite-caisse' => [LiveSnapshots::class, 'math'],
+        'roue-des-lucioles' => [LiveSnapshots::class, 'wheel'],
         'solitaire' => [LiveSnapshots::class, 'solitaire'],
     ];
 

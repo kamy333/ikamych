@@ -200,7 +200,7 @@ $profilePlayers = array_column($groupId && $roster ? GameGroups::players($groupI
 $defaultProfile = $profilePlayers[$player['id'] ?? 0] ?? $profilePlayers[$leaders[0]['id'] ?? 0] ?? reset($profilePlayers);
 $showOverallTopTen = $rankedBoards && $canViewProfiles && $panel !== 'connexion' && ($_GET['vue'] ?? null) === 'top-10';
 $rain = $game === 'pluie-de-calculs';
-$selectedRankings = ($rain || $game === 'defi-du-jour') ? [$board] : null;
+$selectedRankings = ($rain || $game === 'defi-du-jour' || isset(Ateliers::TITLES[$game])) ? [$board] : null;
 $overallTopTen = $showOverallTopTen ? GameScores::overallTopTen($game, $groupId, $selectedRankings) : [];
 $replayStore = match ($game) {
     'pacman' => PacmanReplays::class,

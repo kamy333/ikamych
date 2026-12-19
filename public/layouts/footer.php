@@ -1258,7 +1258,7 @@ $(document).ready(function () {
     })();
 </script>
 
-<script src="/jeux/ensemble/ensemble.js?v=2" defer></script>
+<script src="/jeux/ensemble/ensemble.js?v=3" defer></script>
 </body>
 
 

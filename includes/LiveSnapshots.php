@@ -20,6 +20,28 @@ final class LiveSnapshots
         return true;
     }
 
+    public static function math(array $s): ?int
+    {
+        if (count($s)!==5 || !self::number($s['score']??null,1500) || !self::number($s['done']??null,10)) return null;
+        foreach (['text','value','last'] as $key) {
+            if (!is_string($s[$key]??null) || !preg_match('~^[0-9 +−×÷.,/%→=✓·a-zç\x{A0}\x{202F}]{0,80}$~uD',$s[$key])) return null;
+        }
+        return $s['score'];
+    }
+
+    public static function wheel(array $s): ?int
+    {
+        if (count($s)!==11 || !self::number($s['score']??null,1000000) || !self::number($s['done']??null,3,1)
+            || !self::number($s['sector']??null,15) || !self::number($s['spin']??null,60)
+            || !self::number($s['left']??null,2500) || !self::number($s['value']??null,2000)
+            || !self::number($s['pot']??null,100000) || !is_string($s['guessed']??null)
+            || !preg_match('/^[A-Z]{0,26}$/D',$s['guessed'])) return null;
+        foreach (['phrase','topic','status'] as $key) {
+            if (!is_string($s[$key]??null) || !preg_match('/^[\p{L}0-9 ’_…\x{A0}\x{202F}\x{27}-]{1,60}$/uD',$s[$key])) return null;
+        }
+        return $s['score'];
+    }
+
     public static function snake(array $s): ?int
     {
         $cells = $s['cells'] ?? null;

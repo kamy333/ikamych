@@ -4,6 +4,7 @@ GamePlayers::secureSessionCookies();
 require_once dirname(__DIR__) . '/includes/initialize.php';
 require_once dirname(__DIR__) . '/includes/GameLanguage.php';
 require_once __DIR__ . '/esprit/catalogue.php';
+require_once __DIR__ . '/ateliers/catalogue.php';
 
 header('Cache-Control: private, no-store');
 $liveAvailable = GamePlayers::available();
@@ -134,7 +135,36 @@ $added = [];
 foreach (espritTitles() as $key => $entry) {
     $added[$key] = ['title' => $entry[espritLanguage()], 'description' => $entry[[5,4,6][espritLanguage()]]];
 }
-$games = ['defi-du-jour'=>$added['defi-du-jour']] + $games + $added;
+$newGames = [];
+foreach (Ateliers::TITLES as $slug => $title) {
+    $newGames[$slug] = ['title' => $title, 'description' => Ateliers::DESCRIPTIONS[$slug][espritLanguage()]];
+}
+$games = ['defi-du-jour'=>$added['defi-du-jour']] + $newGames + $games + $added;
+$themes = [
+    'tous' => ['th', ['Tous', 'All', 'Todos'], array_keys($games)],
+    'calcul' => ['calculator', ['Calcul', 'Maths', 'Cálculo'], [
+        Ateliers::SPRINT, Ateliers::PORT, Ateliers::TARGET, Ateliers::SHOP,
+        'pluie-de-calculs', 'balance-magique', 'suite-mysterieuse', 'defi-du-jour']],
+    'memoire' => ['eye', ['Mémoire', 'Memory', 'Memória'], [
+        'memoire-photo', 'defi-du-jour', 'questions-de-kamy', 'tour-du-monde']],
+    'lettres' => ['font', ['Lettres', 'Words', 'Letras'], [
+        Ateliers::WHEEL, 'mot-mystere', 'la-chute-des-lettres', 'mots-melanges', 'chaine-des-mots', 'mot-juste', 'defi-du-jour']],
+    'logique' => ['puzzle-piece', ['Logique', 'Logic', 'Lógica'], [
+        Ateliers::TARGET, 'defi-du-jour', 'suite-mysterieuse', 'cerveau-inverse', 'enquetes-de-kamy', 'balance-magique',
+        'tubes-de-couleurs', 'reseau-electrique', 'les-ponts', 'magasinier', 'embouteillage', 'coffre-secret', 'aiguillages', 'solitaire']],
+    'culture' => ['globe', ['Culture', 'Knowledge', 'Cultura'], [
+        'questions-de-kamy', 'tour-du-monde', 'mot-juste', 'demain-a-deux']],
+    'arcade' => ['gamepad', ['Arcade', 'Arcade', 'Arcade'], [
+        'port-azur', 'riviera-rush', 'pacman', 'snake', 'rebond', 'aiguillages', 'la-chute-des-lettres', 'pluie-de-calculs', 'cerveau-inverse']],
+    'strategie' => ['flag', ['Stratégie', 'Strategy', 'Estratégia'], [
+        'conquete-des-iles', 'solitaire', 'demain-a-deux', 'aiguillages', 'magasinier', 'les-ponts']],
+    'ensemble' => ['users', ['À plusieurs', 'Multiplayer', 'Multijogador'], [
+        ...array_keys($newGames), 'demain-a-deux', 'port-azur', 'riviera-rush', 'pacman']],
+];
+$tags = [];
+foreach ($themes as $theme => [, $labels, $slugs]) {
+    foreach ($slugs as $slug) $tags[$slug][] = $theme;
+}
 
 include HEADERPUBLIC;
 include NAVPUBLIC;
@@ -175,6 +205,14 @@ include NAVPUBLIC;
                  aria-labelledby="games-live-title" translate="no" hidden></section>
     <?php endif; ?>
 
+    <div class="games-themes" role="group" aria-label="<?= h(['Thèmes de jeux','Game themes','Temas de jogos'][espritLanguage()]) ?>">
+        <?php foreach ($themes as $id => [$icon, $labels, $slugs]): ?>
+            <button type="button" data-theme="<?= h($id) ?>" aria-pressed="<?= $id === 'tous' ? 'true' : 'false' ?>" aria-controls="games-grid">
+                <i aria-hidden="true" class="fa fa-<?= h($icon) ?>"></i>
+                <?= h($labels[espritLanguage()]) ?><span><?= count($slugs) ?></span>
+            </button>
+        <?php endforeach; ?>
+    </div>
     <div class="esprit-filter" role="search">
         <label for="games-find" class="sr-only"><?= h(['Rechercher un jeu','Find a game','Buscar um jogo'][espritLanguage()]) ?></label>
         <i class="fa fa-search" aria-hidden="true"></i>
@@ -196,7 +234,7 @@ include NAVPUBLIC;
             $game_url = '/jeux/' . rawurlencode($slug) . '/';
             $play_label = $game['play_label'] ?? ikamy_game_tr('Play ', 'Jouer à ') . $game['title'];
             ?>
-            <article data-game-slug="<?= h($slug) ?>">
+            <article data-game-slug="<?= h($slug) ?>" data-themes="<?= h(implode(' ', $tags[$slug])) ?>">
                 <a class="ikamy-games__card" href="<?php echo h($game_url); ?>"
                    aria-label="<?php echo h($play_label); ?>">
                     <img src="<?php echo h($game_url . 'apercu.webp'); ?>" alt="" width="810" height="510" decoding="async">
@@ -209,7 +247,15 @@ include NAVPUBLIC;
                         </span>
                     </div>
                 </a>
-                <?php if (in_array($slug, ['demain-a-deux', 'port-azur', 'riviera-rush', 'pacman'], true)): ?>
+                <?php if (isset($newGames[$slug])): ?>
+                    <div class="games-duo">
+                        <a class="ikamy-button ikamy-button--primary" href="<?= h($game_url) ?>#duo" data-ik-duel
+                           aria-label="<?= h($themes['ensemble'][1][espritLanguage()].' · '.$game['title']) ?>">
+                            <i class="fa fa-users" aria-hidden="true"></i>
+                            <?= $slug === Ateliers::WHEEL ? h(['2 ou 3 joueurs','2–3 players','2 ou 3 jogadores'][espritLanguage()]) : 'Duo' ?>
+                        </a>
+                    </div>
+                <?php elseif (in_array($slug, ['demain-a-deux', 'port-azur', 'riviera-rush', 'pacman'], true)): ?>
                     <div class="games-duo">
                         <?php if ($slug === 'demain-a-deux' || $slug === 'riviera-rush'): ?>
                             <a href="<?= h($game_url) ?>#duo" class="ikamy-button ikamy-button--primary" data-ik-duel
@@ -244,19 +290,33 @@ include NAVPUBLIC;
    try{localStorage.setItem(preference,grid.dataset.view)}catch{}
  };
  const normal=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- input.oninput=()=>{
+ const themes=[...document.querySelectorAll('.games-themes button')];
+ const url=new URL(location.href);
+ let theme=themes.find(b=>b.dataset.theme===url.searchParams.get('theme'))?.dataset.theme||'tous';
+ function filter(){
+   const term=normal(input.value.trim());
+   for(const button of themes)button.setAttribute('aria-pressed',String(button.dataset.theme===theme));
    let n=0;
    for(const card of cards) {
-     card.hidden=!normal(card.querySelector('h2').textContent).includes(normal(input.value.trim()));
+     card.hidden=!card.dataset.themes.split(' ').includes(theme)||!normal(card.querySelector('h2').textContent).includes(term);
      if(!card.hidden)n++;
    }
-   document.getElementById('games-count').textContent=input.value.trim()?n+' / '+cards.length:String(n);
+   document.getElementById('games-count').textContent=term||theme!=='tous'?n+' / '+cards.length:String(n);
    document.getElementById('games-empty').hidden=n>0;
+ }
+ for(const button of themes) button.onclick=()=>{
+   theme=button.dataset.theme;
+   if(theme==='tous') url.searchParams.delete('theme');
+   else url.searchParams.set('theme',theme);
+   history.replaceState(history.state,'',url);
+   filter();
  };
- input.oninput();
+ input.oninput=filter;
+ window.addEventListener('pageshow',filter);
+ filter();
 })();
 </script>
-<script src="/jeux/game-access.js?v=2" defer></script>
+<script src="/jeux/game-access.js?v=3" defer></script>
 <script src="/jeux/game-translations.js?v=14" defer></script>
 <script src="/jeux/game-language.js?v=20" defer></script>
 <?php if ($canWatch): ?>

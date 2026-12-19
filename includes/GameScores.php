@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/GameLanguage.php';
 require_once dirname(__DIR__) . '/jeux/esprit/catalogue.php';
+require_once dirname(__DIR__) . '/jeux/ateliers/catalogue.php';
 require_once __DIR__ . '/RainReplays.php';
 
 final class GameScores
@@ -95,7 +96,7 @@ final class GameScores
             'aiguillages' => ikamy_game_tr('Rail Switches', 'Aiguillages'),
             'snake' => 'Snake',
             'rebond' => ikamy_game_tr('Paddle', 'Rebond'),
-        ] + espritNames();
+        ] + Ateliers::TITLES + espritNames();
     }
 
     public static function referenceBoards(): array
@@ -112,6 +113,11 @@ final class GameScores
             'aiguillages' => 'level-1-single-55',
             'snake' => 'classic',
             'rebond' => 'level-1',
+            Ateliers::SPRINT => 'chrono-0',
+            Ateliers::PORT => 'chrono-0',
+            Ateliers::TARGET => 'chrono-0',
+            Ateliers::SHOP => 'chrono-0',
+            Ateliers::WHEEL => 'roue-3',
         ] + array_combine(array_keys(espritTitles()), array_map('espritBoard', array_keys(espritTitles())));
     }
 
@@ -154,7 +160,11 @@ final class GameScores
         $add = static function (string $key, string $label, int $max, ?int $total = null, bool $ranked = true) use (&$boards): void {
             $boards[$key] = compact('label', 'max', 'total', 'ranked');
         };
-        if (isset(espritTitles()[$game])) {
+        if (isset(Ateliers::TITLES[$game])) {
+            foreach (Ateliers::boards($game) as $key => $label) {
+                $add($key, $label, $game === Ateliers::WHEEL ? 1000000 : 1500);
+            }
+        } elseif (isset(espritTitles()[$game])) {
             $add(espritBoard($game), $game === 'defi-du-jour' ? espritDay() : ['Partie', 'Game', 'Partida'][espritLanguage()], 1000);
         } elseif ($game === 'pluie-de-calculs') {
             $levels = ['normal' => ikamy_game_tr('Normal', 'Normal'), 'easy' => ikamy_game_tr('Easy', 'Facile'), 'hard' => ikamy_game_tr('Hard', 'Difficile')];

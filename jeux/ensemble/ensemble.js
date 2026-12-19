@@ -3,7 +3,8 @@
 'use strict'
 if(window.IKPair)return
 const game=window.ikamyGameConfig?.game
-const games={'demain-a-deux':'Demain à deux','riviera-rush':'Riviera Rush','port-azur':'Port Azur',pacman:'Pacman'}
+const tables={'sprint-calcul':'Sprint calcul','port-des-divisions':'Le Port des divisions','cible-exacte':'Cible exacte','petite-caisse':'La Petite Caisse','roue-des-lucioles':'La Roue des lucioles'}
+const games={'demain-a-deux':'Demain à deux','riviera-rush':'Riviera Rush','port-azur':'Port Azur',pacman:'Pacman',...tables}
 const errors={login:'Connecte ton profil joueur personnel.',invalid:'Demande invalide.',offline:'Le joueur vient de se déconnecter.',denied:'Invitation réservée à un autre profil.',group:'Les deux joueurs doivent appartenir au groupe.',slow:'Patiente avant une nouvelle demande.',pending:'Une invitation est déjà en attente.',expired:'Invitation expirée.',closed:'Partie fermée ou déjà complète.',same:'Il faut deux pseudos et deux appareils différents.',name:'Utilise un pseudo de 2 à 28 caractères sans symbole spécial.',pace:'Rejoue ce tour au même rythme que ton adversaire.',turn:'C’est le tour de ton partenaire.',stale:'La partie a avancé. Le plateau a été actualisé.'}
 const error=e=>errors[e.reason]||'Connexion interrompue. Réessaie dans un instant.'
 async function api(action,data={}){
@@ -80,7 +81,8 @@ function route(r){
  if(r.mode==='course'){
   url.hash='course='+r.native
   sessionStorage.setItem('ik-pair-course',r.native)
- }else if(r.mode==='duel')url.hash='duel='+r.native
+ }else if(r.mode==='table')url.hash='rejoindre='+r.native
+ else if(r.mode==='duel')url.hash='duel='+r.native
  else url.hash='ensemble='+r.code
  if(url.pathname===location.pathname && url.search===location.search){
   history.replaceState(null,'',url.href);location.reload()
@@ -228,8 +230,9 @@ function chooseGame(player,sender){
  const modes=[
   ['demain-a-deux','vallee',t('Aventure coopérative','Cooperative adventure','Aventura cooperativa')],
   ['riviera-rush','course',t('Course en simultané','Simultaneous race','Corrida simultânea')],
-  ...['riviera-rush','port-azur','pacman'].map(slug=>[slug,'duel',t('Défi classé · 4 tours','Ranked challenge · 4 turns','Desafio com ranking · 4 turnos')])
- ].filter(([,mode])=>!group||mode==='duel')
+  ...['riviera-rush','port-azur','pacman'].map(slug=>[slug,'duel',t('Défi classé · 4 tours','Ranked challenge · 4 turns','Desafio com ranking · 4 turnos')]),
+  ...Object.keys(tables).map(slug=>[slug,'table',slug==='roue-des-lucioles'?t('2 ou 3 joueurs','2–3 players','2 ou 3 jogadores'):t('Duo · 10 calculs','Race · 10 problems','Dupla · 10 contas')])
+ ].filter(([,mode])=>!group||mode==='duel'||mode==='table')
  const name=esc(player.name)
  panel(t('Inviter '+name,'Invite '+name,'Convidar '+name),`<style>
  .pick-mode{display:flex;gap:12px;align-items:center;margin:7px 0;padding:8px 10px;border:1.5px solid #cedee4;border-radius:14px;cursor:pointer;background:white}
@@ -247,11 +250,23 @@ function chooseGame(player,sender){
  ${btn('send',t('Envoyer l’invitation','Send invitation','Enviar convite'),'main')}`)
  const send=get('send'),fields=box.querySelector('fieldset')
  send.disabled=true
- fields.onchange=()=>{send.disabled=false;say('')}
+ fields.onchange=()=>{
+  send.disabled=false;say('')
+  send.textContent=fields.querySelector(':checked').dataset.mode==='table'
+   ?t('Préparer l’invitation','Set up invitation','Preparar convite')
+   :t('Envoyer l’invitation','Send invitation','Enviar convite')
+ }
  wire('send',async()=>{
   const [slug,mode,label]=modes[fields.querySelector(':checked').value]
   if(sender!==me?.id||!catalogue.has(player.id)){
    say(sender!==me?.id?errors.login:errors.offline);return
+  }
+  if(mode==='table'){
+   const url=new URL('/jeux/'+slug+'/',location.origin)
+   if(group)url.searchParams.set('groupe',group)
+   url.hash='inviter='+Number(player.id)
+   location.assign(url.href)
+   return
   }
   fields.disabled=true
   try{await sendInvite(player,sender,slug,mode,group,label)}finally{fields.disabled=false}
@@ -358,7 +373,7 @@ function promptInvite(r){
  inbox.dataset.code=r.code
  inbox.innerHTML=`<div class="kicker">INVITATION · ${esc(games[r.game])}</div>
  <h2 id="pair-prompt">${esc(r.name)} te propose de jouer !</h2>
- <p>${r.mode==='course'?'Course en simultané':r.mode==='duel'?'Défi classé · 4 tours':'Une vallée à construire ensemble'} sur <b>${esc(games[r.game])}</b>.</p>
+ <p>${r.mode==='table'?'Partie en ligne':r.mode==='course'?'Course en simultané':r.mode==='duel'?'Défi classé · 4 tours':'Une vallée à construire ensemble'} sur <b>${esc(games[r.game])}</b>.</p>
  <small>Accepter ouvrira le jeu dans cet onglet. Ta partie en cours pourrait être interrompue.</small>
  <div class="row">${btn('no','Refuser')}${btn('yes','Accepter','main')}</div><div role="status"></div>`
  const respond=async yes=>{
@@ -382,7 +397,7 @@ async function pulse(){
  if(catalogue?.profile&&!catalogue.section.isConnected)catalogue=null
  pulsing=true
  try{
-  const busy=!!room||waiting||/^#course=/.test(location.hash)
+  const busy=!!room||waiting||/^#(course|table|rejoindre)=/.test(location.hash)
   const list=!busy&&catalogue
   const r=await api(list?'list':'pulse',{busy,group:list?.group??null})
   me=r.player
@@ -570,7 +585,7 @@ function init(){
   if(/^#ensemble=[a-f0-9]{32}$/.test(location.hash)||(game==='demain-a-deux'&&location.hash==='#duo'))location.reload()
  })
  const code=/^#ensemble=([a-f0-9]{32})$/.exec(location.hash)?.[1]
- if(code&&games[game])resume(code)
+ if(code&&games[game]&&!tables[game])resume(code)
  if(game==='demain-a-deux'&&location.hash==='#duo'){
   history.replaceState(null,'',location.pathname)
   document.querySelector('[data-do="duo"],[data-do="new"]')?.click()

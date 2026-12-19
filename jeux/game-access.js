@@ -192,7 +192,7 @@
     if(!item||item.matches(':disabled,[aria-disabled=true]')||item.closest('[inert],[hidden],#broadcast,#start-broadcast,form:not([method=dialog]):not(#answer-form):not(#drill-form),.game-live,.game-player-tools'))return;
     if(item.closest('.game-window')&&!item.matches('.game-dialog-close,[data-ik-safe]'))return;
     if(item.matches('[data-game-icon=account],[data-fullscreen-toggle],#full,#screen,#voice,#voice-toggle,#voice-devices,#voice-device,#history-clear,#history-confirm-clear,#history-download,#export-settings,#import-settings,#replay-video-export,#copy-settings,[data-no-hover]'))return;
-    if(!game&&!item.closest('#ik-mouse,.ik-access,[data-game-language],.ikamy-games__grid'))return;
+    if(!game&&!item.closest('#ik-mouse,.ik-access,[data-game-language],.ikamy-games__grid,.games-themes,.games-view'))return;
     if(game==='port-azur'&&!item.closest('#app,.ik-access,.game-window'))return;
     return item;
   }

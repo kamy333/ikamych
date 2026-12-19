@@ -101,6 +101,7 @@ try {
     }
     $_SESSION['riviera_driver']??=bin2hex(random_bytes(24));
     $key=hash('sha256',$_SESSION['riviera_driver']);
+    $tableKey=isset($_SESSION['atelier_session']) ? hash('sha256',$_SESSION['atelier_session']) : null;
     session_write_close();
     pairTables();
     if ($personal && ($action==='pulse'||$action==='list'||$action==='invite')) {
@@ -137,10 +138,20 @@ try {
         $game=$d['game']??'';
         $target=$d['target']??0;
         $duels=['port-azur','pacman','riviera-rush'];
+        if ($mode==='table') {
+            require_once dirname(__DIR__).'/ateliers/Stockage.php';
+            guardPair($action==='invite' && is_string($game) && isset(Ateliers::TITLES[$game]) && is_string($d['table']??null));
+            try { $table=Stockage::room($d['table'],false); }
+            catch (DomainException $e) { throw new DomainException('expired',404); }
+            guardPair($table['game']===$game && $table['group']===$group && $table['phase']==='lobby'
+                && $table['players'][0]['key']===$tableKey && $table['players'][0]['id']===$id
+                && !in_array($target,array_column($table['players'],'id'),true),'closed',409);
+        }
         guardPair(($mode==='vallee' && $game==='demain-a-deux') || ($mode==='course' && $game==='riviera-rush')
+            || $mode==='table'
             || (in_array($mode,['duel','amical'],true) && in_array($game,$duels,true)));
         guardPair(is_int($target) && ($action==='invite'?$target>0 && $target!==$id && $mode!=='amical':$target===0 && in_array($mode,['amical','vallee'],true)));
-        guardPair($group===null || $mode==='duel');
+        guardPair($group===null || $mode==='duel' || $mode==='table');
         if ($target) {
             guardPair((bool)$personal && ($d['sender']??0)===$id,'login',403);
             guardPair(pairMember($group,$id) && pairMember($group,$target),'group',403);
@@ -155,6 +166,7 @@ try {
         $code=bin2hex(random_bytes(16));
         $p=['mode'=>$mode,'game'=>$game,'group'=>$group,'host'=>$id,'keys'=>[$key,null],
             'names'=>[pairName($d,$me?$player:null),null],'version'=>0];
+        if ($mode==='table') $p['native']=$d['table'];
         $ttl=$target?120:900;
         $database->execute_prepared("INSERT INTO game_pair_rooms VALUES(?,?,?,'pending',?,DATE_ADD(UTC_TIMESTAMP(),INTERVAL ? SECOND))",
             [$code,$id,$target,json_encode($p,JSON_THROW_ON_ERROR),$ttl]);

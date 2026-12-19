@@ -841,6 +841,21 @@
     font: 700 14px/1.2 system-ui, sans-serif;
     letter-spacing: normal;
 }
+.games-themes { display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 0; }
+.games-themes button {
+    display: inline-flex; align-items: center; gap: 7px; min-height: 39px; padding: 6px 11px;
+    border-radius: 20px; font: 650 14px/1.2 system-ui, sans-serif; cursor: pointer;
+    color: var(--ikamy-ink); background: white; border: 1px solid #c2d4ef;
+}
+.games-themes button:hover { border-color: var(--ikamy-accent); background: var(--ikamy-tint); }
+.games-themes button[aria-pressed=true] { background: var(--ikamy-button-fill); color: white; border-color: transparent; }
+.games-themes button span { font-size: .85em; opacity: .82; }
+.games-themes button:focus-visible { outline: 3px solid #e79821; outline-offset: 2px; }
+@media (max-width: 600px) {
+    .games-themes { gap: 5px; margin: 10px 0; }
+    .games-themes button { min-height: 36px; padding: 5px 9px; gap: 5px; font-size: 13px; }
+    .games-themes button i { display: none; }
+}
 .esprit-filter, .games-view, .games-view button, .games-duo {
     display: flex;
     align-items: center;
