@@ -25,8 +25,7 @@
                                 <div class="carousel-inner">
 
                                     <div class="item active">
-                                        <img alt="image" class="img-responsive"
-                                             src="img/DesireeBabyShower/2018-11-18_20-51-47-0000.png">
+                                        <?= ikamy_gallery_image('/Inspinia/img/DesireeBabyShower/2018-11-18_20-51-47-0000.png', 'Photo', 'slide') ?>
                                     </div>
 
 

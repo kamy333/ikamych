@@ -999,59 +999,77 @@ function check_request()
 
 }
 
+// The CLI builder and the public galleries use the same names. A replacement
+// photo of a different size falls back to its original until the next build.
+function ikamy_gallery_preview_path(string $photo, string $kind): string
+{
+    $key = hash('sha256', $photo . ':' . filesize(SITE_ROOT . $photo));
+    return '/Inspinia/img/gallery-previews/' . $kind . '-' . substr($key, 0, 32) . '.webp';
+}
+
+function ikamy_gallery_url(string $photo): string
+{
+    return implode('/', array_map('rawurlencode', explode('/', $photo)));
+}
+
+function ikamy_gallery_image(string $photo, string $alt, string $kind = 'thumb'): string
+{
+    $source = '';
+    if (str_starts_with($photo, '/Inspinia/') && is_file(SITE_ROOT . $photo)) {
+        $preview = ikamy_gallery_preview_path($photo, $kind);
+        if (is_file(SITE_ROOT . $preview)) {
+            $version = filemtime(SITE_ROOT . $preview);
+            $source = '<source type="image/webp" srcset="' . $preview . '?v=' . $version . '">';
+        }
+    }
+    $layout = match ($kind) {
+        'slide' => 'class="img-responsive"',
+        'feature' => 'style="max-width:100%;width:25em;height:auto"',
+        'portrait' => 'class="thumb text-center" style="width:10%;height:auto"',
+        default => 'width="160" height="160" style="width:10em;height:10em;object-fit:cover"',
+    };
+    $original = ikamy_gallery_url($photo);
+    $image = '<picture>' . $source . '<img ' . $layout . ' data-gallery-preview="' . $kind
+        . '" loading="lazy" decoding="async" src="' . $original . '" alt="' . hspc($alt) . '"></picture>';
+    if ($kind === 'slide') {
+        return '<a href="' . $original . '" target="_blank" rel="noopener">' . $image . '</a>';
+    }
+    return $image;
+}
+
 function get_picture_folder_blueimp_gallery($img_folder = "", $title = "", $default_path = "public")
 {
-//    global $folder_project_name;
-    global $Nav;
-//    $dir=SITE_ROOT.DS.$default_path.DS."/img/".$img_folder;
-    $dir = SITE_ROOT . DS . $Nav->top_folder . DS . "img/" . $img_folder;
-
-
-    $output = "";
-    if (is_dir($dir)) {
-        $dir_array = scandir($dir);
-        foreach ($dir_array as $file) {
-            if (stripos($file, '.') > 0) {
-                $ext = pathinfo($file, PATHINFO_EXTENSION);
-                if ($ext == 'jpg' || $ext == 'jpeg' || $ext == 'JPEG' || $ext == 'JPG' || $ext == 'png' || $ext == 'PNG') {
-//                    $output.= "<a href='img/$img_folder/{$file}' title=\"{$title}\" data-gallery=''><img src='img/$img_folder/{$file}' style='width: 10em;height: 10em' ></a>";
-                    $output .= "<a href='/$default_path/img/$img_folder/{$file}' title=\"{$title}\" data-gallery=''><img src='/$default_path/img/$img_folder/{$file}' style='width: 10em;height: 10em' ></a>";
-
-
-                }
-            }
+    $base = '/' . $default_path . '/img/' . $img_folder . '/';
+    $dir = SITE_ROOT . $base;
+    $output = '';
+    foreach (is_dir($dir) ? scandir($dir) : [] as $file) {
+        if (str_starts_with($file, '.') || !preg_match('/\.(jpe?g|png)$/i', $file) || !is_file($dir . $file)) {
+            continue;
         }
+        $photo = $base . $file;
+        // A few legacy .png files are TIFF scans. Use the full-size WebP for the lightbox.
+        $full = ikamy_gallery_preview_path($photo, 'full');
+        $href = is_file(SITE_ROOT . $full) ? $full . '?v=' . filemtime(SITE_ROOT . $full) : ikamy_gallery_url($photo);
+        $output .= '<a href="' . $href . '" title="' . hspc($title) . '" data-gallery="">'
+            . ikamy_gallery_image($photo, $title ?: pathinfo($file, PATHINFO_FILENAME)) . '</a>';
     }
     return $output;
 }
 
-
 function get_picture_folder_bootstrap_gallery($img_folder = "", $alt = "image", $default_path = "public", $caption = true)
 {
-//    global $folder_project_name;
-    $dir = SITE_ROOT . DS . $default_path . DS . "/img/" . $img_folder;
-
-    $output = "";
-    if (is_dir($dir)) {
-        $dir_array = scandir($dir);
-        foreach ($dir_array as $file) {
-            if (stripos($file, '.') > 0) {
-                $ext = pathinfo($file, PATHINFO_EXTENSION);
-                $file_no_ext = str_replace("." . $ext, "", $file);;
-                if ($caption) {
-                    $out_caption = "<div class=\"carousel-caption\">{$file_no_ext}
-                                </div>";
-                } else {
-                    $out_caption = "";
-                }
-                if ($ext == 'jpg' || $ext == 'jpeg' || $ext == 'JPEG' || $ext == 'JPG' || $ext == 'png' || $ext == 'PNG') {
-                    $output .= "<div class=\"item\">
-                                <img alt=\"{$alt}\" class=\"img - responsive thum\"                                                            src='img/$img_folder/{$file}'>
-                                {$out_caption}
-                                </div>";
-                }
-            }
+    $base = '/' . $default_path . '/img/' . $img_folder . '/';
+    $dir = SITE_ROOT . $base;
+    $output = '';
+    foreach (is_dir($dir) ? scandir($dir) : [] as $file) {
+        if (str_starts_with($file, '.') || !preg_match('/\.(jpe?g|png)$/i', $file) || !is_file($dir . $file)) {
+            continue;
         }
+        $output .= '<div class="item">' . ikamy_gallery_image($base . $file, $alt, 'slide');
+        if ($caption) {
+            $output .= '<div class="carousel-caption">' . hspc(pathinfo($file, PATHINFO_FILENAME)) . '</div>';
+        }
+        $output .= '</div>';
     }
     return $output;
 }
@@ -1148,7 +1166,7 @@ function blueimp_lightBoxGallery($content = "")
     $output = "";
     $output .= "<div class=\"lightBoxGallery\">";
     $output .= $content;
-    $output .= " <div id=\"blueimp-gallery\" class=\"blueimp-gallery\">
+    $output .= " <div id=\"blueimp-gallery\" class=\"blueimp-gallery\" data-preload-range=\"1\" data-thumbnail-indicators=\"false\">
                             <div class=\"slides\"></div>
                             <h3 class=\"title\"></h3>
                             <a class=\"prev\">‹</a>

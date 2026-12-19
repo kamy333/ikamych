@@ -98,7 +98,24 @@
 <?php //--------------------------------------------------------------------------------- ?>
 <?php $pages=['index','index_gallery4'] ?>
 <?php if(in_array($active_menu_clean,$pages) ) { ?>
-    <script>$('.carousel').carousel({interval: 3000})</script>
+    <script>
+        // Never advance a hidden carousel: each slide becoming active loads a new photo.
+        document.querySelectorAll('.carousel').forEach(function (carousel) {
+            const slides = $(carousel).carousel({interval: 3000}).carousel('pause');
+            let visible = !('IntersectionObserver' in window);
+            function update() {
+                slides.carousel(visible && !document.hidden ? 'cycle' : 'pause');
+            }
+            if ('IntersectionObserver' in window) {
+                new IntersectionObserver(function (entries) {
+                    visible = entries[entries.length - 1].isIntersecting;
+                    update();
+                }).observe(carousel);
+            }
+            document.addEventListener('visibilitychange', update);
+            update();
+        });
+    </script>
 
     <!-- Toastr -->
     <script src="<?php echo $path;?>js/plugins/toastr/toastr.min.js"></script>

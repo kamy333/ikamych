@@ -10,14 +10,14 @@
 
         <div class="pull-right">
             <p><?php echo ikamy_te('Music here!'); ?></p>
-            <audio controls>
+            <audio controls preload="none">
                 <!--                <source src="horse.ogg" type="audio/ogg">-->
                 <source src="img/audio/SomewhereOvertheRainbow.mp3" type="audio/mpeg">
                 <source src="img/audio/ArmikLagrimasDeGuitarra.mp3" type="audio/mpeg">
                 <?php echo ikamy_te('Your browser does not support the audio element.'); ?>
             </audio>
 
-            <audio controls >
+            <audio controls preload="none">
                 <!--                <source src="horse.ogg" type="audio/ogg">-->
                 <source src="img/audio/ArmikLagrimasDeGuitarra.mp3" type="audio/mpeg">
                 <?php echo ikamy_te('Your browser does not support the audio element.'); ?>
@@ -65,7 +65,7 @@
                         <div class="carousel-inner">
 
                             <div class="item active">
-                                <img alt="image"  class="img-responsive" src="img/DesireeWedding/Chupah1.jpg">
+                                <?= ikamy_gallery_image('/Inspinia/img/DesireeWedding/Chupah1.jpg', 'Photo', 'slide') ?>
                             </div>
 
 
@@ -74,11 +74,11 @@
 
 
                             <div class="item">
-                                <img alt="image" class="img-responsive" src="img/kamy.jpg">
+                                <?= ikamy_gallery_image('/Inspinia/img/kamy.jpg', 'Photo', 'slide') ?>
                             </div>
 
                             <div class="item">
-                                <img alt="image"  class="img-responsive" src="img/admin.jpg">
+                                <?= ikamy_gallery_image('/Inspinia/img/admin.jpg', 'Photo', 'slide') ?>
                             </div>
 
                         </div>
@@ -104,7 +104,7 @@
                         <div class="carousel-inner">
 
                             <div class="item active">
-                                <img alt="image"  class="img-responsive" src="img/Famille/EngagementMamanPapa.jpg">
+                                <?= ikamy_gallery_image('/Inspinia/img/Famille/EngagementMamanPapa.jpg', 'Photo', 'slide') ?>
                             </div>
 
 

@@ -7,12 +7,11 @@
 function getfiles($path, $filename_no_ext, $alt, $txt = "")
 {
     $doc = $path . $filename_no_ext . ".pdf";
-    $jpg = $path . $filename_no_ext . ".jpg";
+    $jpg = parse_url($path, PHP_URL_PATH) . $filename_no_ext . ".jpg";
     $output = "<div class=\"col-lg-2\">";
     $output .= "<h5 CLASS='text-center p-md'><a target='_blank' href=\"$doc\">$txt</a></h5>";
     $output .= "<div class=\"col-lg-2\  text-center p-md\">";
-    $output .= "<a  target='_blank' href=\"$doc\"><img alt=\"$alt\" src=\" $jpg\"
-                                   style='width: 10em;height: 10em'></a>";
+    $output .= "<a target='_blank' rel='noopener' href='" . hspc($doc) . "'>" . ikamy_gallery_image($jpg, $alt) . "</a>";
     $output .= "</div>";
     $output .= "</div>";
     return $output;
@@ -29,7 +28,7 @@ function getAudios($filename = "", $title = "")
     $output .= "";
 
     $audio = "
-    <audio controls>
+    <audio controls preload='none'>
     <source src='$filename' type='audio/mpeg'>
         Your browser does not support the audio element.
      </audio>";
@@ -48,7 +47,7 @@ function iframe_google($src, $title)
     $output =
         "<div class='col-md-3'>
                             <p class='text-justify'>$title</p>
-                            <iframe src='$src/preview' width='300' height='240'></iframe>
+                            <iframe loading='lazy' src='$src/preview' width='300' height='240'></iframe>
                           </div>";
 
     return $output;
@@ -67,9 +66,7 @@ function iframe_google($src, $title)
 
                 <div class=" text-center p-md">
                     <div class="col-lg-4">
-                        <a target='_blank' href="<?php echo SITE_URL; ?>/Inspinia/img/Xavier/0002_xavier.jpg"><img
-                                    alt="xavier Xavier" src='<?php echo SITE_URL; ?>/Inspinia/img/Xavier/0002_xavier.jpg'
-                                    style='width: 25em;height: 30em'></a>
+                        <a target='_blank' href="<?php echo SITE_URL; ?>/Inspinia/img/Xavier/0002_xavier.jpg"><?= ikamy_gallery_image('/Inspinia/img/Xavier/0002_xavier.jpg', 'Xavier', 'feature') ?></a>
                     </div>
 
                     <div class="col-lg-4">
@@ -96,9 +93,7 @@ function iframe_google($src, $title)
                 </div>
 
                 <div class="row" style="margin-top: 2em">
-                    <a target='_blank' href="<?php echo SITE_URL; ?>/Inspinia/img/Xavier/0001_xavier.jpg"><img
-                                alt="xavier Xavier" src='<?php echo SITE_URL; ?>/Inspinia/img/Xavier/0001_xavier.jpg'
-                                style='width: 30em;height: 30em'></a>
+                    <a target='_blank' href="<?php echo SITE_URL; ?>/Inspinia/img/Xavier/0001_xavier.jpg"><?= ikamy_gallery_image('/Inspinia/img/Xavier/0001_xavier.jpg', 'Xavier', 'feature') ?></a>
                 </div>
 
 
@@ -203,7 +198,7 @@ function iframe_google($src, $title)
                             <div class="row" style="margin-top: 2em">
 
                                 <div class="col-lg-12" style="alignment: center">
-                                    <iframe width="560" height="315"
+                                    <iframe loading="lazy" width="560" height="315"
                                             src="https://www.youtube.com/embed/lwgr_IMeEgA?start=40"
                                             title="YouTube video player" frameborder="0"
                                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

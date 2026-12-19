@@ -10,17 +10,17 @@
 <?php echo gallery_button(); ?>
     <div class="pull-right">
         <p class="text-center" style="font-size:1em"><?php echo ikamy_te('Music here!'); ?></p>
-        <audio controls>
+        <audio controls preload="none">
             <source src="img/audio/SomewhereOvertheRainbow.mp3" type="audio/mpeg">
             <?php echo ikamy_te('Your browser does not support the audio element.'); ?>
         </audio>
 
-        <audio controls>
+        <audio controls preload="none">
             <source src="img/audio/ArmikLagrimasDeGuitarra.mp3" type="audio/mpeg">
             <?php echo ikamy_te('Your browser does not support the audio element.'); ?>
         </audio>
 
-        <audio controls>
+        <audio controls preload="none">
             <source src="img/Xavier/mp3/Rise Up - Andra Day (Cover).mp3" type="audio/mpeg">
             <?php echo ikamy_te('Your browser does not support the audio element.'); ?>
         </audio>
@@ -66,7 +66,7 @@
             <h1 class="text-center"><a href="<?php echo h(ikamy_tribute_url()); ?>"><?php echo ikamy_te('Hommage à mon père'); ?> <br>Shmouel ben Galine-Acher 1932-2025</a></h1>
             <div class="text-center">
                 <a href="papa/francais_discours.php">
-                <img class="thumb text-center" src="papa/assets/img/photos/Photo_2025-03-01_144725.jpg" alt="Papa" style="width:10%;height:10%">
+                <?= ikamy_gallery_image('/Inspinia/papa/assets/img/photos/Photo_2025-03-01_144725.jpg', 'Papa', 'portrait') ?>
                 </a>
 
             </div>
@@ -194,7 +194,7 @@ if (User::is_kamy()) {
                         <div class="carousel-inner">
 
                             <div class="item active">
-                                <img alt="image" class="img-responsive" src="img/DesireeWedding/Chupah1.jpg">
+                                <?= ikamy_gallery_image('/Inspinia/img/DesireeWedding/Chupah1.jpg', 'Photo', 'slide') ?>
                             </div>
 
 
@@ -202,11 +202,11 @@ if (User::is_kamy()) {
 
 
                             <div class="item">
-                                <img alt="image" class="img-responsive" src="img/kamy.jpg">
+                                <?= ikamy_gallery_image('/Inspinia/img/kamy.jpg', 'Photo', 'slide') ?>
                             </div>
 
                             <div class="item">
-                                <img alt="image" class="img-responsive" src="img/admin.jpg">
+                                <?= ikamy_gallery_image('/Inspinia/img/admin.jpg', 'Photo', 'slide') ?>
                             </div>
 
                         </div>
@@ -230,7 +230,7 @@ if (User::is_kamy()) {
                         <div class="carousel-inner">
 
                             <div class="item active">
-                                <img alt="image" class="img-responsive" src="img/Famille/EngagementMamanPapa.jpg">
+                                <?= ikamy_gallery_image('/Inspinia/img/Famille/EngagementMamanPapa.jpg', 'Photo', 'slide') ?>
                             </div>
 
 
@@ -257,7 +257,7 @@ if (User::is_kamy()) {
                         <div class="carousel-inner">
 
                             <div class="item active">
-                                <img alt="image" class="img-responsive" src="img/Famille/EngagementMamanPapa.jpg">
+                                <?= ikamy_gallery_image('/Inspinia/img/Famille/EngagementMamanPapa.jpg', 'Photo', 'slide') ?>
                             </div>
 
 
