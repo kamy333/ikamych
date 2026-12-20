@@ -2,6 +2,7 @@
 require_once __DIR__ . '/GameLanguage.php';
 require_once dirname(__DIR__) . '/jeux/esprit/catalogue.php';
 require_once dirname(__DIR__) . '/jeux/ateliers/catalogue.php';
+require_once dirname(__DIR__) . '/jeux/lac/catalogue.php';
 require_once __DIR__ . '/RainReplays.php';
 
 final class GameScores
@@ -97,7 +98,7 @@ final class GameScores
             'aiguillages' => ikamy_game_tr('Rail Switches', 'Aiguillages'),
             'snake' => 'Snake',
             'rebond' => ikamy_game_tr('Paddle', 'Rebond'),
-        ] + Ateliers::titles(espritLanguage()) + espritNames();
+        ] + Lac::titles(espritLanguage()) + Ateliers::titles(espritLanguage()) + espritNames();
     }
 
     public static function referenceBoards(): array
@@ -119,7 +120,8 @@ final class GameScores
             Ateliers::TARGET => 'chrono-0',
             Ateliers::SHOP => 'chrono-0',
             Ateliers::WHEEL => 'roue-3',
-        ] + array_combine(array_keys(espritTitles()), array_map('espritBoard', array_keys(espritTitles())));
+        ] + array_fill_keys(array_keys(Lac::TITLES), 'solo-1')
+          + array_combine(array_keys(espritTitles()), array_map('espritBoard', array_keys(espritTitles())));
     }
 
     public static function rankingKey(string $game, string $board): string
@@ -161,7 +163,11 @@ final class GameScores
         $add = static function (string $key, string $label, int $max, ?int $total = null, bool $ranked = true) use (&$boards): void {
             $boards[$key] = compact('label', 'max', 'total', 'ranked');
         };
-        if (isset(Ateliers::TITLES[$game])) {
+        if (isset(Lac::TITLES[$game])) {
+            foreach (Lac::boards($game, espritLanguage()) as $key => $label) {
+                $add($key, $label, $game === Lac::RACE ? 500 : 1000);
+            }
+        } elseif (isset(Ateliers::TITLES[$game])) {
             foreach (Ateliers::boards($game,espritLanguage()) as $key => $label) {
                 $add($key, $label, $game === Ateliers::WHEEL ? 1000000 : 1500);
             }
@@ -341,6 +347,9 @@ final class GameScores
         if ($key === 'live-sharing') return isset(self::games()[$game]) || $game === 'solitaire';
         $devicePreference = preg_match('/^(?:mobile|tablet|desktop)\.(.+)$/D', $key, $matches) === 1;
         if ($devicePreference) $key = $matches[1];
+        if (isset(Lac::TITLES[$game])) {
+            return $devicePreference && in_array($key, [$game.'.controls', $game.'.sound', $game.'.level'], true);
+        }
         return match ($game) {
             'pacman' => (!$devicePreference || $key !== 'neon-maze-best')
                 && preg_match('/^neon-maze-(steering|touch-steering|pace|best|left-handed|arrow-layout|touch-control-size|sound|mouse-(practice|recenter|continue-at-edge|recenter-delay|countdown-size|countdown-color|stop|rest-delay|distance|arrow-size|arrow-color|runner-speed|sentry-speed))$/D', $key) === 1,

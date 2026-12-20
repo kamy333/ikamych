@@ -140,7 +140,8 @@ try {
         $duels=['port-azur','pacman','riviera-rush'];
         if ($mode==='table') {
             require_once dirname(__DIR__).'/ateliers/Stockage.php';
-            guardPair($action==='invite' && is_string($game) && isset(Ateliers::TITLES[$game]) && is_string($d['table']??null));
+            require_once dirname(__DIR__).'/lac/catalogue.php';
+            guardPair($action==='invite' && is_string($game) && (isset(Ateliers::TITLES[$game]) || isset(Lac::TITLES[$game])) && is_string($d['table']??null));
             try { $table=Stockage::room($d['table'],false); }
             catch (DomainException $e) { throw new DomainException('expired',404); }
             guardPair($table['game']===$game && $table['group']===$group && $table['phase']==='lobby'

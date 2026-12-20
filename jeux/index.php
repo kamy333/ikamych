@@ -5,6 +5,7 @@ require_once dirname(__DIR__) . '/includes/initialize.php';
 require_once dirname(__DIR__) . '/includes/GameLanguage.php';
 require_once __DIR__ . '/esprit/catalogue.php';
 require_once __DIR__ . '/ateliers/catalogue.php';
+require_once __DIR__ . '/lac/catalogue.php';
 
 header('Cache-Control: private, no-store');
 $liveAvailable = GamePlayers::available();
@@ -148,7 +149,11 @@ $newGames = [];
 foreach (Ateliers::TITLES as $slug => $title) {
     $newGames[$slug] = ['title' => Ateliers::titleLabels($slug)[espritLanguage()], 'description' => Ateliers::DESCRIPTIONS[$slug][espritLanguage()]];
 }
-$games = ['defi-du-jour'=>$added['defi-du-jour'], 'jardin-des-tables'=>$games['jardin-des-tables']] + $newGames + $games + $added;
+$lakeGames = [];
+foreach (Lac::titles(espritLanguage()) as $slug => $title) {
+    $lakeGames[$slug] = ['title'=>$title, 'description'=>Lac::DESCRIPTIONS[$slug][espritLanguage()]];
+}
+$games = ['defi-du-jour'=>$added['defi-du-jour'], 'jardin-des-tables'=>$games['jardin-des-tables']] + $lakeGames + $newGames + $games + $added;
 $themes = [
     'tous' => ['th', ['Tous', 'All', 'Todos'], array_keys($games)],
     'calcul' => ['calculator', ['Calcul', 'Maths', 'Cálculo'], [
@@ -159,16 +164,16 @@ $themes = [
     'lettres' => ['font', ['Lettres', 'Words', 'Letras'], [
         Ateliers::WHEEL, 'mot-mystere', 'la-chute-des-lettres', 'mots-melanges', 'chaine-des-mots', 'mot-juste', 'defi-du-jour']],
     'logique' => ['puzzle-piece', ['Logique', 'Logic', 'Lógica'], [
-        Ateliers::TARGET, 'defi-du-jour', 'suite-mysterieuse', 'cerveau-inverse', 'enquetes-de-kamy', 'balance-magique',
+        Lac::LIGHT, Ateliers::TARGET, 'defi-du-jour', 'suite-mysterieuse', 'cerveau-inverse', 'enquetes-de-kamy', 'balance-magique',
         'tubes-de-couleurs', 'reseau-electrique', 'les-ponts', 'magasinier', 'embouteillage', 'coffre-secret', 'aiguillages', 'solitaire']],
     'culture' => ['globe', ['Culture', 'Knowledge', 'Cultura'], [
         'questions-de-kamy', 'tour-du-monde', 'mot-juste', 'demain-a-deux']],
     'arcade' => ['gamepad', ['Arcade', 'Arcade', 'Arcade'], [
-        'port-azur', 'riviera-rush', 'pacman', 'snake', 'rebond', 'aiguillages', 'la-chute-des-lettres', 'pluie-de-calculs', 'cerveau-inverse']],
+        Lac::POOL, Lac::RACE, 'port-azur', 'riviera-rush', 'pacman', 'snake', 'rebond', 'aiguillages', 'la-chute-des-lettres', 'pluie-de-calculs', 'cerveau-inverse']],
     'strategie' => ['flag', ['Stratégie', 'Strategy', 'Estratégia'], [
-        'conquete-des-iles', 'solitaire', 'demain-a-deux', 'aiguillages', 'magasinier', 'les-ponts']],
+        Lac::POOL, Lac::LIGHT, 'conquete-des-iles', 'solitaire', 'demain-a-deux', 'aiguillages', 'magasinier', 'les-ponts']],
     'ensemble' => ['users', ['À plusieurs', 'Multiplayer', 'Multijogador'], [
-        ...array_keys($newGames), 'demain-a-deux', 'port-azur', 'riviera-rush', 'pacman']],
+        ...array_keys($lakeGames), ...array_keys($newGames), 'demain-a-deux', 'port-azur', 'riviera-rush', 'pacman']],
 ];
 $tags = [];
 foreach ($themes as $theme => [, $labels, $slugs]) {
@@ -179,6 +184,8 @@ include HEADERPUBLIC;
 include NAVPUBLIC;
 ?>
 
+<link rel="stylesheet" href="/jeux/favoris.css?v=2">
+<div class="games-shelf">
 <main class="ikamy-home ikamy-games" aria-labelledby="games-title" lang="<?= h(ikamy_game_language()); ?>" data-game-language-page>
     <header class="ikamy-games__header">
         <h1 id="games-title"><?php echo h($public_page_title); ?> <span role="status" id="games-count"></span></h1>
@@ -227,6 +234,7 @@ include NAVPUBLIC;
         <i class="fa fa-search" aria-hidden="true"></i>
         <input type="search" id="games-find" maxlength="60" autocomplete="off" aria-controls="games-grid"
                placeholder="<?= h(['Rechercher un jeu','Find a game','Buscar um jogo'][espritLanguage()]) ?>">
+        <button type="button" id="ik-fav-open" hidden aria-haspopup="dialog"></button>
         <div class="games-view" role="group" aria-label="<?= h(['Affichage','View','Visualização'][espritLanguage()]) ?>">
             <?php foreach (['grid' => ['Grille','Grid','Grade'], 'list' => ['Liste','List','Lista']] as $view => $labels): ?>
                 <button type="button" data-view="<?= $view ?>" aria-controls="games-grid"
@@ -256,12 +264,12 @@ include NAVPUBLIC;
                         </span>
                     </div>
                 </a>
-                <?php if (isset($newGames[$slug])): ?>
+                <?php if (isset($newGames[$slug]) || isset($lakeGames[$slug])): ?>
                     <div class="games-duo">
                         <a class="ikamy-button ikamy-button--primary" href="<?= h($game_url) ?>#duo" data-ik-duel
                            aria-label="<?= h($themes['ensemble'][1][espritLanguage()].' · '.$game['title']) ?>">
                             <i class="fa fa-users" aria-hidden="true"></i>
-                            <?= $slug === Ateliers::WHEEL ? h(['2 ou 3 joueurs','2–3 players','2 ou 3 jogadores'][espritLanguage()]) : 'Duo' ?>
+                            <?= $slug === Ateliers::WHEEL ? h(['2 ou 3 joueurs','2–3 players','2 ou 3 jogadores'][espritLanguage()]) : h(['Duo','Duo','Dupla'][espritLanguage()]) ?>
                         </a>
                     </div>
                 <?php elseif (in_array($slug, ['demain-a-deux', 'port-azur', 'riviera-rush', 'pacman'], true)): ?>
@@ -284,6 +292,8 @@ include NAVPUBLIC;
         <?php } ?>
     </div>
 </main>
+<aside id="ik-fav-rail" aria-labelledby="ik-fav-title" hidden></aside>
+</div>
 <script>
 (()=>{
  const cards=[...document.querySelectorAll('[data-game-slug]')], input=document.getElementById('games-find');
@@ -325,7 +335,8 @@ include NAVPUBLIC;
  filter();
 })();
 </script>
-<script src="/jeux/game-access.js?v=3" defer></script>
+<script src="/jeux/game-access.js?v=5" defer></script>
+<script src="/jeux/favoris.js?v=2" defer></script>
 <script src="/jeux/game-phrases.js?v=2" defer></script>
 <script src="/jeux/game-translations.js?v=14" defer></script>
 <script src="/jeux/game-language.js?v=21" defer></script>

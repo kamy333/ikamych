@@ -217,6 +217,9 @@
 
   window.ikamyGame = {
     get player() { return current.player; },
+    get personalControls() {
+      return !current.player?.played_with && (current.picker?.selected === 0 || current.player?.nickname?.toLowerCase() === 'kamy');
+    },
     get revision() { return current.revision; },
     liveProfile() {
       if (!current.player || current.sessionEnded) return null;

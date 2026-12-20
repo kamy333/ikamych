@@ -1,5 +1,11 @@
 // The shared language engine registers full phrases before rendering dialogs.
 window.ikamyPhrases = [
+ ['Billard des cantons','Canton Pool','Sinuca dos cantões'],
+ ['Le Lac aux miroirs','Mirror Lake','Lago dos espelhos'],
+ ['Régate des lanternes','Lantern Regatta','Regata das lanternas'],
+ ['Selon le profil','Use profile default','Padrão do perfil'],
+ ['Classiques','Standard','Convencionais'],
+ ['Souris sans clic','Click-free mouse','Mouse sem clique'],
  ['Pointeur de la souris','Mouse pointer','Ponteiro do mouse'],
  ['Centré','Centred','Centralizado'],['Libre','Free','Livre'],
  ['Centrer le pointeur','Centre pointer','Centralizar ponteiro'],

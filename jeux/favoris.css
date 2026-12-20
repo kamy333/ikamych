@@ -1,0 +1,179 @@
+/* Shared by the library and the games. Only the wide library reserves a permanent column. */
+.games-shelf { margin-inline:auto; max-width:1180px }
+.games-shelf > .ikamy-games { min-width:0 }
+@media (min-width:1260px) {
+  /* Let the document scroll. A second overflow container would unpin the list. */
+  body.ikamy-home-page:not(.modal-open):has(.games-shelf){overflow:visible}
+  .games-shelf:has(#ik-fav-rail:not([hidden])) {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) clamp(308px,22vw,354px);
+    gap:clamp(18px,1.6vw,28px);
+    max-width:1558px;
+    align-items:start;
+  }
+  .games-shelf .ikamy-games__grid:not([data-view=list]) { grid-template-columns:repeat(3,minmax(0,1fr)) }
+  .games-shelf .ikamy-games__grid[data-view=list] { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #ik-fav-rail {
+    position:sticky;
+    top:68px;
+    margin:0 0 58px;
+    min-width:0;
+    max-height:calc(100dvh - 132px);
+  }
+}
+#ik-fav-rail[hidden],#ik-fav-open[hidden],#ik-fav-drawer:not([open]),.gf-status[hidden]{display:none!important}
+#games-grid>article{position:relative}
+#games-grid .ikamy-games__card img {display:block}
+#games-grid .gf-btn.gf-star,body #ik-fav-open,#ik-fav-content .gf-btn,#ik-fav-content .gf-all {
+  appearance:none;
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:6px;
+  flex:none;
+  min-width:40px;
+  min-height:40px;
+  width:auto;
+  height:auto;
+  cursor:pointer;
+  background:white;
+  border:1px solid #c9d9f4;
+  color:#103976;
+  border-radius:10px;
+  font:700 14px/1.2 system-ui,sans-serif;
+  text-decoration:none;
+  letter-spacing:normal;
+  text-transform:none;
+  white-space:normal;
+  box-shadow:none;
+  transform:none;
+  touch-action:manipulation;
+  transition:color .15s, background-color .15s, border-color .15s;
+}
+#games-grid .gf-btn .gf-icon,#ik-fav-open svg.gf-icon,#ik-fav-content .gf-icon {
+  display:block;
+  position:static;
+  width:21px;
+  height:21px;
+  max-width:none;
+  margin:0;
+  flex:none;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.9;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  pointer-events:none;
+}
+#games-grid .gf-btn.gf-star {position:absolute;z-index:2;right:10px;top:10px;color:#183a6a;border:1px solid #fffffff2;border-radius:50%;background:#fffffff5;box-shadow:0 2px 10px #001e4a33}
+#games-grid .gf-btn.gf-star:disabled {cursor:wait;opacity:.5}
+#games-grid .gf-btn.gf-star[aria-pressed=true]{background:#fff4cf;border-color:#ffe28b}
+#games-grid .gf-btn.gf-star[aria-pressed=true] svg,#ik-fav-content .gf-toggle[aria-pressed=true] svg,
+#ik-fav-open.gf-selected .gf-icon, #ik-fav-content .gf-header .gf-symbol-star, .games-shelf #ik-fav-open .gf-symbol-star {fill:#ffc842;stroke:#aa6406}
+#games-grid[data-view=list] .gf-btn.gf-star {position:static;order:2;margin:0 5px 0 0;box-shadow:none;border:0}
+#games-grid .gf-btn.gf-star:hover {background:#fff5d4;color:#904f00;outline:2px solid #ffcd58}
+body #ik-fav-open {width:44px;height:44px;min-width:44px;min-height:44px;background:#172c45;color:#fff0bd;border:1px solid #748ba5;position:relative}
+body #ik-fav-open.gf-selected{border-color:#e4b556;background:#3c3223}
+body #ik-fav-open.gf-selected .gf-symbol-star{stroke:#ffd370}
+body #ik-fav-open:hover {outline:2px solid #ffcd58;outline-offset:1px}
+body .games-shelf #ik-fav-open {min-height:46px;width:auto;background:#fff;color:#123570;border-color:#b8ccec;padding:6px 12px;gap:7px}
+#ik-fav-open .gf-count,#ik-fav-content .gf-count {display:inline-flex;align-items:center;justify-content:center;min-width:25px;padding:3px 7px;border-radius:20px;font:750 13px/1.3 system-ui;color:#0e45a9;background:#eaf2ff}
+#ik-fav-open:focus-visible,#games-grid .gf-btn:focus-visible,#ik-fav-content :is(a,button):focus-visible {outline:3px solid #db8317;outline-offset:2px}
+
+/* Let the game use the whole window until the drawer is opened. */
+body dialog#ik-fav-drawer[open] {
+  box-sizing:border-box;position:fixed;inset:12px 12px auto auto;margin:0;padding:0;
+  display:block;width:min(385px,calc(100% - 24px));height:auto;max-width:none;max-height:calc(100dvh - 24px);
+  background:transparent;border:0;border-radius:19px;box-shadow:0 18px 80px #061a4361;
+  overflow:visible;color-scheme:light;transform:none;text-align:left;
+}
+#ik-fav-drawer::backdrop {background:#0617357a}
+#ik-fav-content {
+  box-sizing:border-box;display:flex;flex-direction:column;gap:0;isolation:isolate;
+  border:1px solid #ccdcf6;border-radius:18px;background:#fff;color:#0c2860;
+  overflow:hidden;width:100%;min-width:0;padding:0;max-height:calc(100dvh - 26px);
+  font:500 15px/1.42 system-ui,sans-serif;letter-spacing:normal;text-align:left;text-transform:none;color-scheme:light;
+}
+#ik-fav-content *{box-sizing:border-box}
+#ik-fav-rail #ik-fav-content{max-height:calc(100dvh - 136px);box-shadow:0 9px 28px #17397410}
+#ik-fav-content :is(.gf-header,.gf-info,.gf-now,.gf-entry,.gf-link){display:flex;align-items:center;gap:10px;min-width:0}
+#ik-fav-content .gf-header {background:linear-gradient(115deg,#eff5ff,#f8fbff);border-bottom:1px solid #e2eaf9;min-height:65px;padding:10px 15px;gap:8px}
+#ik-fav-content .gf-header svg.gf-symbol-star {width:25px;height:25px}
+#ik-fav-content h2.gf-title {margin:0;padding:0;flex:1;color:#0b2868;font:normal 24px/1.15 Georgia,serif;text-align:left;letter-spacing:-.03em;overflow-wrap:anywhere}
+#ik-fav-content .gf-info {justify-content:space-between;padding:8px 14px;min-height:44px;min-width:0}
+#ik-fav-content .gf-owner {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:#49638a;font-weight:650}
+#ik-fav-content .gf-organize {background:#edf4ff;border-color:transparent;color:#093fa8;min-height:36px;padding:7px 10px;border-radius:9px;font-size:13px}
+#ik-fav-content .gf-organize svg{width:16px;height:16px}
+#ik-fav-content .gf-current{border-block:1px solid #dfebfc;padding:13px 16px;background:#f7faff}
+#ik-fav-content .gf-thumb {display:block;flex:none;width:56px;height:40px;margin:0;object-fit:cover;border-radius:8px;border:none;box-shadow:none}
+#ik-fav-content .gf-toggle {padding:8px 11px;width:100%;min-height:44px;margin-top:11px;background:#073eaf;border-color:#073eaf;color:white}
+#ik-fav-content .gf-toggle[aria-pressed=true] {background:#fff;color:#163663;border-color:#c6d7ed}
+#ik-fav-content .gf-name {flex:1;min-width:0;overflow-wrap:anywhere;color:#112e61;font:700 14px/1.25 system-ui,sans-serif;letter-spacing:-.015em}
+#ik-fav-content .gf-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 24px 25px;text-align:center}
+#ik-fav-content .gf-empty .gf-symbol-star{width:45px;height:45px;fill:#fff3cc;color:#bd7505;stroke-width:1.25}
+#ik-fav-content .gf-empty strong.gf-name{font-size:16px;text-wrap:balance}
+#ik-fav-content p.gf-msg{padding:5px 14px 10px;color:#506587;font:500 14px/1.4 system-ui;margin:0;text-align:left}
+#ik-fav-content .gf-empty p.gf-msg{text-align:center;padding:0;text-wrap:pretty}
+#ik-fav-content .gf-list{list-style:none;margin:0;padding:3px 8px 10px;overflow:auto;overscroll-behavior:contain;min-height:0;scrollbar-width:thin;flex:0 1 auto}
+#ik-fav-content .gf-entry{margin:0;padding:0;position:relative;background:white;border-radius:10px;gap:3px}
+#ik-fav-content .gf-entry+.gf-entry{margin-top:3px}
+#ik-fav-content .gf-link{flex:1;min-width:0;border-radius:10px;min-height:59px;padding:7px 7px;text-decoration:none;color:#55739b;gap:9px;background:transparent}
+#ik-fav-content a.gf-link{cursor:pointer}
+#ik-fav-content .gf-link .gf-icon{width:17px;height:17px}
+#ik-fav-content .gf-entry[aria-current] .gf-link{background:#ecf4ff;color:#034ec6}
+#ik-fav-content .gf-pos{flex:0 0 18px;text-align:center;font:700 12px/1.2 system-ui;color:#567095;font-variant-numeric:tabular-nums}
+#ik-fav-content .gf-sort .gf-entry{border:1px solid #dae6f8;min-height:60px;gap:0;padding-right:3px}
+#ik-fav-content .gf-sort .gf-entry+.gf-entry{margin-top:6px}
+#ik-fav-content .gf-handle {display:grid;place-items:center;align-self:stretch;width:30px;color:#4a648b;cursor:grab;touch-action:none;user-select:none;flex:none}
+#ik-fav-content .gf-handle .gf-icon{stroke-width:3}
+#ik-fav-content .gf-dragging {z-index:10;box-shadow:0 4px 17px #0629653d;border-color:#5080d6!important;background:#eef5ff}
+#ik-fav-content .gf-dragging .gf-handle{cursor:grabbing}
+#ik-fav-content .gf-sort .gf-btn {width:38px;min-width:38px;height:44px;border:0;color:#144db7;background:transparent}
+#ik-fav-content .gf-sort .gf-remove {color:#914439}
+#ik-fav-content .gf-btn:disabled{opacity:.28;cursor:default}
+#ik-fav-content .gf-all,#ik-fav-content .gf-retry{margin:10px 14px 14px;min-height:44px}
+#ik-fav-content :is(.gf-btn:not(:disabled),a):hover{background:#e7f0ff;color:#0c419d}
+#ik-fav-content .gf-remove:enabled:hover{color:#981d22;background:#ffefec}
+#ik-fav-content .gf-btn.gf-unstar{width:44px;height:44px;border-color:transparent;background:transparent}
+#ik-fav-content .gf-unstar .gf-symbol-star{fill:#ffc842;stroke:#a96200}
+#ik-fav-content .gf-unstar:is(:hover,:focus-visible){background:#fff4cf;border-color:#f4cd6e}
+#ik-fav-content .gf-unstar:is(:hover,:focus-visible) .gf-symbol-star{fill:none;stroke:#875209}
+#ik-fav-content .gf-btn:before,#ik-fav-content .gf-btn:after,#ik-fav-open:before,#ik-fav-open:after{content:none}
+body .gf-status:not([hidden]){display:block;position:fixed;inset:auto 50% 48px auto;transform:translateX(50%);z-index:99998;border-radius:12px;box-shadow:0 4px 18px #03143c42;padding:11px 17px;background:#112f61;color:white;font:650 14px/1.3 system-ui;letter-spacing:0;white-space:normal;text-align:center;text-transform:none;max-width:min(85vw,500px);width:max-content;pointer-events:none}
+@media(max-height:510px){
+  #ik-fav-drawer #ik-fav-content {overflow:auto;overscroll-behavior:contain}
+  #ik-fav-drawer #ik-fav-content .gf-list {flex:none;overflow:visible}
+  #ik-fav-drawer #ik-fav-content .gf-header {position:sticky;top:0;z-index:20;min-height:52px;padding:5px 10px}
+}
+@media(max-width:900px){
+  body .games-shelf #ik-fav-open{padding:6px 8px;gap:4px}
+  #games-grid .gf-btn.gf-star{width:37px;height:37px;min-width:37px;min-height:37px;right:6px;top:6px}
+}
+@media(max-width:600px){
+  .games-shelf .esprit-filter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .games-shelf .esprit-filter #games-find{grid-column:1/-1;width:100%}
+  .games-shelf .esprit-filter .fa-search{top:15px}
+  .games-shelf .games-view{grid-column:2}
+  body .games-shelf #ik-fav-open{justify-content:flex-start;padding-inline:12px;gap:7px}
+  body .games-shelf #ik-fav-open .gf-count{margin-left:auto}
+  #games-grid[data-view=list] .ikamy-games__card-body{padding-inline:6px 0}
+  #games-grid[data-view=list] .games-duo{flex-wrap:wrap;max-width:34%}
+  #games-grid[data-view=list] .games-duo a{flex:1 1 70px}
+}
+@media(max-width:359px){
+  #games-grid[data-view=list] .ikamy-games__card img{display:none}
+  #app #top #club:has(#ik-fav-open){gap:2px}
+  #app #top #club:has(#ik-fav-open) [data-game-language]{gap:2px}
+  #app #top #club:has(#ik-fav-open) :is(#ik-mouse,#ik-refresh,#ik-fav-open,.game-icon-button){min-width:36px;width:36px;padding-inline:4px}
+  #app #top #club:has(#ik-fav-open) :is(.game-player-name,.game-player-picker){max-width:55px}
+}
+@media(min-width:1260px) and (max-width:1500px){
+  .games-shelf .games-themes{gap:5px}
+  .games-shelf .games-themes button{padding-inline:8px;gap:5px;font-size:13px}
+}
+@media(pointer:coarse){
+  #ik-fav-content .gf-sort .gf-btn{min-width:42px;width:42px}
+}

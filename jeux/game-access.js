@@ -15,6 +15,9 @@
  const lang=()=>Math.max(0,['fr','en','pt-BR'].indexOf(window.gameLanguage?.current||document.documentElement.lang));
  const t=(fr,en,pt)=>[fr,en,pt][lang()];
  const tips={
+  'billard-des-cantons':['Survole la cible pour viser, puis la force et le bouton Tirer.','Hover over the target, then power and Shoot.','Passe sobre o alvo, a força e o botão Tacada.'],
+  'lac-aux-miroirs':['Survole un miroir pour le tourner.','Rest on a mirror to turn it.','Pare sobre o espelho para girar.'],
+  'regate-des-lanternes':['Pointe la destination pour piloter. Reviens sur le bateau pour ralentir.','Point to steer. Move back over the boat to slow down.','Aponte para pilotar. Volte ao barco para desacelerar.'],
   'port-azur':['Survole « Aller au repère » à chaque étape. Le tir auto se règle dans Commandes et aides.','Hover over “Drive to marker” at each stop. Set automatic fire in Controls and assistance.','Passe o mouse sobre “Ir até o marcador” a cada etapa. Ajuste o disparo automático em Controles e assistência.'],
   'riviera-rush':['Change de voie avec un petit geste à gauche ou à droite. En freinage progressif, pousse pour accélérer, ramène pour revenir en croisière, puis tire à nouveau pour t’arrêter doucement.','Move slightly left or right to change lanes. With gradual braking, push to accelerate, pull back to cruise, then pull again to stop gently.','Mova um pouco para os lados para mudar de faixa. Com o freio progressivo, empurre para acelerar, puxe para voltar à velocidade de cruzeiro e puxe de novo para parar suavemente.'],
   pacman:['Choisis la souris et fais de petits mouvements pour tourner. Laisse-la immobile pour t’arrêter.','Select mouse controls and use small movements to turn. Rest the pointer to stop.','Escolha o mouse e faça movimentos curtos para virar. Deixe o ponteiro imóvel para parar.'],
@@ -28,6 +31,9 @@
  const touch=matchMedia('(pointer:coarse)');
  function touchGuide(){
   switch(game){
+   case 'billard-des-cantons':return t('Touche ta cible puis choisis la force et tire.','Tap a target, choose power and shoot.','Toque no alvo, escolha a força e jogue.');
+   case 'lac-aux-miroirs':return t('Touche les miroirs pour les tourner.','Tap mirrors to turn them.','Toque nos espelhos para girar.');
+   case 'regate-des-lanternes':return t('Touche une destination ou glisse le doigt pour piloter.','Tap a destination or drag to steer.','Toque no destino ou arraste para pilotar.');
    case 'port-azur':return t('Tiens ton téléphone en paysage. Garde ↑ enfoncée pour accélérer et utilise ← ou → avec l’autre pouce. Maintiens ↓ pour freiner puis reculer. Pour laisser le GPS conduire, touche la carte ou le bouton doré. Touche Tirer pour viser le drone le plus proche.',
     'Turn your phone sideways. Hold ↑ to accelerate and steer with ← or → using your other thumb. Hold ↓ to brake and reverse. Tap the map or the gold button to let GPS drive. Tap Fire to target the nearest drone.',
     'Use o celular na horizontal. Segure ↑ para acelerar e use ← ou → com o outro polegar. Segure ↓ para frear e dar ré. Toque no mapa ou no botão dourado para usar o GPS. Toque em Atirar para mirar no drone mais próximo.');
@@ -56,10 +62,20 @@
   try{localStorage.setItem(key,String(delay))}catch{}
   clear();document.dispatchEvent(new Event('ikamy-pointer-change'));
  }
- window.ikamyPointer={get delay(){return delay},get enabled(){return delay>0},setDelay};
+ window.ikamyPointer={
+   get delay(){return delay}, get enabled(){return delay>0}, setDelay,
+   get browserDelay(){return read()},
+   // A per-player choice for the current game must not change the other games on this browser.
+   useGameDelay(value){clear();delay=delays.includes(value)?value:read();document.dispatchEvent(new Event('ikamy-game-delay'))}
+ };
  function mount(){
   const host=document.querySelector('[data-game-language]');
   if(!host)return;
+  if(game && window.top===window.self){
+    const script=document.createElement('script');
+    script.src='/jeux/favoris.js?v=2';
+    document.head.append(script);
+  }
   const style=document.createElement('style');
   style.textContent=`
   [data-game-language]:has(#ik-mouse){display:inline-flex;gap:5px;align-items:center;flex:none}
@@ -148,6 +164,7 @@
   panel.addEventListener('keydown',e=>e.stopPropagation());
   panel.addEventListener('close',clear);
   document.addEventListener('ikamy-pointer-change',update);
+  document.addEventListener('ikamy-game-delay',update);
   document.addEventListener('change',e=>{
    if(delay&&e.target.matches('select#dwell,select#delay'))setDelay(0);
   },true);
@@ -186,14 +203,14 @@
     }
     drill.append(keys);
   }
-  const selector='button,summary,select,a.ikamy-games__card,a[data-ik-duel],a.back-to-games,a.back,a#back,.game-window a[data-ik-safe]';
+  const selector='button,summary,select,a.ikamy-games__card,a[data-ik-duel],a.back-to-games,a.back,a#back,.game-window a[data-ik-safe],#ik-fav-content a';
   function target(el){
     const item=el?.closest?.(selector);
     if(!item||item.matches(':disabled,[aria-disabled=true]')||item.closest('[inert],[hidden],#broadcast,#start-broadcast,form:not([method=dialog]):not(#answer-form):not(#drill-form):not(.game-history-filter),.game-live,.game-player-tools'))return;
     if(item.closest('.game-window')&&!item.matches('.game-dialog-close,[data-ik-safe]'))return;
     if(item.matches('[data-game-icon=account],[data-fullscreen-toggle],#full,#screen,#voice,#voice-toggle,#voice-devices,#voice-device,#history-clear,#history-confirm-clear,#history-download,#export-settings,#import-settings,#replay-video-export,#copy-settings,[data-no-hover]'))return;
-    if(!game&&!item.closest('#ik-mouse,.ik-access,[data-game-language],.ikamy-games__grid,.games-themes,.games-view'))return;
-    if(game==='port-azur'&&!item.closest('#app,.ik-access,.game-window'))return;
+    if(!game&&!item.closest('#ik-mouse,.ik-access,[data-game-language],.ikamy-games__grid,.games-themes,.games-view,#ik-fav-open,#ik-fav-content'))return;
+    if(game==='port-azur'&&!item.closest('#app,.ik-access,.game-window,#ik-fav-open,#ik-fav-content'))return;
     return item;
   }
   function move(e){
@@ -201,10 +218,11 @@
     const b=target(e.target);
     if(lock&&(lock.b===b||Math.hypot(e.clientX-lock.x,e.clientY-lock.y)<4))return;
     lock=null;
-    if(!b||(!delay&&b!==entry&&!panel.contains(b)))return clear();
+    const activate=b?.matches('[data-activate-hover][aria-pressed=false]');
+    if(!b||(!delay&&!activate&&b!==entry&&!panel.contains(b)))return clear();
     if(waiting===b)return;
     clear();
-    const ms=game==='snake'&&b.hasAttribute('data-direction')?90:delay||(b===entry?2000:1200);
+    const ms=game==='snake'&&b.hasAttribute('data-direction')?90:delay||(b===entry||activate?2000:1200);
     waiting=b;b.classList.add('ik-pointer-target');
     marker=document.createElement('div');marker.className='ik-progress';marker.setAttribute('aria-hidden','true');
     const r=b.getBoundingClientRect(),w=Math.min(r.width,180);
