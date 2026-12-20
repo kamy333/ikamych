@@ -87,14 +87,21 @@ final class Lucioles
         return preg_replace('/[^A-Z]/','',strtr(mb_strtoupper($s),[
             'É'=>'E','È'=>'E','Ê'=>'E','Ë'=>'E','À'=>'A','Â'=>'A','Î'=>'I','Ï'=>'I',
             'Ç'=>'C','Ô'=>'O','Ù'=>'U','Û'=>'U','Ü'=>'U','Œ'=>'OE',
+            'Á'=>'A','Ã'=>'A','Í'=>'I','Ó'=>'O','Õ'=>'O','Ú'=>'U',
         ]));
     }
 
     public static function start(array &$r): void
     {
         $r['puzzles'] = [];
-        foreach (array_rand(self::TOPICS,3) as $topic) {
-            $list = self::TOPICS[$topic];
+        // All players must see the same letters, even on devices with different menus.
+        $topics = match ($r['language']??'fr') {
+            'en' => require __DIR__.'/puzzles-en.php',
+            'pt-BR' => require __DIR__.'/puzzles-pt-BR.php',
+            default => self::TOPICS,
+        };
+        foreach (array_rand($topics,3) as $topic) {
+            $list = $topics[$topic];
             $r['puzzles'][] = [$topic, ...$list[array_rand($list)]];
         }
         shuffle($r['puzzles']);

@@ -36,6 +36,27 @@ button:focus-visible,select:focus-visible{outline:3px solid var(--aqua);outline-
 .tuning button{width:42px;height:42px;background:#352953;border-radius:10px;font-size:24px}
 #threshold{min-width:48px;text-align:center;font-weight:bold;color:var(--aqua)}
 #sensitivity{width:100%;margin:0;accent-color:var(--aqua);height:32px}
+#lanePointer{position:absolute;z-index:3;pointer-events:none;top:50%;left:50%;width:22px;transform:translate(-50%,-50%);filter:drop-shadow(0 2px 2px #14082699);transition:left 90ms ease-out}
+#lanePointer svg{display:block;width:100%}
+#lanePointer[data-lane="-1"]{left:calc(50% - min(5%,48px))}
+#lanePointer[data-lane="1"]{left:calc(50% + min(5%,48px))}
+@media(prefers-reduced-motion:reduce){#lanePointer{transition:none}}
+#centerPointer{position:absolute;bottom:4%;left:50%;transform:translateX(-50%);z-index:3;padding:8px 14px;min-height:40px;max-width:90%;font:600 14px/1.2 system-ui;color:var(--aqua);background:#110d2be8;border:1px solid #70dfeb;border-radius:10px}
+#pointerMode{min-height:44px}
+#mouseBrake{min-height:44px}
+#menu:has(#guide:not([hidden])){width:min(744px,94vw);padding:clamp(16px,2.7vh,26px)}
+@media(min-width:650px){
+ .mouse-options{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:14px 0 10px}
+ .mouse-options label{display:block;margin:0;color:var(--aqua)}
+ .mouse-options select{width:100%;margin-top:4px;color:white}
+}
+#guide p{margin:10px 0}
+@media(min-width:650px) and (max-height:800px){
+ #menu:has(#guide:not([hidden])){padding:14px 20px}
+ #guide p{margin:6px 0}
+ #guide .tip,#guide>label,.mouse-options{margin:8px 0}
+}
+#guide:not([hidden])~.actions{margin-top:12px}
 #mouseTip b{color:var(--aqua)}
 #mouseTip small{color:var(--muted)}
 .icon svg,.desktop svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -189,7 +210,7 @@ body[data-cinema] #drive{display:none}
 }
 </style>
 
-<link rel="stylesheet" href="/jeux/game-profile.css?v=14">
+<link rel="stylesheet" href="/jeux/game-profile.css?v=15">
 <script src="/jeux/profil-jeu.php?jeu=riviera-rush"></script>
 <style>#club{display:flex;align-items:center;gap:8px;min-width:0;--game-hit-size:42px}
 #club [data-game-player-slot]{min-width:0}
@@ -246,12 +267,12 @@ body[data-cinema] #drive{display:none}
 @media(max-width:390px){body>header h1{font-size:14px}body>header{padding-inline:7px;gap:5px}#club{gap:4px}}
 @media(max-width:350px){#club [data-game-icon=leaderboard] .rank-label{display:none}}
 </style>
-<link rel="stylesheet" href="/jeux/game-language.css?v=2">
-<link rel="stylesheet" href="/jeux/esprit/legacy.css?v=1">
-<link rel="stylesheet" href="duo.css?v=4">
-<script defer src="duo.js?v=5"></script>
+<link rel="stylesheet" href="/jeux/game-language.css?v=3">
+<link rel="stylesheet" href="/jeux/esprit/legacy.css?v=2">
+<link rel="stylesheet" href="duo.css?v=7">
+<script defer src="duo.js?v=8"></script>
 <script defer src="/jeux/game-translations.js?v=18"></script>
-<script defer src="/jeux/game-language.js?v=20"></script>
+<script defer src="/jeux/game-language.js?v=21"></script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -322,7 +343,8 @@ body[data-cinema] #drive{display:none}
  <span><svg viewBox="0 0 24 24"><use href="#mouse"/></svg>Sans clic</span>
  <span><em>↔</em> <b>Changer de voie</b></span>
  <span><em>↑</em> <b>Accélérer</b></span>
- <span><em>↓</em> <b>Freiner</b> puis <b>↓ Reculer</b></span>
+ <span id="classicBrakeHint" hidden><em>↓</em> <b>Freiner</b> puis <b>↓ Reculer</b></span>
+ <span id="softBrakeHint"><em>↓</em> <b>Ralentir</b> · <b>Clic gauche pour s’arrêter</b></span>
  <span><kbd>P</kbd><b id="pause-hint" translate="no">ou clic droit · Pause</b></span>
  </div>
  <div class="pad" aria-label="Commandes tactiles">
@@ -338,7 +360,17 @@ body[data-cinema] #drive{display:none}
    <p>Double les voitures pour gagner <b>100 points</b> par dépassement. Un passage serré vaut le double. Tu as trois vies.</p>
    <div id="mouseTip">
     <p translate="no" id="rr-help"></p>
-    <p><b>Souris sans clic</b> · Un petit mouvement à gauche ou à droite change de voie. Pousse la souris pour accélérer ou tire-la vers toi pour freiner.</p>
+    <div class="mouse-options">
+    <label>Pointeur de la souris<select id="pointerMode">
+      <option value="center">Centré</option><option value="free">Libre</option>
+    </select></label>
+    <label>Freinage à la souris<select id="mouseBrake">
+      <option value="soft">Progressif</option><option value="classic">Classique</option>
+    </select></label>
+    </div>
+    <p id="pointerHelp">Clique au départ pour centrer le pointeur. Il se décale légèrement pour indiquer ta voie.</p>
+    <p id="softBrakeHelp">Un petit geste à gauche ou à droite change de voie. Pousse pour accélérer, puis ramène la souris pour revenir en croisière. En croisière, tire doucement pour t’arrêter. Un clic gauche sur la route donne le même arrêt progressif.</p>
+    <p id="classicBrakeHelp" hidden><b>Souris sans clic</b> · Un petit mouvement à gauche ou à droite change de voie. Pousse la souris pour accélérer ou tire-la vers toi pour freiner.</p>
     <p>À l’arrêt, tire encore une fois pour reculer de 5 m au maximum. Pousse pour repartir, puis à nouveau pour accélérer.</p>
     <div class="tuning"><label for="sensitivity">Mouvement minimum</label>
      <button id="less" aria-label="Réduire le mouvement nécessaire">−</button>
@@ -757,10 +789,14 @@ function render(driver=state,seat=0,rival=null){
         polygon(seat?'#ff684b':'#68faff',x-a,top-a,x+a,top-a,x,top);
       }});
     }
-    const left=1000-z;
+    const left=driver.line-z;
     if(left>=0&&left<135){
       const p=projection(left),y=horizon+ground*p,x=center(p)-span*p,u=span*p/10;
-      for(let i=0;i<20;i++)for(let j=0;j<2;j++)box((i+j)%2?'#251638':'#fff',x+u*i,y+j*u*.29,u+1,u*.29+1);
+      if(driver.finalLap){
+        for(let i=0;i<20;i++)for(let j=0;j<2;j++)box((i+j)%2?'#251638':'#fff',x+u*i,y+j*u*.29,u+1,u*.29+1);
+      }else{
+        for(let j=0;j<2;j++)box('#5ff6f5',x,y+j*u*.4,u*20,Math.max(1,u*.14));
+      }
     }
   }
   draw.push({d:0,paint:()=>{
@@ -1014,6 +1050,119 @@ const initial=()=>({
 let mode='ready',state=initial(),target=null,braking=false,previousTime=0;
 let pedal='cruise',origin=null,lastGesture='',lastMotion=0;
 $('#back').hidden=!location.pathname.startsWith('/jeux/');
+// A single mouse controls one road, including in split-screen races.
+// The browser holds the real pointer. The on-road pointer shows the selected lane.
+const pointerMode=$('#pointerMode');
+function setPointerMode(value,persist=false){
+  pointerMode.value=value==='free'?'free':'center';
+  $('#pointerHelp').hidden=pointerMode.value!=='center';
+  if(persist)saveSetting('pointerMode',pointerMode.value);
+}
+pointerMode.onchange=()=>setPointerMode(pointerMode.value,true);
+setPointerMode(readSetting('pointerMode','center'));
+let mousePoint=null,lastPull=null;
+function clearMouseStroke(){
+  mousePoint=origin=null;
+  lastGesture='';lastMotion=0;lastPull=null;
+}
+const racePointer=(()=>{
+  const marker=document.createElement('div');
+  marker.id='lanePointer';marker.hidden=true;
+  marker.setAttribute('aria-hidden','true');
+  marker.innerHTML='<svg viewBox="0 0 24 26"><path d="M12 2 22 23 12 18 2 23Z" fill="#fff" stroke="#120b28" stroke-width="3" stroke-linejoin="round"/><path d="M12 8 17 19 12 16 7 19Z" fill="#0da7ad"/></svg>';
+  const retry=document.createElement('button');
+  retry.type='button';retry.id='centerPointer';retry.dataset.noHover='';
+  let surface=null,pending=null,captured=false,mouseStart=false,wasLocked=false,onLoss=null;
+
+  // A real click on Play or Resume permits a lock. Dwell, keyboard and
+  // remote starts must still work without a browser permission prompt.
+  document.addEventListener('click',e=>{
+    if(e.target.closest('#start,#menu,#rr-menu'))mouseStart=e.isTrusted&&e.pointerType==='mouse';
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(e.repeat)return;
+    if(mode==='ready')mouseStart=false;
+    if(e.code==='KeyP'&&(mode==='pause'||document.getElementById('rr-resume')))mouseStart=wasLocked;
+  },true);
+  function position(lane){
+    if(!surface)return;
+    const value=String(clamp(round(lane),-1,1));
+    if(marker.dataset.lane!==value)marker.dataset.lane=value;
+  }
+  function failed(){
+    pending=null;
+    if(surface&&!captured){
+      retry.textContent=window.gameLanguage?.translate('Réessayer de centrer')||'Réessayer de centrer';
+      retry.hidden=false;
+    }
+  }
+  function request(){
+    if(!surface||captured||pending||document.pointerLockElement)return;
+    pending=surface;
+    retry.hidden=true;
+    try{surface.requestPointerLock()?.catch(failed)}catch{failed()}
+  }
+  retry.onclick=request;
+  document.addEventListener('pointerlockerror',failed);
+  function syncLock(){
+    const owner=document.pointerLockElement;
+    if(owner&&owner===pending){
+      pending=null;
+      if(owner!==surface){document.exitPointerLock();return}
+      captured=true;
+      clearMouseStroke();
+      marker.hidden=false;
+      retry.hidden=true;
+    }else if(captured&&owner!==surface){
+      captured=false;
+      marker.hidden=true;
+      clearMouseStroke();
+      onLoss?.();
+    }
+  }
+  document.addEventListener('pointerlockchange',syncLock);
+  // The first relative movement can arrive before pointerlockchange.
+  // Accept the lock once, without discarding the first few pixels.
+  function locked(){
+    if(pending&&document.pointerLockElement===pending)syncLock();
+    return captured;
+  }
+  function stop(){
+    const owned=surface&&document.pointerLockElement===surface;
+    if(surface)wasLocked=captured;
+    captured=false;surface=onLoss=null;
+    retry.hidden=marker.hidden=true;
+    if(owned)document.exitPointerLock();
+  }
+  function start(road,lane,pause){
+    const clicked=mouseStart;
+    mouseStart=false;
+    if(!road||spectator||pointerMode.value==='free'||!road.requestPointerLock||!matchMedia('(any-pointer:fine)').matches)return;
+    surface=road;onLoss=pause;
+    const view=road===world?road.parentElement:road;
+    view.append(marker,retry);
+    position(lane);
+    retry.textContent=window.gameLanguage?.translate('Centrer le pointeur')||'Centrer le pointeur';
+    retry.hidden=false;
+    if(clicked&&navigator.userActivation?.isActive!==false)request();
+  }
+  return {start,stop,position,request,locked};
+})();
+const mouseBrake=$('#mouseBrake');
+const progressiveBrake=()=>mouseBrake.value==='soft';
+// Speed is in km/h. Ease off as we approach zero, without leaving the car creeping.
+const softBrakeRate=speed=>24+speed/6;
+const strokeGap=230;
+function setMouseBrake(value,persist=false){
+  mouseBrake.value=value==='classic'?'classic':'soft';
+  const soft=progressiveBrake();
+  $('#softBrakeHelp').hidden=$('#softBrakeHint').hidden=!soft;
+  $('#classicBrakeHelp').hidden=$('#classicBrakeHint').hidden=soft;
+  lastPull=null;
+  if(persist)saveSetting('mouseBrake',mouseBrake.value);
+}
+mouseBrake.onchange=()=>setMouseBrake(mouseBrake.value,true);
+setMouseBrake(readSetting('mouseBrake','soft'));
 const sensitivity=$('#sensitivity');
 sensitivity.value=readSetting('sensitivity',5);
 function tune(persist=true){
@@ -1036,10 +1185,12 @@ for(const key of ['size','layout','pace']){
 const meter=Array.from({length:14},()=>$('#meter').appendChild(document.createElement('i')));
 const format=n=>String(n).padStart(6,'0');
 function updateHUD(){
+  if(mode==='run')racePointer.position((target??state.x)*1.5);
   const drive=$('#drive');
   let message='';
   if(mode==='run'){
     if(braking)message=state.speed<0?'Marche arrière':state.speed>0?'Freinage':'Arrêt · ↑ Repartir';
+    else if(pedal==='cruise'&&!held('up')&&state.speed>(state.board==='arcade'?142:108))message='Ralentissement';
     else if(pedal==='fast'||held('up'))message='Accélération';
     else message='Croisière';
   }
@@ -1099,7 +1250,7 @@ function highlight(){
 }
 function release(){
   pressed.clear();fingers.clear();taps.clear();target=null;braking=false;highlight();
-  pedal='cruise';origin=null;lastGesture='';lastMotion=0;
+  pedal='cruise';origin=null;lastGesture='';lastMotion=0;lastPull=null;
 }
 function notify(text,duration=.8){
   $('#bonus').textContent=text;state.bonus=duration;
@@ -1109,19 +1260,27 @@ function changeMode(next){
   else if(next==='run')broadcast?.update('playing');
   else if(next==='over')broadcast?.update('finished');
   else if(mode==='run'){tape.capture(true);broadcast?.update('paused')}
-  release();mode=next;
+  if(next!=='run')racePointer.stop();
+  // A pause in the middle of a lane change should not strand the car between lanes.
+  const keepLane=(mode==='run'&&(next==='pause'||next==='help'))||
+    (next==='run'&&(mode==='pause'||mode==='help'));
+  const lane=keepLane?target:null;
+  release();mode=next;target=lane;
   if(menu.open)menu.close();
   const toast=$('#feedback .game-profile-status');
   if(toast)document.body.append(toast);
   $('#start').hidden=mode!=='ready';
   hold.hidden=mode!=='run';
   document.body.classList.toggle('running',mode==='run');
-  if(mode==='run'){previousTime=performance.now();audioSetup()}
+  if(mode==='run'){
+    previousTime=performance.now();audioSetup();
+    racePointer.start(world,(target??state.x)*1.5,()=>{if(mode==='run')panel('pause')});
+  }
   motor();updateHUD();render();
 }
 function start(){
   broadcast?.reset();
-  state=initial();priorBest=best;
+  state=initial();target=null;priorBest=best;
   state.board=$('#pace').value;
   state.attempt=profile?.attempt();
   state.player=profile?.player?.id;
@@ -1213,6 +1372,8 @@ if(profile){
       control.value=[...control.options].some(o=>o.value===value)?value:control.options[0].value;
       pad.dataset[key]=control.value;
     }
+    setPointerMode(readSetting('pointerMode','center'));
+    setMouseBrake(readSetting('mouseBrake','soft'));
     sensitivity.value=readSetting('sensitivity',5);tune(false);
     enabled=readSetting('sound','off')==='on';soundButton();
     home();
@@ -1271,23 +1432,53 @@ pad.onpointerdown=e=>{
   }
 };
 pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))touchDir(e)};
-// One stroke changes one lane or one pedal setting. The pointer can stay still
-// after the gesture. Small movements accumulate instead of being discarded.
-function steer(e){
-  if(e.pointerType!=='mouse')return;
+// While the pointer is locked, clientX/Y stay fixed. Accumulate relative
+// movement directly and discard any excess after a lane change.
+document.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&!racePointer.locked())mousePoint={x:e.clientX,y:e.clientY};
+});
+document.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'||racePointer.locked())return;
+  const previous=mousePoint;
+  mousePoint={x:e.clientX,y:e.clientY};
+  steer(e,mousePoint,previous);
+});
+document.addEventListener('mousemove',e=>{
+  if(!racePointer.locked()||(!e.movementX&&!e.movementY))return;
+  const previous=mousePoint??{x:0,y:0};
+  mousePoint={x:previous.x+e.movementX,y:previous.y+e.movementY};
+  steer(e,mousePoint,previous);
+});
+document.documentElement.addEventListener('pointerleave',()=>{
+  if(!racePointer.locked())clearMouseStroke();
+});
+function steer(e,point,previous){
   const duo=mode==='duo'&&splitRace;
   if(!duo&&(mode!=='run'||fingers.size||pressed.size))return;
-  const point={x:e.clientX,y:e.clientY};
+  if((duo||racePointer.locked())&&!origin)origin=previous;
   if(!origin||e.buttons||e.target.closest('button,a,dialog,select,input')){
     origin=point;lastGesture='';return;
   }
+  // A slow return may consist of many sub-threshold movements. Only a
+  // pause between strokes should turn the next pull into a request to stop.
+  if(lastPull!==null)lastPull=e.timeStamp-lastPull<strokeGap?e.timeStamp:null;
   const x=point.x-origin.x,y=point.y-origin.y;
-  if(Math.max(Math.abs(x),Math.abs(y))<sensitivity.valueAsNumber)return;
+  if(Math.max(Math.abs(x),Math.abs(y))<sensitivity.valueAsNumber){
+    // Slow, uninterrupted sideways movement still counts as one stroke.
+    if(pointerMode.value==='center'&&e.timeStamp-lastMotion<strokeGap&&
+      ((lastGesture==='left'&&x<0)||(lastGesture==='right'&&x>0)))lastMotion=e.timeStamp;
+    return;
+  }
   origin=point;
   const direction=Math.abs(x)>=Math.abs(y)?(x<0?'left':'right'):(y<0?'up':'down');
-  const same=direction===lastGesture&&e.timeStamp-lastMotion<230;
+  const same=direction===lastGesture&&e.timeStamp-lastMotion<strokeGap;
   lastMotion=e.timeStamp;lastGesture=direction;
   if(same)return;
+  if(direction==='up')lastPull=null;
+  if(direction==='down'&&progressiveBrake()){
+    if(lastPull!==null)return;
+    lastPull=e.timeStamp;
+  }
   if(duo){duo.mouseGesture(direction);return}
   if(direction==='left'||direction==='right'){
     const lane=round((target??state.x)*1.5)+1;
@@ -1295,7 +1486,8 @@ function steer(e){
   }else if(direction==='up'){
     pedal=pedal==='brake'||pedal==='reverse'?'cruise':'fast';
   }else{
-    pedal=pedal==='brake'&&state.speed===0?'reverse':'brake';
+    if(progressiveBrake()&&pedal==='fast')pedal='cruise';
+    else pedal=pedal==='brake'&&state.speed===0?'reverse':'brake';
   }
 }
 pad.addEventListener('ikamy-step',e=>{
@@ -1307,16 +1499,28 @@ pad.addEventListener('ikamy-step',e=>{
  }else if(direction==='up')pedal=pedal==='cruise'?'fast':'cruise';
  else if(direction==='down')pedal=pedal==='brake'&&!state.speed?'reverse':'brake';
 });
-document.addEventListener('pointermove',steer);
-document.documentElement.addEventListener('pointerleave',()=>{origin=null;lastGesture=''});
-document.addEventListener('contextmenu',event=>{
-  if(spectator||event.pointerType==='touch'||event.target.closest('input,select,a,[contenteditable],#broadcast,.game-dialog,#rr-confirm'))return;
-  if(mode==='run'||mode==='pause'){
-    event.preventDefault();
-    if(mode==='run')panel('pause');else primary();
-  }else if(splitRace?.togglePause()){
-    event.preventDefault();
+world.addEventListener('click',e=>{
+  if(mode==='run'&&progressiveBrake()&&(racePointer.locked()||e.pointerType==='mouse')&&e.button===0){
+    pedal='brake';
+    origin=racePointer.locked()?mousePoint:{x:e.clientX,y:e.clientY};
+    lastPull=e.timeStamp;
   }
+});
+// Some browsers suppress contextmenu in pointer lock. Handle the actual
+// right button once and suppress the browser menu on the subsequent event.
+function pauseSurface(e){
+  return !spectator&&e.pointerType!=='touch'&&!e.target.closest('input,select,a,[contenteditable],#broadcast,.game-dialog,#rr-confirm')&&
+    (mode==='run'||mode==='pause'||mode==='duo');
+}
+document.addEventListener('pointerdown',e=>{
+  if(e.button!==2||!pauseSurface(e))return;
+  e.preventDefault();
+  if(mode==='run')panel('pause');
+  else if(mode==='pause'){primary();racePointer.request()}
+  else if(mode==='duo')splitRace?.togglePause();
+},true);
+document.addEventListener('contextmenu',e=>{
+  if(pauseSurface(e))e.preventDefault();
 });
 world.onauxclick=e=>e.preventDefault();
 function up(e){
@@ -1379,7 +1583,9 @@ function step(dt){
   s.shield=Math.max(0,s.shield-dt);s.hit=Math.max(0,s.hit-dt);
   braking=held('down')||pedal==='brake'||pedal==='reverse';
   if(braking){
-    if(s.speed>0)s.speed=Math.max(0,s.speed-126*dt);
+    const soft=pedal==='brake'&&!held('down')&&progressiveBrake();
+    if(s.speed>0)s.speed=Math.max(0,s.speed-(soft?softBrakeRate(s.speed):126)*dt);
+    else if(soft&&s.speed<0)s.speed=Math.min(0,s.speed+softBrakeRate(-s.speed)*dt);
     else if((pedal==='reverse'||held('down')&&(s.stopped+=dt)>.38)&&s.reverse<5&&s.distance>0){
       s.speed=Math.max(-16,s.speed-32*dt);
     }else{

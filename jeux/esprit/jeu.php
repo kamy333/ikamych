@@ -14,13 +14,13 @@ $names=array_map(static fn($info)=>array_slice($info,0,4),espritTitles());
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title><?= htmlspecialchars($spec[$language]) ?> | iKamy.ch</title>
 <link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="/jeux/game-profile.css?v=14">
-<link rel="stylesheet" href="/jeux/game-language.css?v=2">
+<link rel="stylesheet" href="/jeux/game-profile.css?v=15">
+<link rel="stylesheet" href="/jeux/game-language.css?v=3">
 <link rel="stylesheet" href="/jeux/esprit/atelier.css?v=2">
 <script>window.dailyConfig=<?= json_encode(['titles'=>$names,'game'=>$exercise,'day'=>espritDay(),'board'=>espritBoard($exercise)],JSON_HEX_TAG) ?>;</script>
 <script src="/jeux/profil-jeu.php?jeu=<?= $exercise ?>"></script>
 <script src="/jeux/game-translations.js?v=18" defer></script>
-<script src="/jeux/game-language.js?v=20" defer></script>
+<script src="/jeux/game-language.js?v=21" defer></script>
 <script src="/jeux/esprit/donnees.js?v=1" defer></script>
 <script src="/jeux/esprit/atelier.js?v=20261217e" defer></script>
 </head>

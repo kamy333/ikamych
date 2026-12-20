@@ -61,6 +61,7 @@ try {
         $database->query('DELETE FROM game_atelier_rooms WHERE updated<UTC_TIMESTAMP()-INTERVAL 2 HOUR LIMIT 100');
         $code = bin2hex(random_bytes(16));
         $now = (int)round(microtime(true)*1000);
+        if ($game===Ateliers::WHEEL) $d['language']=ikamy_game_language();
         $r = Partie::create($d,$player,$now);
         Stockage::save($code,$r,true);
         atelierReply(['code'=>$code,'room'=>Partie::view($r,0,$now)]);
@@ -77,9 +78,11 @@ try {
     if ($seat===false) {
         if ($r['local'] || $r['phase']!=='lobby' || count($r['players'])>=$r['size']) throw new DomainException('full');
         if ($action==='sync') {
-            $free = array_diff(['Joueur 2','Joueur 3','Joueur 1'],array_column($r['players'],'name'));
+            $prefix = ['Joueur ','Player ','Jogador '][espritLanguage()];
+            $free = array_diff([$prefix.'2',$prefix.'3',$prefix.'1'],array_column($r['players'],'name'));
             $database->query('COMMIT');
-            atelierReply(['invite'=>['host'=>$r['players'][0]['name'],'size'=>$r['size'],'board'=>$r['board'],'op'=>$r['op'],'suggested'=>reset($free)]]);
+            atelierReply(['invite'=>['host'=>$r['players'][0]['name'],'size'=>$r['size'],'board'=>$r['board'],'op'=>$r['op'],
+                'language'=>$r['language']??'fr','suggested'=>reset($free)]]);
         }
         if ($action!=='join') throw new DomainException('denied');
         Partie::join($r,$player);

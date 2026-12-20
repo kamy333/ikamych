@@ -52,6 +52,7 @@ function shell(){
  [hidden]{display:none!important}:focus-visible{outline:3px solid #ec9a24;outline-offset:2px}
  </style><dialog id="pair-flow" aria-labelledby="pair-title"></dialog><dialog id="pair-in" aria-labelledby="pair-prompt"></dialog><button hidden class="pill"></button>`
  box=shadow.querySelector('#pair-flow');inbox=shadow.querySelector('#pair-in');pill=shadow.querySelector('.pill')
+ window.gameLanguage?.observe?.(shadow)
  for(const el of [box,inbox])for(const k of ['keydown','keyup','keypress','pointerdown','pointerup','click','touchstart','touchend'])el.addEventListener(k,e=>e.stopPropagation())
  box.oncancel=e=>{e.preventDefault();get('close')?.click()}
  inbox.oncancel=e=>{e.preventDefault();get('no',inbox)?.click()}
@@ -291,7 +292,7 @@ async function roster(mode){
   if(!options.some(p=>p.id===selected?.id))selected=null
   send.disabled=!selected
   send.textContent=selected?'Inviter '+selected.name:'Envoyer l’invitation'
-  list.innerHTML=options.map(p=>`<button class="person" type="button" role="option" aria-selected="${p.id===selected?.id}">${esc(p.name)}</button>`).join('')
+  list.innerHTML=options.map(p=>`<button class="person" type="button" role="option" translate="no" aria-selected="${p.id===selected?.id}">${esc(p.name)}</button>`).join('')
   Array.from(list.children).forEach((b,i)=>b.onclick=()=>{selected=options[i];filter();send.focus()})
   count.textContent=all.length?(options.length?options.length+' en ligne · '+(group?'Membres de ton groupe':'Liste actualisée automatiquement'):'Aucun pseudo correspondant.'):'Personne d’autre en ligne pour le moment. Tu peux aussi partager un lien privé.'
  }

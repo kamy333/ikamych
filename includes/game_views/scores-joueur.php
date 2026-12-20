@@ -20,6 +20,9 @@
         <button class="ikamy-button ikamy-button--quiet" type="submit"><?= h(ikamy_game_tr('Show', 'Afficher')) ?></button>
     </form>
     <div data-game-ranking-results aria-live="polite">
+        <div class="game-club-actions game-ranking-views">
+            <a class="ikamy-button ikamy-button--quiet" data-ik-safe href="<?= h($historyUrl($profileId)) ?>"><?= h($historyTitle) ?> · <span translate="no"><?= h($profile['nickname']) ?></span></a>
+        </div>
         <?php if ($canViewReplays && (!$rain || array_column($profileReplays, 'result_id') !== array_column($profileTopTen, 'result_id'))): ?>
             <h3><?= h(ikamy_game_tr('Top 10 replays', 'Les 10 meilleurs replays')) ?></h3>
             <?php if (!$profileReplays): ?>
@@ -40,9 +43,9 @@
                 <table class="game-club-profile-records">
                     <thead><tr>
                         <th scope="col"><?= h(ikamy_game_tr('Challenge', 'Épreuve')) ?></th>
-                        <th scope="col"><?= h(ikamy_game_tr('Rank', 'Rang')) ?></th>
-                        <th scope="col"><?= h(ikamy_game_tr('Record', 'Record')) ?></th>
-                        <?php if ($comparePersonal): ?><th scope="col"><?= h(ikamy_game_tr('Your record', 'Ton record')) ?></th><?php endif; ?>
+                        <th scope="col" data-sort="number"><?= h(ikamy_game_tr('Rank', 'Rang')) ?></th>
+                        <th scope="col" data-sort="number"><?= h(ikamy_game_tr('Record', 'Record')) ?></th>
+                        <?php if ($comparePersonal): ?><th scope="col" data-sort="number"><?= h(ikamy_game_tr('Your record', 'Ton record')) ?></th><?php endif; ?>
                     </tr></thead>
                     <tbody>
                     <?php foreach ($rankedBoards as $key => $rule):
@@ -54,14 +57,14 @@
                             <th scope="row">
                                 <a href="/jeux/joueurs.php?jeu=<?= h($game) ?>&amp;epreuve=<?= h($key) ?><?= $groupId ? '&amp;groupe=' . h($groupId) : '' ?><?= $panel ? '&amp;panneau=classement' : '' ?>#classement"><?= h($rule['label']) ?></a>
                             </th>
-                            <td>#<?= h($result['place']) ?></td>
-                            <td>
+                            <td data-sort-value="<?= (int) $result['place'] ?>">#<?= h($result['place']) ?></td>
+                            <td data-sort-value="<?= (int) $result['best'] ?>">
                                 <strong><?= h($formatScore((int) $result['best'], $result['total'])) ?></strong>
                                 <?php $renderReplay((int) $result['result_id'], (int) $result['best']); ?>
                                 <?php if ($result['played_with'] !== null): ?><span class="game-club-origin"><?= h($formatOrigin($result['played_with'])) ?></span><?php endif; ?>
                             </td>
                             <?php if ($comparePersonal): ?>
-                                <td>
+                                <td data-sort-value="<?= h($personal['best'] ?? '') ?>">
                                     <?php if ($personal): ?>
                                         <strong><?= h($formatScore((int) $personal['best'], $personal['total'])) ?></strong>
                                         <?php $renderReplay((int) $personal['result_id'], (int) $personal['best']); ?>
@@ -76,10 +79,6 @@
                     </tbody>
                 </table>
             </div>
-        <?php endif; ?>
-        <?php if ($profileRecent): ?>
-            <h3><?= h($rain ? ikamy_game_tr('Recent games · All modes', 'Dernières parties · Tous les modes') : ikamy_game_tr('Recent ranked scores', 'Derniers scores classés')) ?></h3>
-            <?php $renderResults($profileRecent); ?>
         <?php endif; ?>
     </div>
 </section>

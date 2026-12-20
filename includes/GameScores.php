@@ -6,6 +6,7 @@ require_once __DIR__ . '/RainReplays.php';
 
 final class GameScores
 {
+    public const HISTORY_LIMIT = 30;
     private const PACMAN_RANKINGS = [
         'relaxed' => ['arrows-relaxed', 'mouse-relaxed'],
         'arcade' => ['arrows-arcade', 'mouse-arcade'],
@@ -96,7 +97,7 @@ final class GameScores
             'aiguillages' => ikamy_game_tr('Rail Switches', 'Aiguillages'),
             'snake' => 'Snake',
             'rebond' => ikamy_game_tr('Paddle', 'Rebond'),
-        ] + Ateliers::TITLES + espritNames();
+        ] + Ateliers::titles(espritLanguage()) + espritNames();
     }
 
     public static function referenceBoards(): array
@@ -161,7 +162,7 @@ final class GameScores
             $boards[$key] = compact('label', 'max', 'total', 'ranked');
         };
         if (isset(Ateliers::TITLES[$game])) {
-            foreach (Ateliers::boards($game) as $key => $label) {
+            foreach (Ateliers::boards($game,espritLanguage()) as $key => $label) {
                 $add($key, $label, $game === Ateliers::WHEEL ? 1000000 : 1500);
             }
         } elseif (isset(espritTitles()[$game])) {
@@ -352,7 +353,7 @@ final class GameScores
             'mot-mystere' => $devicePreference && in_array($key, ['mystere.length', 'mystere.dwell', 'mystere.sound', 'mystere.keys'], true),
             'port-azur' => $devicePreference ? in_array($key, ['azur.fire', 'azur.hover', 'azur.sound', 'azur.pace'], true) : $key === 'azur.best',
             'riviera-rush' => $devicePreference && in_array($key, [
-                'riviera.pace', 'riviera.layout', 'riviera.size', 'riviera.sensitivity', 'riviera.sound',
+                'riviera.pace', 'riviera.layout', 'riviera.size', 'riviera.sensitivity', 'riviera.sound', 'riviera.mouseBrake', 'riviera.pointerMode',
             ], true),
             'pluie-de-calculs' => preg_match('/^ikamy\.pluie-de-calculs\.(gameMode|difficulty|minutes|keypadSize|keypadSpacing|dropSize|scoreMode|voiceLanguage)$/D', $key) === 1
                 || (!$devicePreference && preg_match('/^ikamy\.pluie-de-calculs\.record\.(?:(easy|normal|hard|practice)|continuous\.(easy|normal|hard)\.(50|100))$/D', $key) === 1),
@@ -370,10 +371,11 @@ final class GameScores
         if (!$boards) return [];
         $placeholders = implode(', ', array_fill(0, count($boards), '?'));
         $result = $database->query_prepared(
-            'SELECT p.id, p.nickname, ranked.id AS result_id, ranked.score AS best, ranked.total, ranked.plays, ranked.played_with
+            'SELECT p.id, p.nickname, ranked.id AS result_id, ranked.score AS best, ranked.total, ranked.plays, ranked.played_with, ranked.last_played
              FROM (
                  SELECT id, player_id, score, total, played_with,
                      COUNT(*) OVER (PARTITION BY player_id) AS plays,
+                     MAX(played_at) OVER (PARTITION BY player_id) AS last_played,
                      ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY score DESC, CASE WHEN board LIKE \'timed-%\' THEN total END, played_at, id) AS attempt_rank
                  FROM game_results WHERE game = ? AND group_id <=> ? AND board IN (' . $placeholders . ')
              ) ranked JOIN game_players p ON p.id = ranked.player_id
@@ -459,9 +461,9 @@ final class GameScores
         return $players;
     }
 
-    public static function latest(int $player, string $game, ?array $rankings = null, ?int $group = null): array
+    public static function latest(int $player, string $game, ?array $rankings = null, ?int $group = null, ?DateTimeImmutable $since = null): array
     {
-        return self::results($player, $game, $rankings, $group, false);
+        return self::results($player, $game, $rankings, $group, false, $since);
     }
 
     public static function topTen(int $player, string $game, ?int $group = null, ?array $rankings = null): array
@@ -474,7 +476,7 @@ final class GameScores
         return self::results(null, $game, $rankings ?? array_keys(self::rankedBoards($game)), $group, true);
     }
 
-    private static function results(?int $player, string $game, ?array $rankings, ?int $group, bool $topTen): array
+    private static function results(?int $player, string $game, ?array $rankings, ?int $group, bool $topTen, ?DateTimeImmutable $since = null): array
     {
         global $database;
         if ($rankings === []) return [];
@@ -487,12 +489,16 @@ final class GameScores
         $filter = $player === null ? '' : ' AND r.player_id = ?';
         $params = [$game, $group];
         if ($player !== null) $params[] = $player;
+        if ($since !== null) {
+            $filter .= ' AND r.played_at >= ?';
+            $params[] = $since->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        }
         if ($boards) $filter .= ' AND r.board IN (' . implode(', ', array_fill(0, count($boards), '?')) . ')';
         $order = ($topTen ? 'r.score DESC, ' : '') . 'r.played_at DESC, r.id DESC';
         $result = $database->query_prepared(
             'SELECT ' . $columns . 'r.id AS result_id, r.board, r.score, r.total, r.played_with, r.played_at FROM game_results r' . $join . '
              WHERE r.game = ? AND r.group_id <=> ?' . $filter . ' ORDER BY ' . $order . ' LIMIT ?',
-            [...$params, ...$boards, $topTen ? 10 : 30]
+            [...$params, ...$boards, $topTen ? 10 : self::HISTORY_LIMIT]
         );
         return $result->fetch_all(MYSQLI_ASSOC);
     }

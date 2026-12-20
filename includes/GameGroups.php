@@ -20,6 +20,19 @@ final class GameGroups
         return array_column($result->fetch_all(MYSQLI_ASSOC), null, 'id');
     }
 
+    // Leaderboard filters only need the selected group, not the entire directory.
+    public static function forLeaderboard(int $group, ?array $player, bool $admin): ?array
+    {
+        global $database;
+        if (!$player && !$admin) return null;
+        return $database->fetch_array($database->query_prepared(
+            'SELECT g.id, g.name FROM game_groups g WHERE g.id = ? AND (? = 1 OR EXISTS (
+                 SELECT 1 FROM game_group_members m WHERE m.group_id = g.id AND m.player_id = ?
+             ))',
+            [$group, (int)$admin, (int)($player['id'] ?? 0)]
+        )) ?: null;
+    }
+
     public static function member(int $group, int $player): bool
     {
         global $database;

@@ -1,12 +1,14 @@
 <?php
 declare(strict_types=1);
 
-/** Private, unranked 1 km sprints. Only input and room actions come from the client. */
+/** Private, unranked races. The host chooses the number of 1 km laps before the start. */
 final class RivieraRace
 {
     private const STEP = 25;
-    private const FINISH = 1000;
-    private const LIMIT = 90000;
+    private const SOFT_STOP = -2;
+    private const LAP_METRES = 1000;
+    private const LAP_MS = 90000;
+    private const MAX_LAPS = 10;
 
     public static function create(string $key, string $name, int $now): array
     {
@@ -19,6 +21,7 @@ final class RivieraRace
 
     private static function start(array &$room, int $now): void
     {
+        $room['laps'] ??= 1;
         $room['phase'] = 'race';
         unset($room['pausedAt'], $room['pausedBy']);
         $room['start'] = $now + 3500;
@@ -33,7 +36,8 @@ final class RivieraRace
         }
         // Identical moving obstacles for both drivers. Never block all three lanes.
         $room['traffic'] = [];
-        for ($z=70; $z<1000; $z+=random_int(69,92)) {
+        $finish = $room['laps'] * self::LAP_METRES;
+        for ($z=70; $z<$finish; $z+=random_int(69,92)) {
             $lane = random_int(0,2);
             $room['traffic'][] = [$z,$lane-1,random_int(2,5)];
             if ($z>200 && random_int(0,3)===0) {
@@ -51,7 +55,10 @@ final class RivieraRace
 
     private static function advance(array &$room, int $now): void
     {
-        $until = min(self::LIMIT, $now - $room['start']);
+        $laps = $room['laps'] ?? 1; // Rooms already racing when lap selection was added.
+        $finish = $laps * self::LAP_METRES;
+        $limit = $laps * self::LAP_MS;
+        $until = min($limit, $now - $room['start']);
         $dt = self::STEP / 1000;
         while ($room['elapsed'] + self::STEP <= $until) {
             $room['elapsed'] += self::STEP;
@@ -59,8 +66,10 @@ final class RivieraRace
             foreach ($room['cars'] as $seat => &$car) {
                 $car['hit'] = max(0, $car['hit']-self::STEP);
                 $car['x'] += max(-2*$dt, min(2*$dt, $car['lane']*2/3 - $car['x']));
-                $goal = [0,108,185][$car['pedal']+1];
-                $car['speed'] += max(-($goal ? 44 : 126)*$dt, min(67*$dt, $goal-$car['speed']));
+                $goal = $car['pedal']<0 ? 0 : ($car['pedal']>0 ? 185 : 108);
+                // Match the local mouse stop, easing off as speed falls.
+                $rate = $car['pedal']===self::SOFT_STOP ? 24+$car['speed']/6 : ($goal ? 44 : 126);
+                $car['speed'] += max(-$rate*$dt, min(67*$dt, $goal-$car['speed']));
                 $move = $car['speed']*$dt/3.6;
                 $before = $car['distance'];
                 $car['distance'] += $move;
@@ -73,9 +82,9 @@ final class RivieraRace
                     $car['hit'] = 440;
                     break;
                 }
-                if ($car['distance']>=self::FINISH) {
-                    $arrival[$seat] = (self::FINISH-$before)/$move;
-                    $car['distance'] = self::FINISH;
+                if ($car['distance']>=$finish) {
+                    $arrival[$seat] = ($finish-$before)/$move;
+                    $car['distance'] = $finish;
                 }
             }
             unset($car);
@@ -85,7 +94,7 @@ final class RivieraRace
                 return;
             }
         }
-        if ($room['elapsed']>=self::LIMIT) {
+        if ($room['elapsed']>=$limit) {
             $gap = $room['cars'][0]['distance'] - $room['cars'][1]['distance'];
             self::finish($room, abs($gap)<.01 ? -1 : (int)($gap<0), 'time');
         }
@@ -120,6 +129,12 @@ final class RivieraRace
         }
         $room['seen'][$seat]=$now;
         $sameRound=($input['round']??null)===$room['round'];
+        if ($seat===0 && $room['phase']==='ready' && $sameRound &&
+            ($action==='sync' || $action==='start') && array_key_exists('laps',$input)) {
+            $laps = $input['laps'];
+            if (!is_int($laps) || $laps<1 || $laps>self::MAX_LAPS) throw new DomainException('laps',422);
+            $room['laps'] = $laps;
+        }
         if ($action==='leave' && $room['phase']!=='done') {
             if (in_array($room['phase'],['race','paused'],true)) self::finish($room,$other,'leave');
             elseif ($seat===0) $room['phase']='closed';
@@ -143,9 +158,8 @@ final class RivieraRace
             $room['rematch'][$seat]=true;
             if ($room['rematch'][$other] && $now-$room['seen'][$other]<5000) self::start($room,$now);
         } elseif ($action==='sync' && $room['phase']==='race' && ($input['round']??null)===$room['round']) {
-            foreach (['lane','pedal'] as $k) {
-                if (in_array($input[$k]??null,[-1,0,1],true)) $room['cars'][$seat][$k]=$input[$k];
-            }
+            if (in_array($input['lane']??null,[-1,0,1],true)) $room['cars'][$seat]['lane']=$input['lane'];
+            if (in_array($input['pedal']??null,[self::SOFT_STOP,-1,0,1],true)) $room['cars'][$seat]['pedal']=$input['pedal'];
         }
         return $seat;
     }

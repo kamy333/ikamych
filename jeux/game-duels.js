@@ -10,6 +10,7 @@
   dialog.setAttribute('aria-labelledby','duel-title');
   dialog.innerHTML='<div class="game-dialog-header"><h2 id="duel-title">Défis à deux</h2><form method="dialog"><button type="submit" aria-label="Fermer" class="game-dialog-close">×</button></form></div>'+
    '<div class="game-dialog-content" style="font:16px/1.5 system-ui;text-align:left"><p>Chacun joue deux parties à tour de rôle. Le meilleur total gagne. Le premier score fixe le rythme. Les replays sont disponibles dans la limite des dix meilleures parties de chaque joueur.</p><div data-duels></div><p role="status"></p></div>';
+  if(game==='pacman')dialog.querySelector('p').textContent='Chacun joue deux parties à tour de rôle. Le meilleur total gagne. Le premier score fixe le rythme. Pacman conserve les 30 derniers replays et les 10 meilleurs de chaque joueur.';
   const body=dialog.querySelector('[data-duels]'),status=dialog.querySelector('[role=status]');
   const invite=/^#duel=([a-f0-9]{20})$/.exec(location.hash)?.[1];
   const button=(root,text,fn,main=false)=>{

@@ -16,7 +16,7 @@
  const t=(fr,en,pt)=>[fr,en,pt][lang()];
  const tips={
   'port-azur':['Survole « Aller au repère » à chaque étape. Le tir auto se règle dans Commandes et aides.','Hover over “Drive to marker” at each stop. Set automatic fire in Controls and assistance.','Passe o mouse sobre “Ir até o marcador” a cada etapa. Ajuste o disparo automático em Controles e assistência.'],
-  'riviera-rush':['En course, fais un petit mouvement à gauche ou à droite pour changer de voie. Vers le haut pour accélérer, vers le bas pour freiner.','During a race, move slightly left or right to change lanes. Move up to accelerate and down to brake.','Na corrida, mova um pouco para os lados para trocar de faixa. Mova para cima para acelerar e para baixo para frear.'],
+  'riviera-rush':['Change de voie avec un petit geste à gauche ou à droite. En freinage progressif, pousse pour accélérer, ramène pour revenir en croisière, puis tire à nouveau pour t’arrêter doucement.','Move slightly left or right to change lanes. With gradual braking, push to accelerate, pull back to cruise, then pull again to stop gently.','Mova um pouco para os lados para mudar de faixa. Com o freio progressivo, empurre para acelerar, puxe para voltar à velocidade de cruzeiro e puxe de novo para parar suavemente.'],
   pacman:['Choisis la souris et fais de petits mouvements pour tourner. Laisse-la immobile pour t’arrêter.','Select mouse controls and use small movements to turn. Rest the pointer to stop.','Escolha o mouse e faça movimentos curtos para virar. Deixe o ponteiro imóvel para parar.'],
   snake:['Survole les flèches ou déplace légèrement la souris sur le plateau pour tourner.','Hover over the arrows or move the pointer slightly over the board to turn.','Passe o mouse sobre as setas ou mova-o um pouco no tabuleiro para virar.'],
   solitaire:['Survole la carte à déplacer puis sa destination. Survole la pioche pour tirer une carte.','Hover over a card, then its destination. Hover over the stock to draw.','Passe o mouse sobre a carta e depois sobre o destino. Passe sobre o monte para comprar.'],
@@ -186,10 +186,10 @@
     }
     drill.append(keys);
   }
-  const selector='button,summary,select,a.ikamy-games__card,a[data-ik-duel],a.back-to-games,a.back,a#back';
+  const selector='button,summary,select,a.ikamy-games__card,a[data-ik-duel],a.back-to-games,a.back,a#back,.game-window a[data-ik-safe]';
   function target(el){
     const item=el?.closest?.(selector);
-    if(!item||item.matches(':disabled,[aria-disabled=true]')||item.closest('[inert],[hidden],#broadcast,#start-broadcast,form:not([method=dialog]):not(#answer-form):not(#drill-form),.game-live,.game-player-tools'))return;
+    if(!item||item.matches(':disabled,[aria-disabled=true]')||item.closest('[inert],[hidden],#broadcast,#start-broadcast,form:not([method=dialog]):not(#answer-form):not(#drill-form):not(.game-history-filter),.game-live,.game-player-tools'))return;
     if(item.closest('.game-window')&&!item.matches('.game-dialog-close,[data-ik-safe]'))return;
     if(item.matches('[data-game-icon=account],[data-fullscreen-toggle],#full,#screen,#voice,#voice-toggle,#voice-devices,#voice-device,#history-clear,#history-confirm-clear,#history-download,#export-settings,#import-settings,#replay-video-export,#copy-settings,[data-no-hover]'))return;
     if(!game&&!item.closest('#ik-mouse,.ik-access,[data-game-language],.ikamy-games__grid,.games-themes,.games-view'))return;

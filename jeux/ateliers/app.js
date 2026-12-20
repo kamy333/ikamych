@@ -17,7 +17,9 @@ const group=Number(new URL(location.href).searchParams.get('groupe'))||null
 const getBoard=()=>room?.board||(wheel?'roue-'+pref.size:pref.mode+'-'+pref.level)
 const historyData=()=>get(guestKey,[])
 const chosen=Number(/^#inviter=(\d+)$/.exec(location.hash)?.[1]||0)
-let pref={mode:'libre',op:'mix',level:0,local:wheel,size:3,...get(game+'.setup',{}),names:['Joueur 1','Joueur 2','Joueur 3']}
+const defaultNames=()=>[1,2,3].map(n=>({en:'Player','pt-BR':'Jogador'}[document.documentElement.lang]||'Joueur')+' '+n)
+let defaults=defaultNames()
+let pref={mode:'libre',op:'mix',level:0,local:wheel,size:3,...get(game+'.setup',{}),names:defaults.slice()}
 if(location.hash==='#duo'||chosen){pref.mode='duo';pref.local=false}
 let room=null,code='',invite=null,epoch=0,delta=0,refreshTimer,rosterTimer,fetching=false,live
 const sent=new Map()
@@ -327,6 +329,15 @@ function init(){
     if(drill)drill.key(e)
     else if(wheel)wheelKey(room,e,send,now())
     else mathKeyboard(room,e,send,now())
+  })
+  document.addEventListener('game-language-change',()=>{
+    const next=defaultNames()
+    for(let i=0;i<3;i++){
+      const field=scene.querySelector('[data-name="'+i+'"]')
+      if(field&&!field.readOnly&&field.value===defaults[i])field.value=next[i]
+      if(pref.names[i]===defaults[i])pref.names[i]=next[i]
+    }
+    defaults=next
   })
   document.addEventListener('game-player-changed',()=>location.reload())
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&code&&!invite)sync()})

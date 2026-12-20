@@ -161,7 +161,7 @@ include NAVPUBLIC;
     <?php endif; ?>
 </main>
 <script src="/jeux/game-translations.js?v=14" defer></script>
-<script src="/jeux/game-language.js?v=4" defer></script>
+<script src="/jeux/game-language.js?v=21" defer></script>
 <script src="/jeux/connexion-joueur.js?v=2" defer></script>
 <script src="/jeux/game-window.js?v=3" defer></script>
 <script src="/jeux/groupes.js?v=2" defer></script>

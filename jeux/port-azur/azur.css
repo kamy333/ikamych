@@ -111,7 +111,7 @@ meter{display:block;margin-left:auto}
  #club{gap:4px}
 }
 @media(max-width:525px){#top{padding:7px}#app #club .game-icon-button span.caption{padding:0 5px}#app #top #back{font-size:0;padding:4px;min-width:38px}#app #back:after{content:'←';font-size:20px}#club{gap:4px}#app #club #game-language{padding-inline:5px}#app #actions #go{min-width:0;white-space:normal}#app #top #audio{top:62px}}
-@media(max-width:390px){#app #club #game-language img{display:none}#app #club .game-icon-button span.caption{font-size:12px}}
+@media(max-width:390px){#app #club #game-language span{display:none}#app #club .game-icon-button span.caption{font-size:12px}}
 @media(max-width:420px) and (orientation:portrait){
  #top #club{order:2;flex-basis:100%;justify-content:center}
  #app #top #audio{top:10px}

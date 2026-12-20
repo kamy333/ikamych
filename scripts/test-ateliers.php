@@ -88,11 +88,18 @@ foreach (array_keys(Ateliers::TITLES) as $game) {
 }
 echo "$n arithmetic exercises and 24 races OK\n";
 
-foreach ([2,3] as $size) {
-    $r=Partie::create(['game'=>Ateliers::WHEEL,'size'=>$size],$a,$time);
+foreach (['fr','en','pt-BR'] as $language) foreach ([2,3] as $size) {
+    $r=Partie::create(['game'=>Ateliers::WHEEL,'size'=>$size,'language'=>$language],$a,$time);
     Partie::join($r,$b);
     if ($size===3) Partie::join($r,['id'=>0,'name'=>'Zoé','key'=>'C','seen'=>$time]);
     Partie::start($r,$time);
+    checkGame(Partie::view($r,1,$time)['language']===$language,'Puzzle language shared across seats');
+    if ($language!=='fr') {
+        $topics=require dirname(__DIR__).'/jeux/ateliers/puzzles-'.$language.'.php';
+        foreach ($r['puzzles'] as [$topic,$word,$tip]) {
+            checkGame(in_array([$word,$tip],$topics[$topic],true),'Puzzle and clue match the room language');
+        }
+    }
     $s=['action'=>'solve','version'=>1,'attempt'=>$r['attempt'],'input'=>'ÉTÉ'];
     rejected(fn()=>Partie::move($r,1,$s,$time));
     for ($round=0;$round<3;$round++) {
@@ -119,4 +126,5 @@ checkGame(LiveSnapshots::wheel([
     'score'=>1500,'done'=>1,'sector'=>3,'spin'=>2,'left'=>2100,'value'=>800,'pot'=>350,
     'guessed'=>'EA','topic'=>'En cuisine','phrase'=>'__È_E ___ÉE','status'=>'La roue tourne…',
 ])===1500,'Live wheel rejected');
-echo "Letter wheel for 2 and 3 players OK\n";
+checkGame(Lucioles::plain('CORAÇÃO, AÇÚCAR, LEÃO, AVIÕES, ÍMÃ, ÓCULOS')==='CORACAOACUCARLEAOAVIOESIMAOCULOS','Portuguese accents');
+echo "Letter wheel for 2 and 3 players in French, English and Brazilian Portuguese OK\n";

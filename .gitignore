@@ -6,6 +6,7 @@ composer.phar
 /client_secret*.json
 *.zip
 *.gz
+!/jeux/pluie-de-calculs/voice-models/pt-BR.tar.gz
 log/*.log
 log/*.log.[0-9]
 logs/*.log

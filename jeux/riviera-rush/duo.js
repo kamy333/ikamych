@@ -7,7 +7,24 @@ const t=(fr,en,pt)=>({en,'pt-BR':pt})[window.gameLanguage?.current||document.doc
 const invitation=()=>/^#course=([a-f0-9]{32})$/.exec(location.hash)?.[1];
 const label=i=>t('Joueur ','Player ','Jogador ')+(i+1);
 const set=(el,str)=>{if(el.textContent!==str)el.textContent=str};
-const clock=ms=>(Math.max(0,ms)/1000).toFixed(2)+' s';
+const clock=ms=>{
+ const cs=Math.round(Math.max(0,ms)/10);
+ const seconds=((cs%6000)/100).toFixed(2);
+ return cs<6000?seconds+' s':Math.floor(cs/6000)+':'+seconds.padStart(5,'0');
+};
+// Keep the local course and online prediction in sync with RivieraRace.php.
+const lapMetres=1000,lapMs=90000,maxLaps=10;
+const metres=n=>String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f');
+const lapSummary=n=>n+' '+(n===1?t('tour','lap','volta'):t('tours','laps','voltas'))+' · '+metres(n*lapMetres)+'\u00a0m';
+const timeLimit=n=>{
+ const seconds=n*lapMs/1000;
+ return t('Temps limite','Time limit','Tempo limite')+' · '+Math.floor(seconds/60)+' min'+(seconds%60?' '+seconds%60+' s':'');
+};
+let lapChoice=1;
+try{
+ const saved=Number(localStorage.getItem('riviera.laps'));
+ if(Number.isInteger(saved)&&saved>=1&&saved<=maxLaps)lapChoice=saved;
+}catch{}
 const raceTitle=()=>t('Course à deux','Two-player race','Corrida em dupla');
 const keys=[['KeyA','KeyD','KeyS','KeyW'],['ArrowLeft','ArrowRight','ArrowDown','ArrowUp']];
 const arrows=['←','→','↓','↑'];
@@ -78,6 +95,8 @@ let inputs=[],drivers=[],nameCache=['',''],roundId=0;
 const pads=[...split.querySelectorAll('.rr-view')];
 const activeSeat=i=>!online||i===seat;
 let sharedMouse=0,onlineMouse=true,mousePedal=0;
+// -1 stays the original keyboard/touch brake. -2 is the gradual mouse stop.
+const softStop=-2;
 const mouseSeat=()=>online?(onlineMouse?seat:-1):sharedMouse;
 const arrowsSeat=()=>sharedMouse===1?0:1;
 const mouseTitle=()=>t('Souris sans clic','Click-free mouse','Mouse sem clique');
@@ -94,12 +113,45 @@ function button(text,fn,cls=''){
  const b=el(ui,'button',text,cls);b.type='button';b.onclick=fn;return b;
 }
 function show(id,title){
+ racePointer.stop();
  if(confirmation.open)confirmation.close();
  screen=id;ui.replaceChildren();
- el(ui,'small','Riviera Rush   /   1 000 m');
+ el(ui,'small','Riviera Rush'+(id==='pause'||id==='done'?'  /  '+lapSummary(race.laps):''));
  el(ui,'h2',title).id='rr-title';
  if(!ui.open)ui.showModal();
  ui.scrollTop=0;
+}
+function lapPicker(editable){
+ const group=el(ui,'div','','rr-laps');
+ group.setAttribute('role','group');
+ group.setAttribute('aria-label',t('Nombre de tours','Number of laps','Número de voltas'));
+ function adjust(step,label){
+  const b=el(group,'button',step<0?'−':'+');
+  b.type='button';b.setAttribute('aria-label',label);
+  b.onclick=()=>{
+   lapChoice=clamp(lapChoice+step,1,maxLaps);
+   try{localStorage.setItem('riviera.laps',String(lapChoice))}catch{}
+   displayLaps(lapChoice);
+   if(online)schedule('sync');
+  };
+ }
+ if(editable)adjust(-1,t('Retirer un tour','Remove a lap','Remover uma volta'));
+ const summary=el(group,'div');
+ summary.setAttribute('aria-live','polite');
+ el(summary,'strong',editable?'':t('Choix de la distance…','Choosing race length…','Escolhendo a distância…'));
+ el(summary,'span');
+ if(editable)adjust(1,t('Ajouter un tour','Add a lap','Adicionar uma volta'));
+ if(editable)displayLaps(lapChoice);
+}
+function displayLaps(laps){
+ const group=ui.querySelector('.rr-laps');
+ set(group.querySelector('strong'),lapSummary(laps));
+ set(group.querySelector('span'),timeLimit(laps));
+ const buttons=group.querySelectorAll('button');
+ if(buttons.length){
+  buttons[0].disabled=laps===1;
+  buttons[1].disabled=laps===maxLaps;
+ }
 }
 function status(text){
  let p=ui.querySelector('[role=status]');
@@ -119,13 +171,34 @@ function directions(){
  const choices=online?[t('Ma voiture','My car','Meu carro'),off]:[label(0),label(1),off];
  choices.forEach((text,i)=>el(select,'option',text).value=String(i===choices.length-1?-1:i));
  select.value=String(online?(onlineMouse?0:-1):sharedMouse);
+ const pointerLabel=t('Pointeur de la souris','Mouse pointer','Ponteiro do mouse');
+ const pointerRow=el(ui,'label',pointerLabel,'rr-mouse');
+ const pointer=el(pointerRow,'select');pointer.id='rr-pointer';
+ pointer.setAttribute('aria-label',pointerLabel);
+ el(pointer,'option',t('Centré','Centred','Centralizado')).value='center';
+ el(pointer,'option',t('Libre','Free','Livre')).value='free';
+ pointer.value=pointerMode.value;
+ pointer.onchange=()=>{setPointerMode(pointer.value,true);describe()};
+ const brakeRow=el(ui,'label',t('Freinage à la souris','Mouse braking','Freio do mouse'),'rr-mouse');
+ const brake=el(brakeRow,'select');brake.id='rr-mouse-brake';
+ brake.setAttribute('aria-label',brakeRow.firstChild.textContent);
+ el(brake,'option',t('Progressif','Gradual','Progressivo')).value='soft';
+ el(brake,'option',t('Classique','Classic','Clássico')).value='classic';
+ brake.value=mouseBrake.value;
+ brake.onchange=()=>{setMouseBrake(brake.value,true);describe()};
  const hint=el(ui,'p');
  function describe(){
-  const gestures=t('Petit geste ← ou → pour changer de voie, ↑ pour accélérer, ↓ pour freiner. Tu peux ensuite laisser la souris immobile.',
+  pointerRow.hidden=brakeRow.hidden=mouseSeat()<0;
+  const gestures=progressiveBrake()?t(
+    '← ou → pour changer de voie. Pousse pour accélérer. Ramène la souris pour revenir en croisière. Tire à nouveau ou fais un clic gauche sur la route pour t’arrêter en douceur.',
+    'Move ← or → to change lanes. Push forward to accelerate. Pull back to cruise. Pull again or left-click on the road to stop gradually.',
+    'Mova para ← ou → para mudar de faixa. Empurre para acelerar. Puxe para voltar à velocidade de cruzeiro. Puxe de novo ou clique com o botão esquerdo na pista para parar aos poucos.'
+  ):t('Petit geste ← ou → pour changer de voie, ↑ pour accélérer, ↓ pour freiner. Tu peux ensuite laisser la souris immobile.',
     'Move slightly ← or → to switch lanes, ↑ to accelerate or ↓ to brake. You can then rest the mouse.',
     'Mova um pouco para ← ou → para mudar de faixa, ↑ para acelerar ou ↓ para frear. Depois, pode deixar o mouse parado.');
   const arrows=t('flèches du clavier','arrow keys','setas do teclado');
-  hint.textContent=(mouseSeat()>=0?gestures+' ':'')+(online?
+  const pauseTip=t('Clic droit pour mettre en pause et libérer la souris.','Right-click to pause and release the mouse.','Clique com o botão direito para pausar e liberar o mouse.');
+  hint.textContent=(mouseSeat()>=0?gestures+' '+pauseTip+' ':'')+(online?
    t('Clavier · flèches.','Keyboard · arrow keys.','Teclado · setas.'):
    (sharedMouse<0?label(0)+' · ZQSD / WASD. ':'')+label(arrowsSeat())+' · '+arrows+'.');
  }
@@ -165,8 +238,11 @@ function setup(action){
   field.readOnly=Boolean(online&&alias());
   field.onfocus=()=>field.select();fields.push(field);
  }
+ if(!online)lapPicker(true);
  directions();
- el(ui,'p',t('Départ automatique après le compte à rebours. À 90 secondes, le pilote le plus loin gagne.','Auto-start after the countdown. At 90 seconds the leader wins.','Largada automática após a contagem. Aos 90 segundos, vence quem estiver na frente.'));
+ el(ui,'p',online?
+  t('Le premier pilote choisit la distance avant le départ.','The host picks the race length before the start.','O primeiro piloto escolhe a distância antes da largada.'):
+  t('Quand le temps est écoulé, le pilote en tête gagne.','If time runs out, the leader wins.','Se o tempo acabar, vence quem estiver na frente.'));
  const submit=button(join?t('Rejoindre','Join','Entrar'):online?t('Créer le lien privé','Create private link','Criar link privado'):t('Lancer la course','Start race','Iniciar corrida'),async()=>{
   const names=fields.map(f=>f.value.trim());
   if(names.some(n=>!/^([\p{L}\p{N}][\p{L}\p{M}\p{N} ._'’-]{1,27})$/u.test(n))){
@@ -174,7 +250,7 @@ function setup(action){
   }
   if(!online&&names[0].toLowerCase()===names[1].toLowerCase()){status(errorText('same'));return}
   audioSetup();names.forEach((n,i)=>nameCache[i]=n);
-  if(!online){localRace(names);return}
+  if(!online){localRace(names,lapChoice);return}
   submit.disabled=true;
   const attempt=++ticket;
   try{
@@ -218,6 +294,8 @@ function lobby(data){
    el(ui,'p',data.names[0]+' · '+t('En attente du deuxième pilote…','Waiting for the other driver…','Aguardando o outro piloto…'));
   }else{
    data.names.forEach((n,i)=>resultLine(i,n,i===seat?t('Toi','You','Você'):label(i)));
+   if(!seat&&data.laps)lapChoice=data.laps;
+   lapPicker(!seat);
    directions();
    if(!seat)button(t('Donner le départ','Start race','Dar a largada'),()=>schedule('start'),'major').id='rr-start';
    else el(ui,'p',t('Le premier pilote va donner le départ.','The host will start the race.','O primeiro piloto vai dar a largada.'));
@@ -225,6 +303,7 @@ function lobby(data){
   button(t('Quitter','Leave','Sair'),exit,'minor').dataset.noHover='';
  }
  if(data.phase==='ready'){
+   if(seat&&data.laps)displayLaps(data.laps);
    const start=$('#rr-start');if(start)start.disabled=!data.connected;
    status(data.connected?'':t('En attente de la connexion…','Waiting for connection…','Aguardando conexão…'));
  }
@@ -241,7 +320,8 @@ async function exchange(){
  const action=pending||'sync',attempt=ticket;
  pending='';requesting=true;lastSent=performance.now();
  try{
-  const data=await post({code:room.code,action,round:room.round,...inputs[seat]});
+  const data=await post({code:room.code,action,round:room.round,...inputs[seat],
+   ...(!seat&&room.phase==='ready'?{laps:lapChoice}:{})});
   if(ticket!==attempt)return;
   const latency=performance.now()-lastSent;
   networkIssue=false;receive(data,Math.min(latency/2,260));
@@ -266,6 +346,7 @@ function receive(data,latency){
   show('closed',t('Course annulée','Race cancelled','Corrida cancelada'));button(dismiss(),exit);return;
  }
  if(data.phase==='waiting'||data.phase==='ready'){lobby(data);return}
+ data.laps??=1;
  if(data.phase==='race'||data.phase==='paused'){
    started=now+data.start-data.now-latency;latest=now;
    if(data.round!==roundId){roundId=data.round;begin(data)}
@@ -278,7 +359,7 @@ function receive(data,latency){
     status(data.connected?'':t('Adversaire déconnecté. Reconnexion en attente…','Waiting for opponent to reconnect…','Aguardando reconexão do adversário…'));
    }else if(screen==='pause'){
     if(confirmation.open)confirmation.close();
-    ui.close();screen='run';releaseAll();
+    ui.close();screen='run';releaseAll();startPointer();
    }
    return;
  }
@@ -290,20 +371,20 @@ function receive(data,latency){
    else status('');
  }
 }
-function localRace(names){
+function localRace(names,laps){
  online=false;seat=0;
  const traffic=[];
- for(let z=70;z<1000;z+=69+Math.floor(Math.random()*24)){
+ for(let z=70;z<laps*lapMetres;z+=69+Math.floor(Math.random()*24)){
   const lane=Math.floor(Math.random()*3);
   traffic.push([z,lane-1,2+Math.floor(Math.random()*4)]);
   if(z>200&&Math.random()<.25)traffic.push([z,(lane+1+Math.floor(Math.random()*2))%3-1,2+Math.floor(Math.random()*4)]);
  }
  started=performance.now()+3000;
- begin({phase:'race',names,traffic,cars:[initialCar(-1),initialCar(1)],elapsed:0});
+ begin({phase:'race',names,laps,traffic,cars:[initialCar(-1),initialCar(1)],elapsed:0});
 }
 const pointers=new Map(),downKeys=new Map();
 function releaseAll(){
- mousePedal=0;origin=null;lastGesture='';
+ mousePedal=0;origin=null;lastGesture='';lastPull=null;
  pointers.clear();downKeys.clear();
  for(const input of inputs)input.pedal=0;
  split.querySelectorAll('.on').forEach(b=>b.classList.remove('on'));
@@ -313,19 +394,28 @@ function mouseGesture(direction){
  if(i<0||ui.open||race?.phase!=='race')return;
  // Like solo, keep the pedal setting after the mouse comes to rest.
  if(direction==='up')mousePedal=mousePedal<0?0:1;
- if(direction==='down')mousePedal=-1;
+ if(direction==='down')mousePedal=progressiveBrake()?(mousePedal>0?0:softStop):-1;
+ if(direction==='stop')mousePedal=softStop;
  drive(i,direction==='left'?0:direction==='right'?1:-1,true);
 }
+split.addEventListener('click',e=>{
+ if((!racePointer.locked()&&e.pointerType!=='mouse')||e.button!==0||!progressiveBrake()||mouseSeat()<0)return;
+ if(!e.target.closest('.rr-view')||e.target.closest('button'))return;
+ mouseGesture('stop');
+ origin=racePointer.locked()?mousePoint:{x:e.clientX,y:e.clientY};lastPull=e.timeStamp;
+});
 function drive(i,d,down){
  if(!race||race.phase!=='race'||!activeSeat(i)||ui.open)return;
  const input=inputs[i];
- if(down&&d<2)input.lane=clamp(input.lane+(d?1:-1),-1,1);
+ // A pedal-only mouse gesture has no direction key (d = -1).
+ if(down&&(d===0||d===1))input.lane=clamp(input.lane+(d===1?1:-1),-1,1);
  const heldDirs=new Set([...pointers.values(),...downKeys.values()].filter(p=>p.i===i).map(p=>p.d));
  if(i===mouseSeat()&&down&&d>=2)mousePedal=0;
  input.pedal=heldDirs.has(2)?-1:heldDirs.has(3)?1:i===mouseSeat()?mousePedal:0;
+ Object.assign(race.cars[i],input);
  for(const el of pads[i].querySelectorAll('[data-index]')){
   const index=+el.dataset.index;
-  el.classList.toggle('on',index>=2?input.pedal===(index===3?1:-1):heldDirs.has(index));
+  el.classList.toggle('on',index>=2?(index===3?input.pedal>0:input.pedal<0):heldDirs.has(index));
  }
  if(online)schedule('sync');
 }
@@ -333,6 +423,7 @@ function createView(view,i){
  view.replaceChildren();
  const hud=el(view,'div','','rr-hud'),info=el(hud,'div','','rr-info');
  el(info,'div',(i?'P2  ':'P1  ')+race.names[i]+(online&&seat===i?t(' · Toi',' · You',' · Você'):''),'rr-name');
+ const lap=race.laps>1?el(info,'span','','rr-lap'):null;
  const distance=el(info,'b'),speed=el(hud,'div','','rr-speed'),km=el(speed,'span');
  el(speed,'small',' KM/H');
  const progress=el(el(speed,'div','','rr-track'),'i');
@@ -361,7 +452,11 @@ function createView(view,i){
   }
  }
  const mouse=i===mouseSeat()?el(hud,'span',mouseTitle(),'rr-mouse-badge'):null;
- return {distance,km,progress,mouse};
+ return {distance,lap,km,progress,mouse};
+}
+function startPointer(){
+ const i=mouseSeat();
+ if(i>=0&&race.phase==='race')racePointer.start(pads[i],inputs[i].lane,pause);
 }
 function begin(data){
  if(ui.open)ui.close();
@@ -373,9 +468,10 @@ function begin(data){
  stop.textContent='Ⅱ Pause';
  stop.removeAttribute('data-no-hover');
  splitRace={frame:raceFrame,draw:drawRace,mouseGesture,sideBySide,togglePause};
- lastCount=null;applyLayout();
+ lastCount=null;applyLayout();startPointer();
 }
 function exit(){
+ racePointer.stop();
  ++ticket;clearTimeout(timer);pending='';requesting=false;
  if(room&&room.phase!=='done'&&room.phase!=='closed')post({code:room.code,action:'leave'}).catch(()=>{});
  room=null;roundId=0;race=null;splitRace=null;paused=null;screen='';
@@ -390,17 +486,18 @@ function resume(){
   return;
  }
  if(paused!==null)started+=performance.now()-paused;
- ui.close();screen='run';paused=null;
+ ui.close();screen='run';paused=null;startPointer();
 }
 function togglePause(){
  if(confirmation.open||!race)return false;
- if(screen==='pause')resume();
+ if(screen==='pause'){resume();racePointer.request()}
  else if(screen==='run'&&race.phase==='race')pause();
  else return false;
  return true;
 }
 function pause(){
  if(!race||race.phase!=='race'||ui.open)return;
+ racePointer.stop();
  if(online){releaseAll();schedule('pause');return}
  paused=performance.now();
  showPause();
@@ -416,7 +513,7 @@ function showPause(){
  layoutChoices();
  button(stopText(),()=>stopOrReload(false)).id='rr-stop';
  button(refreshText(),()=>stopOrReload(true)).id='rr-refresh';
- if(!online)button(t('Recommencer','Restart','Recomeçar'),()=>localRace(race.names),'minor').dataset.noHover='';
+ if(!online)button(t('Recommencer','Restart','Recomeçar'),()=>localRace(race.names,race.laps),'minor').dataset.noHover='';
 }
 function resultLine(i,name,right){
  const line=el(ui,'div','','rr-result');line.dataset.seat=i;
@@ -429,18 +526,19 @@ function finish(){
  show('done',title);
  const why={time:t('Temps écoulé','Time limit','Tempo esgotado'),leave:t('Abandon','Forfeit','Desistência'),offline:t('Connexion perdue','Connection lost','Conexão perdida')};
  el(ui,'p',(why[race.reason]||t('Arrivée','Finish','Chegada'))+'  ·  '+clock(race.elapsed));
- for(const i of [0,1])resultLine(i,race.names[i],(winner===i?'🏁  ':'')+Math.floor(race.cars[i].distance)+' m');
- button(rematch(),()=>online?schedule('rematch'):localRace(race.names),'major');
+ for(const i of [0,1])resultLine(i,race.names[i],(winner===i?'🏁  ':'')+metres(race.cars[i].distance)+' m');
+ button(rematch(),()=>online?schedule('rematch'):localRace(race.names,race.laps),'major');
  button(t('Retour au menu','Main menu','Menu inicial'),exit,'minor');
 }
 // 25 ms simulation, mirrored by RivieraRace.php for online rooms.
 function advanceRace(){
- const dt=.025,arrival=[Infinity,Infinity];race.elapsed+=25;
+ const dt=.025,arrival=[Infinity,Infinity],finishAt=race.laps*lapMetres;race.elapsed+=25;
  race.cars.forEach((c,i)=>{
   if(activeSeat(i))Object.assign(c,inputs[i]);
   c.hit=Math.max(0,c.hit-25);c.x+=clamp(c.lane*2/3-c.x,-2*dt,2*dt);
-  const goal=[0,108,185][c.pedal+1];
-  c.speed+=clamp(goal-c.speed,-(goal?44:126)*dt,67*dt);
+  const goal=c.pedal<0?0:c.pedal>0?185:108;
+  const rate=c.pedal===softStop?softBrakeRate(c.speed):goal?44:126;
+  c.speed+=clamp(goal-c.speed,-rate*dt,67*dt);
   const move=c.speed*dt/3.6,before=c.distance;
   c.distance+=move;
   for(const [j,[z,lane]] of race.traffic.entries()){
@@ -451,14 +549,14 @@ function advanceRace(){
    if(!online)note(140,36,.22,'sawtooth');
    break;
   }
-  if(c.distance>=1000){arrival[i]=move?(1000-before)/move:0;c.distance=1000}
+  if(c.distance>=finishAt){arrival[i]=move?(finishAt-before)/move:0;c.distance=finishAt}
  });
  if(online)return;
  const first=Math.min(...arrival);
  if(first<Infinity){
   race.elapsed-=Math.round((1-first)*25);
   race.winner=Math.abs(arrival[0]-arrival[1])<.001?-1:Number(arrival[1]<arrival[0]);race.reason='finish';
- }else if(race.elapsed>=90000){
+ }else if(race.elapsed>=race.laps*lapMs){
   const diff=race.cars[0].distance-race.cars[1].distance;
   race.winner=Math.abs(diff)<.01?-1:Number(diff<0);race.reason='time';
  }else return;
@@ -466,20 +564,28 @@ function advanceRace(){
 }
 function drawRace(){
  if(!race||!panorama||!drivers.length)return;
+ const finishAt=race.laps*lapMetres;
  const traffic=race.traffic.map(([base,lane,id])=>({z:base+race.elapsed*.014,x:lane*2/3,id}));
- const cars=race.cars.map(c=>({...c,hit:c.hit/1000,tilt:clamp(c.lane*2/3-c.x,-.14,.14),traffic}));
+ const cars=race.cars.map(c=>({...c,hit:c.hit/1000,tilt:clamp(c.lane*2/3-c.x,-.14,.14),traffic,
+  lap:Math.min(race.laps,1+Math.floor(c.distance/lapMetres))}));
  for(let i=0;i<2;i++){
   const car=cars[i],hud=drivers[i];
+  car.line=car.lap*lapMetres;
+  car.finalLap=car.lap===race.laps;
   ctx.save();ctx.translate(sideBySide()?i*W:0,sideBySide()?0:i*H);ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();
   render(car,i,cars[1-i]);ctx.restore();
-  set(hud.distance,Math.floor(car.distance)+' / 1 000 m');
+  if(hud.lap)set(hud.lap,t('Tour ','Lap ','Volta ')+car.lap+'/'+race.laps);
+  set(hud.distance,metres(car.distance)+' / '+metres(finishAt)+' m');
   set(hud.km,String(round(car.speed)));
   if(hud.mouse){
+   racePointer.position(inputs[i].lane);
    const action=car.pedal>0?t('Accélération','Accelerating','Acelerando'):
+    car.pedal<0&&car.speed===0?t('Arrêt · ↑ Repartir','Stopped · ↑ Go','Parado · ↑ Avançar'):
+    car.pedal===0&&car.speed>108?t('Ralentissement','Slowing down','Desacelerando'):
     car.pedal<0?t('Frein','Brake','Freio'):t('Croisière','Cruise','Cruzeiro');
    set(hud.mouse,mouseTitle()+' · '+action);
   }
-  hud.progress.style.transform='scaleX('+car.distance/1000+')';
+  hud.progress.style.transform='scaleX('+car.distance/finishAt+')';
  }
  const gap=cars[0].distance-cars[1].distance;
  set(bar.querySelector('time'),clock(race.elapsed));
@@ -496,7 +602,7 @@ function raceFrame(now){
   lastCount=count;if(count>=0)note(count?460:840,count?460:940,.14);
  }
  if(online&&now-latest>900){networkIssue=true;drawRace();return}
- while(race.elapsed+25<=Math.min(age,90000)&&race.phase==='race')advanceRace();
+ while(race.elapsed+25<=Math.min(age,race.laps*lapMs)&&race.phase==='race')advanceRace();
  drawRace();
 }
 window.addEventListener('keydown',e=>{
@@ -541,7 +647,7 @@ function translate(){
  set($('#rr-solo-stop'),stopText());
  set($('#rr-solo-duo'),two());
  set($('#pause-hint'),t('ou clic droit · Pause','or right-click · Pause','ou botão direito · Pausa'));
- set($('#rr-help'),t('Clic droit pour mettre en pause ou reprendre. Depuis la pause, tu peux arrêter la course ou actualiser la page.','Right-click to pause or resume. From pause, stop racing or refresh the page.','Clique com o botão direito para pausar ou continuar. Na pausa, encerre a corrida ou atualize a página.'));
+ set($('#rr-help'),t('Clic droit ou Échap pour mettre en pause et libérer la souris. Clic droit pour reprendre.','Right-click or press Escape to pause and release the mouse. Right-click to resume.','Clique com o botão direito ou use Esc para pausar e liberar o mouse. Clique com o botão direito para retomar.'));
  set(shortcut,t('Jouer en simultané','Race simultaneously','Jogar ao mesmo tempo'));
 }
 translate();document.addEventListener('game-language-change',translate);

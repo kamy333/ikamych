@@ -12,6 +12,7 @@
   const chooserHost = document.querySelector('[data-game-language]');
   const serverPage = chooserHost?.closest('[data-game-language-page]');
   const originalTitle = document.title;
+  const extraRoots = new Set();
   const startingLanguage = serverPage?.lang ?? document.documentElement.lang;
   let language = ['fr', 'en', 'pt-BR'].includes(startingLanguage) ? startingLanguage : 'fr';
   let portuguese;
@@ -52,6 +53,13 @@
     register('pt-BR',en,pt);
     register('fr',en,fr);
   }
+  // A game can supply additional French source strings without changing
+  // the translations used by other games.
+  const localText = window.gameLocalText ?? [];
+  for (const [fr,en,pt] of localText) {
+    register('en',fr,en);
+    register('pt-BR',fr,pt);
+  }
   // A more specific phrase (e.g. "Record personnel …") wins over "Record …".
   for (const rules of Object.values(patterns)) rules.sort((a,b)=>b.expression.source.length-a.expression.source.length);
   function loadPortuguese() {
@@ -66,6 +74,8 @@
         register('pt-BR', french, translation);
         register('pt-BR', english, translation);
       }
+      for (const [fr,,pt] of localText) if (!fr.includes('{')) register('pt-BR',fr,pt);
+      patterns['pt-BR'].sort((a,b)=>b.expression.source.length-a.expression.source.length);
     }).catch(error => {
       portuguese = undefined;
       throw error;
@@ -77,14 +87,20 @@
     if (!source || !source.trim()) return source;
     const value = source.trim().replace(/\s+/g, ' ');
     let result = exact[language].get(value);
+    const composite=localText.length && language !== 'fr' && value.includes(' · ');
+    if (!result && localText.length && language !== 'fr') result = window.gameDynamicText?.(value, language);
     if (!result && /[a-zà-ž]/i.test(value)) {
       for (const { expression, placeholders, translated } of patterns[language]) {
+        if (composite && !expression.source.includes(' · ')) continue;
         const match = expression.exec(value);
         if (!match) continue;
         result = placeholders.reduce((message, token, index) =>
-          message.replace(token, exact[language].get(match[index + 1]) ?? match[index + 1]), translated);
+          message.replaceAll(token, () => exact[language].get(match[index + 1]) ?? match[index + 1]), translated);
         break;
       }
+    }
+    if (!result && composite) {
+      result = value.split(' · ').map(translate).join(' · ');
     }
     result ||= window.extraGameText?.(value, language);
     return result ? source.replace(/\S[\s\S]*\S|\S/, () => result) : source;
@@ -147,6 +163,12 @@
     get current() { return language; },
     translate,
     write,
+    // The invitation dialogs use a shadow tree, outside the body observer.
+    observe(root) {
+      extraRoots.add(root);
+      watch(root);
+      for(const node of root.children) localizeTree(node);
+    },
   };
 
   const languages = { fr: 'Français', en: 'English', 'pt-BR': 'Português (Brasil)' };
@@ -158,13 +180,24 @@
     <ul class="game-language-options">
       ${Object.entries(languages).map(([code, name]) => `
         <li><button type="button" data-language-choice="${code}" lang="${code}" aria-label="${code.toUpperCase()} — ${name}">
-          <img src="${flagPath(code)}" alt="">${code.toUpperCase()}
+          <img src="${flagPath(code)}" alt="">${name}
         </button></li>`).join('')}
     </ul>`;
   const toggle = picker.querySelector('summary');
   const flag = toggle.querySelector('img');
   const codeDisplay = toggle.querySelector('span');
   const options = [...picker.querySelectorAll('[data-language-choice]')];
+  const list = picker.querySelector('ul');
+  function positionList() {
+    if (!picker.open) return;
+    list.style.removeProperty('transform');
+    const rect = list.getBoundingClientRect();
+    const dx = Math.max(6-rect.left, Math.min(0,innerWidth-rect.right-6));
+    const dy = rect.bottom>innerHeight && rect.top>rect.height+toggle.offsetHeight+8 ? -rect.height-toggle.offsetHeight-8 : 0;
+    if (dx||dy) list.style.transform = `translate(${dx}px,${dy}px)`;
+  }
+  picker.addEventListener('toggle', positionList);
+  window.addEventListener('resize', positionList);
   const status = document.createElement('span');
   status.className = 'game-language-status';
   status.setAttribute('role', 'status');
@@ -187,6 +220,7 @@
       document.title = translate(originalTitle);
       localizeTree(document.body);
     }
+    for (const root of extraRoots) for (const node of root.children) localizeTree(node);
     document.dispatchEvent(new CustomEvent('game-language-change', { detail: next }));
   }
 
@@ -255,7 +289,10 @@
       for (const node of change.addedNodes) localizeTree(node);
     }
   });
-  if (!serverPage) observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributeFilter: attributes });
+  function watch(root) {
+    observer.observe(root, { subtree: true, childList: true, characterData: true, attributeFilter: attributes });
+  }
+  if (!serverPage) watch(document.body);
   apply(language).catch(() => {});
   const address = new URL(location.href);
   const localLanguage = address.hostname === 'ikamy.localhost' ? address.searchParams.get('idioma') : null;

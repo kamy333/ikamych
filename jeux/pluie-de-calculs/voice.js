@@ -31,7 +31,17 @@
   const englishSmall = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
   const frenchTens = new Map([['vingt', 20], ['trente', 30], ['quarante', 40], ['cinquante', 50], ['soixante', 60], ['septante', 70], ['huitante', 80], ['nonante', 90]]);
   const englishTens = new Map([['twenty', 20], ['thirty', 30], ['forty', 40], ['fifty', 50], ['sixty', 60], ['seventy', 70], ['eighty', 80], ['ninety', 90]]);
-  const confirmationWords = new Set(['ok', 'okay', 'valide', 'confirm']);
+  const confirmationWords = new Set(['ok', 'okay', 'valide', 'confirm', 'confirmar', 'confirma']);
+  const portugueseSmall = ['zero','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','quatorze','quinze','dezesseis','dezessete','dezoito','dezenove'];
+  const portugueseTens = ['', '', 'vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'];
+  function portugueseNumber(n) {
+    if (n<20) return portugueseSmall[n];
+    if (n===100) return 'cem';
+    if (n>100) return 'cento e '+portugueseNumber(n-100);
+    return portugueseTens[Math.floor(n/10)] + (n%10 ? ' e '+portugueseSmall[n%10] : '');
+  }
+  // Use the same vocabulary for recognition and parsing, including unaccented transcripts.
+  const portugueseAnswers = new Map(Array.from({length:145},(_,n)=>[wordsFrom(portugueseNumber(n)).filter(w=>w!=='e').join(' '),n]));
 
   let enabled = false;
   let selectedExplicitly = false;
@@ -75,6 +85,10 @@
   function parseNumber(words, locale) {
     if (words.length === 1 && /^\d{1,3}$/.test(words[0])) return Number(words[0]);
     if (!words.length) return null;
+    if (locale==='pt-BR') {
+      const key=words.filter(w=>w!=='e').map(w=>w==='catorze'?'quatorze':w).join(' ');
+      return portugueseAnswers.get(key) ?? null;
+    }
     const french = locale === 'fr-FR';
     const numberWords = words.filter(word => word !== (french ? 'et' : 'and'));
     if (!numberWords.length) return null;
@@ -111,7 +125,12 @@
 
   function handleSpeech(transcript, locale) {
     const words = wordsFrom(transcript);
-    const phrase = words.join(' ');
+    const command = words.join(' ');
+    const phrase = locale==='pt-BR' ? ({
+      jogar:'play', continuar:'resume', pausar:'pause', pausa:'pause', parar:'stop',
+      apagar:'clear', limpar:'clear', treino:'practice', treinar:'practice',
+      historico:'history', fechar:'close', 'desligar microfone':'microphone off'
+    }[command] ?? command) : command;
     if (!words.length) return;
 
     if (phrase === 'couper le micro' || phrase === 'microphone off') {
@@ -204,17 +223,21 @@
 
   function vocabulary(locale) {
     const french = locale === 'fr-FR';
-    const confirmations = ['ok', 'okay', french ? 'valide' : 'confirm'];
+    const pt = locale==='pt-BR';
+    const confirmations = pt ? ['ok','confirmar','confirma'] : ['ok', 'okay', french ? 'valide' : 'confirm'];
     const phrases = new Set([...confirmations, '[unk]', 'pause', 'stop']);
-    const commands = french
+    const commands = pt
+      ? ['jogar','continuar','pausar','pausa','parar','apagar','limpar','treino','treinar','histórico','fechar','desligar microfone']
+      : french
       ? ['jouer', 'reprendre', 'effacer', 'couper le micro', 'entraînement', 'entrainement', 'arrêter', 'arrête', 'historique', 'fermer']
       : ['play', 'resume', 'clear', 'microphone off', 'practice', 'history', 'close', 'close history'];
     for (const command of commands) {
       phrases.add(command);
     }
-    const spell = french ? frenchNumber : englishNumber;
+    const spell = pt ? portugueseNumber : french ? frenchNumber : englishNumber;
     for (let value = 0; value <= 144; value++) {
       const numbers = new Set([spell(value), spell(value, true)]);
+      if (pt && (value===14 || value===114)) numbers.add(spell(value).replace('quatorze','catorze'));
       if (french) {
         for (const number of [...numbers]) numbers.add(number.replace(/ /g, '-'));
         if (value === 0) numbers.add('zero');
@@ -447,6 +470,25 @@
     }
   }
 
+  const gameLocale = () => ({en:'en-US','pt-BR':'pt-BR'})[document.documentElement.lang] || 'fr-FR';
+  function showVoiceGuide() {
+    const [start, confirm, train, pause, resume, stop] = {
+      'fr-FR':['Jouer','Valide','Entraînement','Pause','Reprendre','Arrêter'],
+      'en-US':['Play','Confirm','Practice','Pause','Resume','Stop'],
+      'pt-BR':['Jogar','Confirmar','Treinar','Pausar','Continuar','Parar']
+    }[language.value];
+    const guide = document.querySelector('#voice-guide');
+    guide.translate = false;
+    guide.textContent = {
+      fr: 'Dis « '+start+' », puis un nombre suivi de « OK » ou « '+confirm+' ». Autres commandes possibles — « '+train+' », « '+pause+' », « '+resume+' » et « '+stop+' ». La voix est traitée sur cet appareil.',
+      en: 'Say “'+start+'”, then a number followed by “OK” or “'+confirm+'”. You can also say “'+train+'”, “'+pause+'”, “'+resume+'” or “'+stop+'”. Speech is processed on this device.',
+      'pt-BR': 'Diga “'+start+'”, depois um número seguido de “OK” ou “'+confirm+'”. Você também pode dizer “'+train+'”, “'+pause+'”, “'+resume+'” ou “'+stop+'”. A voz é processada neste aparelho.'
+    }[document.documentElement.lang];
+  }
+  document.addEventListener('game-language-change',followGameLanguage);
+  language.addEventListener('change',showVoiceGuide);
+  language.value=gameLocale();
+  showVoiceGuide();
   if (!window.isSecureContext) {
     toggle.disabled = true;
     device.disabled = true;
@@ -499,7 +541,7 @@
     selectedExplicitly = false;
     try {
       const saved = (playerProfile?.deviceStorage ?? localStorage).getItem(preferenceKey);
-      if (saved === 'fr-FR' || saved === 'en-US') {
+      if (['fr-FR','en-US','pt-BR'].includes(saved)) {
         language.value = saved;
         selectedExplicitly = true;
       }
@@ -513,14 +555,13 @@
   }
 
   function followGameLanguage() {
-    if (selectedExplicitly) return;
-    const locale = document.documentElement.lang === 'en' ? 'en-US' : 'fr-FR';
-    if (language.value === locale) return;
+    const locale = selectedExplicitly ? language.value : gameLocale();
+    const changed=language.value!==locale;
     language.value = locale;
-    restartListening();
+    showVoiceGuide();
+    if (changed && enabled) restartListening();
   }
 
-  document.addEventListener('game-language-change', followGameLanguage);
   document.addEventListener('game-player-changed', () => {
     disable('');
     stopMicrophoneProbe();

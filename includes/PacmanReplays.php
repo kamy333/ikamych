@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/GameReplayQueries.php';
+require_once __DIR__ . '/GameScores.php';
 
 final class PacmanReplays
 {
@@ -86,8 +87,17 @@ final class PacmanReplays
                  ON DUPLICATE KEY UPDATE result_id = game_pacman_replays.result_id",
                 [$recording, $player, $attempt, $board, $score, $group]
             );
-            $keep = array_column(self::bestForPlayer($player, $group), 'result_id');
-            if (count($keep) === self::TOP_LIMIT) {
+            // Retain the latest recordings even when a new score misses the top ten.
+            $recent = $database->query_prepared(
+                "SELECT r.id FROM game_results r JOIN game_pacman_replays p ON p.result_id = r.id
+                 WHERE r.player_id = ? AND r.game = 'pacman' AND r.group_id <=> ?
+                 ORDER BY r.played_at DESC, r.id DESC LIMIT ?",
+                [$player, $group, GameScores::HISTORY_LIMIT]
+            )->fetch_all(MYSQLI_ASSOC);
+            if (count($recent) === GameScores::HISTORY_LIMIT) {
+                $keep = array_values(array_unique(array_merge(
+                    array_column($recent, 'id'), array_column(self::bestForPlayer($player, $group), 'result_id')
+                )));
                 $placeholders = implode(', ', array_fill(0, count($keep), '?'));
                 $database->execute_prepared(
                     "DELETE replay FROM game_pacman_replays replay JOIN game_results result ON result.id = replay.result_id

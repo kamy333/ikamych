@@ -74,11 +74,17 @@ export function home(pref, invite) {
     </div></section>`
   if(sprint) for(const b of scene.querySelectorAll('.choose-op button')) b.title=config.ops[b.dataset.val]
 }
+function puzzleLanguage(r) {
+  if(!wheel)return ''
+  const label={en:'Anglais','pt-BR':'Portugais du Brésil'}[r.language]||'Français'
+  return '<p>Langue des énigmes · '+label+'</p>'
+}
 export function lobby(r, link) {
   const host=r.seat===0
   const ready=r.players.length===r.size&&r.players.every(p=>p.online)
   scene.innerHTML=`<section class="panel room">
     <div class="eyebrow">${esc(boardName(r))}</div><h1>Salon de jeu</h1>
+    ${puzzleLanguage(r)}
     <div class="seats">${Array.from({length:r.size},(_,i)=>{
       const p=r.players[i]
       return `<div class="person"><span class="avatar">${i+1}</span>${p?'<b>'+esc(p.name)+(i===r.seat?' · toi':'')+'</b>'+online(p):'Place libre'}</div>`
@@ -91,7 +97,7 @@ export function lobby(r, link) {
 }
 export function inviteScreen(invite,pref) {
   scene.innerHTML=`<section class="panel room"><img class="thumb" src="apercu.webp" alt=""><h1>Rejoindre ${esc(invite.host)} ?</h1>
-    <p>${esc(boardName(invite))} · ${invite.size} joueurs</p>${names({...pref,local:false})}
+    <p>${esc(boardName(invite))} · ${invite.size} joueurs</p>${puzzleLanguage(invite)}${names({...pref,local:false})}
     ${btn('join','Rejoindre la partie','primary wide')}${btn('quit','Retour au jeu','wide')}</section>`
 }
 export function rules() {

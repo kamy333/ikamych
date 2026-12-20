@@ -1,6 +1,7 @@
 (() => {
   'use strict';
 
+  window.mountGameRankings(document);
   const dialogTriggers = document.querySelectorAll('[data-game-dialog]');
   const openDialog = dialog => {
     if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
@@ -28,7 +29,7 @@
   for (const rankingFilter of document.querySelectorAll('[data-game-ranking-filter]')) {
     rankingFilter.querySelector('[type="submit"]').hidden = true;
     rankingFilter.addEventListener('change', event => {
-      if (event.target.matches('select')) rankingFilter.requestSubmit();
+      if (event.target.matches('select, input[type="date"]')) rankingFilter.requestSubmit();
     });
   }
 

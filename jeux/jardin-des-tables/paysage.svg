@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMax slice">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#98e1ee"/><stop offset=".64" stop-color="#faffd1"/></linearGradient>
+  <g id="tree">
+   <ellipse cx="120" cy="429" rx="110" ry="16" fill="#538f54" opacity=".35"/>
+   <path d="M105 425L109 273 46 187 118 249 130 145 140 263 200 225 139 304 145 425" fill="#935432" stroke="#89482d" stroke-width="7" stroke-linejoin="round"/>
+   <path d="M115 425L123 293 129 416" fill="#c8824c"/>
+   <path d="M26 141C-31 97 16 36 65 44Q133 -47 195 43C245 28 292 99 253 155Q294 240 199 242Q150 296 81 247Q-23 247 26 141" fill="#34845b"/>
+   <path d="M26 141C-31 97 16 36 65 44Q133 -47 195 43C245 28 280 96 245 126Q236 185 178 157Q157 216 96 174Q28 207 26 141" fill="#66b954"/>
+   <path d="M65 44Q133 -47 195 43Q199 72 150 74Q82 127 65 44" fill="#95d755"/>
+   <g fill="#e9483f" stroke="#c43e31" stroke-width="3"><circle cx="56" cy="105" r="19"/><circle cx="103" cy="203" r="20"/><circle cx="212" cy="96" r="21"/><circle cx="180" cy="185" r="17"/><circle cx="139" cy="61" r="15"/></g>
+   <g fill="#ffc09a"><circle cx="49" cy="99" r="5"/><circle cx="96" cy="196" r="5"/><circle cx="205" cy="88" r="6"/><circle cx="174" cy="180" r="4"/><circle cx="134" cy="56" r="4"/></g>
+  </g>
+  <g id="cloud"><path d="M0 82Q0 36 58 38C85-36 196-13 199 45Q265 34 272 83Z" fill="#fff" opacity=".78"/></g>
+  <pattern id="grass" width="177" height="95" patternUnits="userSpaceOnUse"><path fill="#4c9656" d="M26 27Q23 14 17 12Q26 12 31 23L38 10 36 28M131 68L124 52 134 62 143 51 138 68"/><circle fill="#fff9d4" cx="71" cy="58" r="5"/><circle fill="#ffbf32" cx="75" cy="52" r="4"/></pattern>
+ </defs>
+ <rect width="1600" height="1000" fill="url(#sky)"/>
+ <circle cx="1398" cy="202" r="91" fill="#fff5ac"/>
+ <use href="#cloud" x="85" y="137"/><use href="#cloud" x="1360" y="215"/>
+ <path fill="#a3d66b" d="M0 628Q180 440 673 673Q1270 429 1600 568V1000H0"/>
+ <path fill="#84c163" d="M0 795Q507 545 993 758Q1235 622 1600 658V1000H0"/>
+ <use href="#tree" transform="translate(-62 310) scale(1.2)"/>
+ <use href="#tree" transform="translate(1380 357) scale(1.02)"/>
+ <path fill="#78b953" d="M0 827Q565 694 1000 848Q1330 753 1600 864V1000H0"/>
+ <path fill="url(#grass)" d="M0 827Q565 694 1000 848Q1330 753 1600 864V1000H0"/>
+</svg>

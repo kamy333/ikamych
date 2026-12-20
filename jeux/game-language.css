@@ -71,8 +71,20 @@
   box-shadow: 0 5px 16px #0005;
 }
 .game-language-options {
+  inline-size: max-content;
+  max-inline-size: calc(100vw - 12px);
   min-inline-size: 100%;
   list-style: none;
+}
+.game-language-slot:has(.game-language-menu[open]) {z-index:1000}
+.game-language-slot .game-language-options button {
+  text-transform:none;
+  font:700 14px/1.25 system-ui,sans-serif;
+  letter-spacing:normal;
+  color:var(--language-text);
+  min-width:100%;
+  box-shadow:none;
+  border:0;
 }
 .game-language-options button {
   width: 100%;

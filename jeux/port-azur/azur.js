@@ -375,7 +375,9 @@ if(watching){
   for(const [name,title] of [['leaderboard','Classement'],['account','Profil']]){
     const b=document.querySelector('#club [data-game-icon='+name+']');if(!b)continue;
     b.querySelector('.game-account-label')?.remove();
-    const label=document.createElement('span');label.className='caption';label.textContent=title;b.append(label);
+    const label=document.createElement('span');label.className='caption';b.append(label);
+    const caption=()=>label.textContent=window.gameLanguage?.translate(title)||title;
+    caption();document.addEventListener('game-language-change',caption);
   }
  });
  home();

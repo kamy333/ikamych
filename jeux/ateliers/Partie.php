@@ -23,6 +23,7 @@ final class Partie
             'group'=>$d['group']??null, 'phase'=>'lobby', 'players'=>[$player],
             'version'=>1, 'board'=>$wheel ? "roue-$size" : "$mode-$level",
         ];
+        if ($wheel) $r['language']=in_array($d['language']??null,['en','pt-BR'],true) ? $d['language'] : 'fr';
         if ($local) {
             for ($i=1; $i<$size; $i++) {
                 $name = $d['names'][$i]??null;
@@ -193,7 +194,7 @@ final class Partie
     public static function view(array $r, int $seat, int $now): array
     {
         $out = ['seat'=>$seat,'players'=>[]] + array_intersect_key($r,array_flip([
-            'game','op','level','mode','size','local','phase','version','attempt','start','board','end','winner',
+            'game','op','level','mode','size','local','phase','version','attempt','start','board','end','winner','language',
         ]));
         foreach ($r['players'] as $i=>$p) {
             $entry = self::summary($p) + ['online'=>$r['local'] || $now-$p['seen']<15000, 'again'=>$p['again']??false];

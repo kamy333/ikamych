@@ -14,8 +14,7 @@
  #app .club .game-player-name,.shell .club .game-player-name,#club .game-player-name{max-width:98px}
  #app .club .game-icon-button .game-account-label,.shell .club .game-icon-button .game-account-label,#club .game-account-label{display:none!important}
  #app .club button.game-icon-button,.shell .club button.game-icon-button{inline-size:37px!important;padding:0!important}
- .top .game-language-toggle img{display:none!important}
- #club .game-language-toggle img{display:none!important}
+ .top .game-language-toggle span,#club .game-language-toggle span{display:none}
  #app .top h1,.shell .top h1{font-size:clamp(16px,5vw,22px)}
  #app .top h1:before{display:none}
 }

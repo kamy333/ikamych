@@ -4,7 +4,7 @@
     <?php if (!$canViewProfiles && GameLive::supports($game)): ?>
         <div class="game-club-actions">
             <button type="button" class="ikamy-button ikamy-button--quiet" <?= $panel ? 'data-game-panel-login' : 'data-game-dialog="connexion-joueur"' ?>>
-                <?= h(ikamy_game_tr('Sign in to watch live games', 'Me connecter pour regarder les parties en direct')) ?>
+                <?= h($rankedBoards ? ikamy_game_tr('Sign in for game history and live games', 'Me connecter pour voir les 30 dernières parties et le direct') : ikamy_game_tr('Sign in to watch live games', 'Me connecter pour regarder les parties en direct')) ?>
             </button>
         </div>
     <?php endif; ?>
@@ -15,12 +15,12 @@
     <?php endif; ?>
     <?php if ($canViewProfiles): ?>
         <div class="game-club-actions game-ranking-views">
-            <?php if ($player): ?>
-                <a class="ikamy-button ikamy-button--quiet" href="<?= h($panel ? $panelUrl . '&vue=historique' : '#historique') ?>"><?= h(ikamy_game_tr('My last 30 games', 'Mes 30 dernières parties')) ?></a>
-            <?php endif; ?>
-            <a class="ikamy-button ikamy-button--quiet" href="<?= h($panelUrl . '&vue=top-10#classement') ?>"><?= h(ikamy_game_tr('Overall top 10', 'Top 10 général')) ?></a>
             <?php if ($defaultProfile): ?>
-                <a class="ikamy-button ikamy-button--quiet" href="<?= h($profileUrl((int) $defaultProfile['id'])) ?>"><?= h(ikamy_game_tr('Top 10 by player', 'Top 10 par joueur')) ?></a>
+                <a class="ikamy-button ikamy-button--quiet" data-ik-safe href="<?= h($historyUrl((int) $defaultProfile['id'])) ?>"><?= h($historyTitle) ?></a>
+            <?php endif; ?>
+            <a class="ikamy-button ikamy-button--quiet" data-ik-safe href="<?= h($panelUrl . '&vue=top-10#classement') ?>"><?= h(ikamy_game_tr('Overall top 10', 'Top 10 général')) ?></a>
+            <?php if ($defaultProfile): ?>
+                <a class="ikamy-button ikamy-button--quiet" data-ik-safe href="<?= h($profileUrl((int) $defaultProfile['id'])) ?>"><?= h(ikamy_game_tr('Top 10 by player', 'Top 10 par joueur')) ?></a>
             <?php endif; ?>
         </div>
     <?php endif; ?>
@@ -55,19 +55,25 @@
         <?php if ($leaders): ?>
             <div class="game-club-table">
                 <table>
-                    <thead><tr><th scope="col"><?= h(ikamy_game_tr('Rank', 'Rang')) ?></th><th scope="col"><?= h(ikamy_game_tr('Player', 'Joueur')) ?></th><th scope="col"><?= h($scoreLabel) ?></th><th scope="col"><?= h(ikamy_game_tr('Results', 'Résultats')) ?></th></tr></thead>
+                    <thead><tr>
+                        <th scope="col" data-sort="number" aria-sort="ascending"><?= h(ikamy_game_tr('Rank', 'Rang')) ?></th>
+                        <th scope="col"><?= h(ikamy_game_tr('Player', 'Joueur')) ?></th>
+                        <th scope="col" data-sort="number"><?= h($scoreLabel) ?></th>
+                        <th scope="col" data-sort="number"><?= h(ikamy_game_tr('Results', 'Résultats')) ?></th>
+                        <?php if ($canViewProfiles): ?><th scope="col" data-sort="date"><?= h($lastGameLabel) ?></th><?php endif; ?>
+                    </tr></thead>
                     <tbody>
                     <?php foreach ($leaders as $entry): ?>
                         <tr <?= $myRanking && $myRanking['id'] === $entry['id'] ? 'class="is-mine"' : '' ?>>
-                            <td><span class="game-club-rank"><?= h($entry['place']) ?></span></td>
-                            <th scope="row">
+                            <td><span class="game-club-rank" data-place="<?= (int) $entry['place'] ?>"><?= h($entry['place']) ?></span></td>
+                            <th scope="row" translate="no">
                                 <?php if (isset($profilePlayers[$entry['id']])): ?>
                                     <a href="<?= h($profileUrl((int) $entry['id'])) ?>"><?= h($entry['nickname']) ?></a>
                                 <?php else: ?>
                                     <?= h($entry['nickname']) ?>
                                 <?php endif; ?>
                             </th>
-                            <td>
+                            <td data-sort-value="<?= (int) $entry['best'] ?>">
                                 <strong><?= h($formatScore((int) $entry['best'], $entry['total'])) ?></strong>
                                 <?php if ($rain && $entry['total']): ?>
                                     <small><?= h((int) round(100 * $entry['best'] / $entry['total']) . ' %') ?></small>
@@ -76,6 +82,15 @@
                                 <?php if ($entry['played_with'] !== null): ?><span class="game-club-origin"><?= h($formatOrigin($entry['played_with'])) ?></span><?php endif; ?>
                             </td>
                             <td><?= h($entry['plays']) ?></td>
+                            <?php if ($canViewProfiles): ?>
+                                <td>
+                                    <?php if (isset($profilePlayers[$entry['id']])): ?>
+                                        <a data-ik-safe href="<?= h($historyUrl((int) $entry['id'])) ?>" title="<?= h($historyTitle . ' · ' . $entry['nickname']) ?>">
+                                            <?php $renderDate($entry['last_played']); ?>
+                                        </a>
+                                    <?php else: ?>—<?php endif; ?>
+                                </td>
+                            <?php endif; ?>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>

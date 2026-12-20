@@ -19,7 +19,7 @@
 #rr-menu p {color:#ded7fa;margin:12px 0;font-size:15px;overflow-wrap:anywhere}
 #rr-menu label {display:block;font-weight:650;font-size:14px;margin:12px 0 6px}
 #rr-menu label.rr-mouse {display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--aqua)}
-#rr-mouse {min-height:44px;width:auto;max-width:60%;padding:7px 12px;font-size:16px}
+#rr-menu .rr-mouse select {min-height:44px;width:auto;max-width:60%;padding:7px 12px;font-size:16px}
 .rr-mouse-badge {position:absolute;left:50%;transform:translateX(-50%);padding:5px 12px;border-radius:20px;background:#110d2bdc;color:var(--tone);font:clamp(11px,1.6vw,14px) Russo,sans-serif;white-space:nowrap}
 @media (min-width:601px){.rr-hud:has(.rr-mouse-badge) .rr-info { max-width:29% }}
 @media (pointer:coarse),(max-width:600px){.rr-mouse-badge{display:none}}
@@ -29,6 +29,14 @@
 #rr-menu button.major {background:var(--gold);color:#211331;border-color:#ffef87;font:18px Russo,sans-serif}
 #rr-menu button.minor {background:none;color:#ddd5ff;border-color:transparent}
 #rr-menu button:disabled {opacity:.55;cursor:wait}
+#rr-menu .rr-inputs {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(115px,100%),1fr));gap:0 12px}
+#rr-menu .rr-inputs div {min-width:0}
+#rr-menu .rr-laps {display:flex;align-items:center;gap:8px;margin:14px 0;padding:8px;border:1px solid #514568;border-radius:14px;background:#100e23}
+#rr-menu .rr-laps button {flex:0 0 46px;width:46px;margin:0;padding:0;background:#123942;color:var(--aqua);border-color:#4eb3bb;font:25px/1 Russo,sans-serif}
+#rr-menu .rr-laps button:disabled {opacity:.4;cursor:default}
+.rr-laps div {flex:1;text-align:center}
+.rr-laps strong {display:block;text-wrap:balance;font:clamp(14px,4.5vw,20px)/1.25 Russo,sans-serif;color:var(--aqua)}
+.rr-laps span {display:block;color:#ded7fa;font-size:13px}
 #rr-menu .rr-result {display:flex;gap:10px;justify-content:space-between;font-size:16px;margin:8px 0;padding:10px 12px;background:#100d23;border-radius:10px;border-left:4px solid var(--tone)}
 #rr-menu .rr-result strong {overflow-wrap:anywhere}
 #rr-menu .rr-result span {white-space:nowrap}
@@ -40,6 +48,8 @@ body.rr-active #world {cursor:default}
 [data-seat="0"] {--tone:#ff8869}
 [data-seat="1"] {--tone:#65eeff}
 .rr-view {position:relative;min-height:0;overflow:hidden;--side:max(2.2vw,env(safe-area-inset-left),env(safe-area-inset-right))}
+.rr-view #centerPointer{bottom:calc(var(--band)/2 + 7px);font-size:12px;padding-inline:10px}
+#split.side #centerPointer{bottom:8px}
 .rr-view:first-child {border-bottom:2px solid #6c4b98}
 .rr-view[data-seat="1"] {border-top:2px solid #6c4b98}
 .rr-hud {position:absolute;left:var(--side);right:var(--side);top:max(2.3dvh,env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:start;gap:8px;pointer-events:none}
@@ -47,7 +57,8 @@ body.rr-active #world {cursor:default}
 .rr-info,.rr-speed {background:#110d2bdc;border-radius:9px;padding:7px 11px;box-shadow:0 3px #100d2355;font:clamp(13px,2.6vh,23px)/1.22 Russo,sans-serif}
 .rr-info {max-width:62%;border-left:5px solid var(--tone)}
 .rr-name {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tone)}
-.rr-info b {font-weight:400;font-size:.73em;color:white}
+.rr-info b,.rr-lap {display:block;white-space:nowrap;font-weight:400;font-size:.73em;color:white}
+.rr-lap {color:var(--gold);margin:2px 0}
 .rr-speed {text-align:right;white-space:nowrap}
 .rr-speed small {font-size:.6em;color:var(--tone)}
 .rr-track {width:clamp(60px,16vw,220px);height:5px;margin-top:5px;background:#514569;border-radius:5px;overflow:hidden}
@@ -89,13 +100,17 @@ body.rr-active #world {cursor:default}
  #rr-menu button{min-height:42px;margin-top:6px}
  #rr-menu small{margin-bottom:3px}
  #rr-menu label{margin:6px 0 3px}
- #rr-menu .rr-inputs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
- #rr-menu .rr-inputs:has(>div:only-child){grid-template-columns:1fr}
- #rr-menu .rr-inputs div{min-width:0}
+ #rr-menu .rr-laps{margin:7px 0;padding:4px 6px}
+ #rr-menu .rr-laps button{min-height:42px}
 }
 @media(max-width:460px) and (orientation:portrait){
  .rr-controls{--side:7px}
  .rr-controls button{width:clamp(44px,12vw,54px);height:50px}
+}
+@media(max-width:370px){
+ #rr-menu .rr-laps{gap:4px;padding:5px}
+ #rr-menu .rr-laps button{flex-basis:42px;width:42px;min-height:44px}
+ .rr-laps span{font-size:12px}
 }
 
 /* Select the camera arrangement independently on each device. */
@@ -105,6 +120,11 @@ body.rr-active #world {cursor:default}
 #rr-menu .rr-layout [data-view=stack]::before{background:linear-gradient(transparent 44%,currentColor 44% 56%,transparent 56%)}
 #rr-menu .rr-layout [aria-pressed=true]{background:#123942;border-color:var(--aqua);color:var(--aqua)}
 #rr-tools{margin-top:12px}
+@media(min-width:620px) and (max-height:790px){
+ #menu[open]:has(#guide:not([hidden])){display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+ #menu:has(#guide:not([hidden])) :is(#heading,#guide){grid-column:1/-1}
+ #menu:has(#guide:not([hidden])) .actions{align-items:start}
+}
 #rr-solo-duo{color:var(--aqua)}
 #rr-menu #rr-stop,#rr-solo-stop{color:#ffb3aa;border-color:#aa6479}
 #rr-confirm h2{font-size:24px;line-height:1.2;transform:none;text-align:center}

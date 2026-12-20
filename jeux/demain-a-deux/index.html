@@ -1,10 +1,15 @@
 <!doctype html>
 <html lang="fr">
-<head><link rel="stylesheet" href="/jeux/game-profile.css?v=14"><script>window.ikamyGameConfig={game:"demain-a-deux"}</script><script src="/jeux/ensemble/ensemble.js?v=2"></script>
+<head><link rel="stylesheet" href="/jeux/game-profile.css?v=15"><script>window.ikamyGameConfig={game:"demain-a-deux"}</script><script src="/jeux/ensemble/ensemble.js?v=4"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#114a3d">
 <title>Demain à deux • L’aventure écologique</title>
+<link rel="stylesheet" href="/jeux/game-language.css?v=3">
+<script defer src="/jeux/game-translations.js?v=18"></script>
+<script defer src="/jeux/game-phrases.js"></script>
+<script defer src="langues.js"></script>
+<script defer src="/jeux/game-language.js?v=21"></script>
 <link rel="icon" href="data:,">
 <style>:root{--cover:url(couverture.webp);--valley:url(vallee.webp)}
 @font-face{font-family:Baloo;src:url(baloo-2.woff2);font-weight:400 800}
@@ -279,20 +284,40 @@ h2{font-size:26px}
 .ik-games a{height:var(--frame);padding:0 15px 3px;display:flex;gap:7px;align-items:center;text-decoration:none;color:var(--ink);font-size:18px}
 .ik-games .valley-profile{display:block;color:white;background:#14263c;border:1px solid white;height:44px;padding:0 9px;border-radius:10px;font:800 14px Nunito;max-width:112px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ik-games .valley-profile[data-connected=true]{background:#087451}
-.home .library{left:calc(var(--gap) + 342px);top:var(--gap)}
+.ik-games .game-language-menu{padding:0;margin:0;background:transparent}
+.ik-games .game-language-toggle::after{content:"";font-size:0}
+.ik-games a svg{flex:none}
+@media(max-width:450px){
+ .ik-games .game-language-toggle span{display:none}
+ .ik-games .game-language-toggle{padding:5px}
+ .ik-games #ik-refresh{position:absolute;left:0;top:52px}
+}
+@media(max-width:355px){
+ .ik-games .valley-profile{position:absolute;top:52px;left:96px;max-width:105px!important}
+}
+.ik-games .game-language-options button{min-height:42px;padding:4px 8px;transform:none}
+.ik-games .game-language-toggle{font:800 13px Nunito}
+.logo .foreign{display:none;font:800 133px Baloo;stroke:#103f39;stroke-width:18px;stroke-linejoin:round;paint-order:stroke fill;text-anchor:middle}
+html:not([lang=fr]) .logo .french,html[lang=en] .logo .pt,html[lang=pt-BR] .logo .en{display:none}
+html:not([lang=fr]) .logo .foreign{display:block}
+@media(max-width:1100px){
+
+ .ik-games .valley-profile{max-width:80px}
+ .ik-games{gap:5px}
+}
 body:not(.home) .ik-games{display:none}
 @media(max-width:1050px),(max-height:520px){
 .ik-games{gap:5px}
 .ik-games a{min-height:39px;width:40px;justify-content:center;padding:0 0 2px}
 .ik-games .valley-profile{max-width:clamp(50px,calc(100vw - 307px),95px);font-size:13px;padding:0 5px}
-.home .library{left:calc(var(--gap) + 150px + clamp(50px,calc(100vw - 307px),95px));width:40px;min-height:39px;padding:0 0 3px}
-.library span,.ik-games a span{display:none}
+
+.ik-games a span{display:none}
 }
 @media(max-width:356px){
  .home .tools,.ik-games{gap:3px}
  .ik-games{left:4px}
  .home .tools{right:4px}
- .home .library{left:calc(100vw - 124px)}
+
 }
 </style>
 </head>
@@ -516,12 +541,12 @@ function narrate(){
  const end=()=>{reading=false;b.innerHTML=icon('speech');b.setAttribute('aria-label','Lire à voix haute')}
  if(reading){hush();end();return}
  const msg=new SpeechSynthesisUtterance($('story').innerText.replaceAll('CO₂','CO 2'))
- msg.lang='fr-FR';msg.rate=.93;msg.onend=end
+ msg.lang=({fr:'fr-FR',en:'en-GB','pt-BR':'pt-BR'})[document.documentElement.lang]||'fr-FR';msg.rate=.93;msg.onend=end
  msg.onerror=e=>{end();if(!['canceled','interrupted'].includes(e.error))notify('La lecture vocale est indisponible sur cet appareil.')}
  b.innerHTML=icon('pause');b.setAttribute('aria-label','Arrêter la lecture');reading=true;speechSynthesis.speak(msg)
 }
 function tools(){
- return `<div class="tools">${round('sound',sound?'volume-2':'volume-x',sound?'Couper les sons':'Activer les sons')}${document.fullscreenEnabled?round('full',document.fullscreenElement?'minimize':'maximize',document.fullscreenElement?'Quitter le plein écran':'Plein écran'):''}</div>`
+ return `<div class="tools">${view==="home"?round('library','book-open','Carnet'):''}${round('sound',sound?'volume-2':'volume-x',sound?'Couper les sons':'Activer les sons')}${document.fullscreenEnabled?round('full',document.fullscreenElement?'minimize':'maximize',document.fullscreenElement?'Quitter le plein écran':'Plein écran'):''}</div>`
 }
 function logo(){
  const line=(idx,y,fill)=>`<g transform="translate(340 ${y}) rotate(-3) scale(${idx?.91:.96} 1) translate(${idx?-248:-317} 0)"><path d="${titlePaths[idx]}" stroke="#103f39" stroke-width="19" stroke-linejoin="round" fill="${fill}" paint-order="stroke fill"/></g>`
@@ -533,12 +558,18 @@ function logo(){
  </defs>
  <use href="#sprig" transform="translate(151 220) rotate(-24) scale(.94)"/>
  <use href="#sprig" transform="translate(538 204) scale(-.92 .92) rotate(-34)"/>
- ${line(0,150,'url(#vanilla)')}${line(1,272,'url(#lemon)')}
+ <g class="french"> ${line(0,150,'url(#vanilla)')}${line(1,272,'url(#lemon)')}</g>
+ <g class="foreign" transform="rotate(-3 340 162)" translate="no">
+ <text class="en" x="340" y="143" textLength="624" lengthAdjust="spacingAndGlyphs" fill="url(#vanilla)">Tomorrow</text>
+ <text class="en" x="340" y="258" textLength="478" lengthAdjust="spacingAndGlyphs" fill="url(#lemon)">Together</text>
+ <text class="pt" x="340" y="143" textLength="610" lengthAdjust="spacingAndGlyphs" fill="url(#vanilla)">Amanhã</text>
+ <text class="pt" x="340" y="264" textLength="440" lengthAdjust="spacingAndGlyphs" fill="url(#lemon)">a dois</text>
+ </g>
  <use href="#glint" x="102" y="273"/><use href="#glint" x="601" y="227"/>
  </svg><span class="ribbon">L’aventure écologique</span></h1>`
 }
 function home(){
- return `${tools()}${btn('library',icon('book-open')+'<span>Carnet</span>','library cream','aria-label="Carnet"')}
+ return `${tools()}
  <div class="brand">${logo()}</div>
  <nav class="launch">
  ${s?`${btn('resume',icon('play')+(s.phase==='end'?'Voir le bilan':'Reprendre'),'primary big')}${btn('new',icon('rotate-ccw')+'Nouvelle partie','cream big small')}`:
@@ -680,7 +711,7 @@ function summary(i){
 function endPage(){
  const n=s.results.reduce((a,r)=>a+r.stars,0),allBadges=s.results.every(r=>r.badge)
  return `<div class="cup">${icon('trophy')}</div><h2>${allBadges?'As de l’esprit critique !':'La vallée prend vie !'}</h2>
- <b>${s.names.map(esc).join(' et ')} · ${n} étoiles sur 12</b>${counts()}
+ <b><span translate="no">${s.names.map(esc).join(' + ')}</span> · <span>${n} étoiles sur 12</span></b>${counts()}
  <p>Quatre projets ont vu le jour. Ouvrez les souvenirs de chaque saison et choisissez un geste à essayer en famille.</p>
  <div class="decisions">${s.results.map((r,i)=>btn('recap:'+i,icon(seasons[i].icon)+seasons[i].options[r.pick][0]+stars(r.stars),'row')).join('')}</div>
  ${remote?(remote.again[remote.seat]?'<b>En attente de la revanche…</b>':go('new',remote.again[1-remote.seat]?'Accepter la revanche':'Proposer une revanche')):btn('back',icon('map')+'Notre vallée','cream')+go('new','Rejouer')}${btn('home','Retour à l’accueil','text')}`
@@ -1159,7 +1190,7 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
-<nav aria-label="iKamy" class="ik-games"><a href="/jeux/" class="cream" aria-label="Retour aux jeux"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Jeux</span></a><div data-game-language></div><button type="button" class="valley-profile" aria-haspopup="dialog">Profil</button></nav>
+<nav aria-label="iKamy" class="ik-games"><a href="/jeux/" class="cream" aria-label="Retour aux jeux"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Jeux</span></a><div class="game-language-slot" data-game-language></div><button type="button" class="valley-profile" aria-haspopup="dialog">Profil</button></nav>
 <script defer src="/jeux/connexion-joueur.js?v=2"></script><script defer src="/jeux/game-window.js?v=5"></script><script defer src="/jeux/game-access.js?v=2"></script>
 <script defer src="/app-refresh.js?v=2"></script>
 </body>

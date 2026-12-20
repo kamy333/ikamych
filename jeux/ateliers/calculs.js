@@ -84,7 +84,7 @@ function lane(r,i,now) {
       <div class="feedback ${p.error?'bad':''}" role="status">${feedback(q,d,p)}</div>
       ${target?calculator(q,d):shop?till(r,q,d):pad(q,d)}
       <div class="submit-row">${btn('hint',light+tip,'hint','',p.hint>=2)}
-        ${btn('answer',blocked?'Encore '+Math.ceil((p.lock-now)/1000)+' s':'Valider ✓','primary','',blocked||!ready(q,d))}</div>
+        ${btn('answer',blocked?'Encore '+Math.ceil((p.lock-now)/1000)+' s':'Valider ✓','primary','',blocked||!ready(q,d),blocked?'data-locked':'')}</div>
       ${p.tip?`<div class="tip" role="status">${esc(p.tip)}</div>`:''}
     </div>`
 }
@@ -129,7 +129,7 @@ export function mathTick(r,now) {
   for(const el of document.querySelectorAll('[data-lane]')) {
     const i=Number(el.dataset.lane),p=r.players[i],button=el.querySelector('[data-act="answer"]')
     if(p.lock>now)button.textContent='Encore '+Math.ceil((p.lock-now)/1000)+' s'
-    else if(button.textContent.startsWith('Encore'))refresh(r,i,now)
+    else if(button.hasAttribute('data-locked'))refresh(r,i,now)
   }
 }
 function clockText(ms) {

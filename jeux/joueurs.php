@@ -23,8 +23,7 @@ $game = isset($_GET['jeu']) && is_string($_GET['jeu']) && isset($gameTabs[$_GET[
     ? $_GET['jeu'] : array_key_first($games);
 $panel = in_array($_GET['panneau'] ?? null, ['classement', 'connexion'], true) ? $_GET['panneau'] : null;
 $groupId = filter_var($_GET['groupe'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
-$visibleGroups = $available && $groupId ? GameGroups::visible($player, $canManage) : [];
-$group = $visibleGroups[$groupId] ?? null;
+$group = $available && $groupId ? GameGroups::forLeaderboard($groupId, $player, $canManage) : null;
 if ($groupId && !$group && $panel !== 'connexion') {
     http_response_code(403);
     echo '<p>' . h(ikamy_game_tr('This leaderboard is for group members.', 'Ce classement est réservé aux membres du groupe.')) . '</p>';
@@ -192,12 +191,23 @@ $profileChange = $canManage ? match ($_SESSION['game_profile_change'] ?? '') {
 if (!$panel) unset($_SESSION['game_invitation_flash'], $_SESSION['game_profile_change']);
 
 $leaders = $available && $panel !== 'connexion' ? GameScores::leaderboard($game, $board, $groupId) : [];
-$historyPanel = $panel === 'classement' && $player && $rankedBoards && ($_GET['vue'] ?? '') === 'historique';
-$recent = $available && $player && (!$panel || $historyPanel) ? GameScores::latest((int) $player['id'], $game, null, $groupId) : [];
 $canViewProfiles = $available && ($canManage || $player !== null);
-$roster = $canViewProfiles && $panel !== 'connexion' ? GamePlayers::roster() : [];
-$profilePlayers = array_column($groupId && $roster ? GameGroups::players($groupId) : $roster, null, 'id');
+$roster = $canViewProfiles && $panel !== 'connexion' && (!$groupId || ($canManage && !$panel)) ? GamePlayers::roster() : [];
+$profilePlayers = array_column($group && $panel !== 'connexion' ? GameGroups::players($groupId) : $roster, null, 'id');
 $defaultProfile = $profilePlayers[$player['id'] ?? 0] ?? $profilePlayers[$leaders[0]['id'] ?? 0] ?? reset($profilePlayers);
+$historyView = $canViewProfiles && $rankedBoards && $panel !== 'connexion' && ($_GET['vue'] ?? '') === 'historique';
+$profileId = filter_var($_GET['profil'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$historyPlayer = null;
+$since = null;
+if ($rankedBoards && $profilePlayers && (!$panel || $historyView)) {
+    // A player selection is for viewing only. Keep it within the visible roster.
+    $historyPlayer = isset($_GET['profil']) ? ($profilePlayers[$profileId] ?? null) : $defaultProfile;
+    $date = $historyView ? ($_GET['depuis'] ?? '') : '';
+    if (is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date)) {
+        $day = DateTimeImmutable::createFromFormat('!Y-m-d', $date, new DateTimeZone('Europe/Paris'));
+        if ($day && $day->format('Y-m-d') === $date) $since = $day;
+    }
+}
 $showOverallTopTen = $rankedBoards && $canViewProfiles && $panel !== 'connexion' && ($_GET['vue'] ?? null) === 'top-10';
 $rain = $game === 'pluie-de-calculs';
 $selectedRankings = ($rain || $game === 'defi-du-jour' || isset(Ateliers::TITLES[$game])) ? [$board] : null;
@@ -229,12 +239,12 @@ if ($showOverallTopTen && $canViewReplays) {
     $overallReplays = $replayStore::bestForPlayers($topPlayers, $groupId, $rankedResultBoards);
 }
 $rankingView = __DIR__ . '/../includes/game_views/' . ($showOverallTopTen ? 'top-10.php' : 'classement.php');
-$profileId = filter_var($_GET['profil'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-$profile = $showOverallTopTen || !$rankedBoards ? null : ($profilePlayers[$profileId] ?? null);
+$profile = $showOverallTopTen || $historyView || !$rankedBoards ? null : ($profilePlayers[$profileId] ?? null);
 $profileRanks = $profile ? array_intersect_key(GameScores::playerRanks($profileId, $game, $groupId), $rankedBoards) : [];
 $profileTopTen = $profile ? GameScores::topTen($profileId, $game, $groupId, $selectedRankings) : [];
 $profileReplays = $profile && $canViewReplays ? $replayStore::bestForPlayers([$profileId], $groupId, $selectedRankings ?? []) : [];
-$profileRecent = $profile ? GameScores::latest($profileId, $game, $rain ? null : array_keys($rankedBoards), $groupId) : [];
+$allModes = $rain || ($historyPlayer && (int) $historyPlayer['id'] === (int) ($player['id'] ?? 0));
+$recent = $historyPlayer ? GameScores::latest((int) $historyPlayer['id'], $game, $allModes ? null : array_keys($rankedBoards), $groupId, $since) : [];
 $comparePersonal = $profile && $player && (int) $player['id'] !== $profileId;
 $personalRanks = $comparePersonal ? GameScores::playerRanks((int) $player['id'], $game, $groupId) : [];
 $picker = !$panel ? GamePlayers::playerPicker($player) : null;
@@ -259,7 +269,7 @@ $scoreLabel = match ($game) {
     'pluie-de-calculs' => ikamy_game_tr('Correct answers', 'Bonnes réponses'),
     'aiguillages' => ikamy_game_tr('Correct arrivals', 'Arrivées à bon port'),
     'snake' => ikamy_game_tr('Apples', 'Pommes'),
-    default => 'Points',
+    default => ikamy_game_tr('Points', 'Points'),
 };
 $formatScore = static function (int $score, ?int $total = null): string {
     return $total === null ? (string) $score : "$score / $total";
@@ -289,7 +299,14 @@ $renderBoardSelect = static function (string $id) use ($game, $board, $rankedBoa
     <?php
 };
 $profileUrl = static fn(int $id): string => $panelUrl . '&profil=' . $id . '#scores-joueur';
-$visibleResults = [$leaders, $recent, $overallTopTen, $overallReplays, $profileTopTen, $profileReplays, $profileRecent, $profileRanks, $personalRanks];
+$historyUrl = static fn(int $id): string => $panelUrl . '&vue=historique&profil=' . $id . '#historique';
+$historyTitle = ikamy_game_tr('Last 30 games', '30 dernières parties');
+$lastGameLabel = ikamy_game_tr('Last game', 'Dernière partie');
+$renderDate = static function (string $timestamp): void {
+    $played = (new DateTimeImmutable($timestamp, new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('Europe/Paris'));
+    ?><time datetime="<?= h($played->format(DATE_ATOM)) ?>"><?= h($played->format('d.m.Y H:i')) ?></time><?php
+};
+$visibleResults = [$leaders, $recent, $overallTopTen, $overallReplays, $profileTopTen, $profileReplays, $profileRanks, $personalRanks];
 $replayIds = $canViewReplays ? $replayStore::availableIds(array_merge(...array_map(
     static fn(array $results): array => array_column($results, 'result_id'), $visibleResults
 ))) : [];
@@ -299,30 +316,29 @@ $renderReplay = static function (int $resultId, int $score) use ($replayIds, $pa
         ? ikamy_game_tr('Watch replay and review answers', 'Revoir la partie et les réponses')
         : sprintf(ikamy_game_tr('Watch replay · %d points', 'Revoir la partie · %d points'), $score);
     ?>
-    <a class="game-replay-link game-icon-button" data-game-icon="camera" data-game-replay
+    <a class="game-replay-link game-icon-button" data-game-icon="camera" data-game-replay data-ik-safe
        data-close-label="<?= h(ikamy_game_tr('Close', 'Fermer')) ?>" aria-label="<?= h($label) ?>" title="<?= h($label) ?>"
        href="/jeux/<?= h($game) ?>/?replay=<?= h($resultId) ?>"<?= $panel ? ' target="_blank" rel="noopener"' : '' ?>></a>
     <?php
 };
-$renderResults = static function (array $results, bool $showRank = false, bool $showPlayers = false) use ($boards, $scoreLabel, $game, $formatScore, $formatOrigin, $profilePlayers, $profileUrl, $renderReplay): void {
+$renderResults = static function (array $results, bool $showRank = false, bool $showPlayers = false, bool $history = false) use ($boards, $scoreLabel, $game, $formatScore, $formatOrigin, $profilePlayers, $profileUrl, $renderReplay, $renderDate, $lastGameLabel): void {
     ?>
     <div class="game-club-table">
         <table>
             <thead><tr>
-                <?php if ($showRank): ?><th scope="col"><?= h(ikamy_game_tr('Rank', 'Rang')) ?></th><?php endif; ?>
+                <?php if ($showRank): ?><th scope="col" data-sort="number" aria-sort="ascending"><?= h(ikamy_game_tr('Rank', 'Rang')) ?></th><?php endif; ?>
                 <?php if ($showPlayers): ?><th scope="col"><?= h(ikamy_game_tr('Player', 'Joueur')) ?></th><?php endif; ?>
                 <th scope="col"><?= h(ikamy_game_tr('Challenge', 'Épreuve')) ?></th>
-                <th scope="col"><?= h($scoreLabel) ?></th>
-                <?php if ($game === 'pluie-de-calculs'): ?><th scope="col"><?= h(ikamy_game_tr('Accuracy', 'Réussite')) ?></th><?php endif; ?>
-                <th scope="col"><?= h(ikamy_game_tr('Date', 'Date')) ?></th>
+                <th scope="col" data-sort="number"><?= h($scoreLabel) ?></th>
+                <?php if ($game === 'pluie-de-calculs'): ?><th scope="col" data-sort="number"><?= h(ikamy_game_tr('Accuracy', 'Réussite')) ?></th><?php endif; ?>
+                <th scope="col" data-sort="date"<?= $history ? ' aria-sort="descending"' : '' ?>><?= h(ikamy_game_tr('Date', 'Date')) ?></th>
             </tr></thead>
             <tbody>
             <?php foreach ($results as $index => $result):
                 $total = $result['total'] === null ? null : (int) $result['total'];
-                $played = (new DateTimeImmutable($result['played_at'], new DateTimeZone('UTC')))->setTimezone(new DateTimeZone('Europe/Paris'));
                 ?>
                 <tr>
-                    <?php if ($showRank): ?><td><span class="game-club-rank"><?= h($index + 1) ?></span></td><?php endif; ?>
+                    <?php if ($showRank): ?><td><span class="game-club-rank" data-place="<?= $index + 1 ?>"><?= h($index + 1) ?></span></td><?php endif; ?>
                     <?php if ($showPlayers): ?>
                         <th scope="row" translate="no">
                             <?php if (isset($profilePlayers[$result['player_id']])): ?>
@@ -335,13 +351,15 @@ $renderResults = static function (array $results, bool $showRank = false, bool $
                     <?php else: ?>
                         <th scope="row"><?= h($boards[$result['board']]['label'] ?? $result['board']) ?></th>
                     <?php endif; ?>
-                    <td>
+                    <td data-sort-value="<?= (int) $result['score'] ?>">
                         <strong><?= h($formatScore((int) $result['score'], $total)) ?></strong>
                         <?php $renderReplay((int) $result['result_id'], (int) $result['score']); ?>
                         <?php if ($result['played_with'] !== null): ?><span class="game-club-origin"><?= h($formatOrigin($result['played_with'])) ?></span><?php endif; ?>
                     </td>
-                    <?php if ($game === 'pluie-de-calculs'): ?><td><?= $total ? h((int) round(100 * $result['score'] / $total) . ' %') : '—' ?></td><?php endif; ?>
-                    <td><time datetime="<?= h($played->format(DATE_ATOM)) ?>"><?= h($played->format('d.m.Y H:i')) ?></time></td>
+                    <?php if ($game === 'pluie-de-calculs'): ?><td data-sort-value="<?= $total ? h($result['score'] / $total) : '' ?>"><?= $total ? h((int) round(100 * $result['score'] / $total) . ' %') : '—' ?></td><?php endif; ?>
+                    <td><?php $renderDate($result['played_at']); ?>
+                        <?php if ($history && $index === 0): ?><span class="game-last-play"><?= h($lastGameLabel) ?></span><?php endif; ?>
+                    </td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
@@ -369,13 +387,8 @@ if ($panel) {
         } else {
             require __DIR__ . '/../includes/game_views/connexion.php';
         }
-    } elseif ($historyPanel) {
-        ?>
-        <a class="game-dialog-back" href="<?= h($panelUrl . '#classement') ?>">&larr; <?= h(ikamy_game_tr('Back to leaderboard', 'Retour au classement')) ?></a>
-        <h2><?= h($games[$game]) ?> · <?= h(ikamy_game_tr('My last 30 games', 'Mes 30 dernières parties')) ?></h2>
-        <?php if ($recent) $renderResults($recent); else { ?>
-            <p><?= h(ikamy_game_tr('No results yet.', 'Aucun résultat pour le moment.')) ?></p>
-        <?php }
+    } elseif ($historyView) {
+        require __DIR__ . '/../includes/game_views/historique.php';
     } elseif ($profile && !$showOverallTopTen) {
         if ($group) echo '<p class="game-club-note">' . h($group['name']) . '</p>';
         echo '<a class="game-dialog-back" href="' . h($panelUrl . '#classement') . '">&larr; '
@@ -485,7 +498,7 @@ include NAVPUBLIC;
                             <p class="game-club-note"><?= h(ikamy_game_tr('Finish a round in this challenge to see your rank.', 'Termine une partie dans cette épreuve pour voir ton rang.')) ?></p>
                         <?php endif; ?>
                         <div class="game-club-actions">
-                            <?php if ($rankedBoards): ?><a class="ikamy-button ikamy-button--quiet" href="#historique"><?= h(ikamy_game_tr('My results', 'Mes résultats')) ?></a><?php endif; ?>
+                            <?php if ($rankedBoards): ?><a class="ikamy-button ikamy-button--quiet" href="<?= h($historyUrl((int) $player['id'])) ?>"><?= h(ikamy_game_tr('My results', 'Mes résultats')) ?></a><?php endif; ?>
                             <form method="post" action="<?= h($url) ?>">
                                 <input type="hidden" name="action" value="<?= isset($player['played_with']) ? 'stop-shared-play' : 'logout' ?>">
                                 <input type="hidden" name="csrf" value="<?= h($csrf) ?>">
@@ -554,16 +567,7 @@ include NAVPUBLIC;
             <?php require __DIR__ . '/../includes/game_views/scores-joueur.php'; ?>
         <?php endif; ?>
 
-        <?php if ($player && $rankedBoards): ?>
-            <section class="game-club-panel game-club-section" id="historique" aria-labelledby="history-title">
-                <h2 id="history-title"><?= h(ikamy_game_tr('My recent results', 'Mes derniers résultats')) ?> · <?= h($games[$game]) ?></h2>
-                <?php if (!$recent): ?>
-                    <p class="game-club-note"><?= h(ikamy_game_tr('Your completed rounds will appear here.', 'Tes parties terminées apparaîtront ici.')) ?></p>
-                <?php else: ?>
-                    <?php $renderResults($recent); ?>
-                <?php endif; ?>
-            </section>
-        <?php endif; ?>
+        <?php if ($profilePlayers && $rankedBoards) require __DIR__ . '/../includes/game_views/historique.php'; ?>
 
         <section class="game-club-panel game-club-section" id="comparatif" aria-labelledby="comparison-title">
             <h2 id="comparison-title"><?= h(ikamy_game_tr('Compare games', 'Comparer les jeux')) ?></h2>
@@ -574,7 +578,7 @@ include NAVPUBLIC;
                         <thead><tr>
                             <th scope="col"><?= h(ikamy_game_tr('Player', 'Joueur')) ?></th>
                             <?php foreach ($referenceBoards as $slug => $reference): ?>
-                                <th scope="col">
+                                <th scope="col" data-sort="number">
                                     <a href="/jeux/joueurs.php?jeu=<?= h($slug) ?>&amp;epreuve=<?= h($reference) ?><?= $groupId ? '&amp;groupe=' . h($groupId) : '' ?>#classement"><?= h($games[$slug]) ?></a>
                                     <small><?= h(GameScores::rankedBoards($slug)[$reference]['label']) ?></small>
                                 </th>
@@ -591,7 +595,7 @@ include NAVPUBLIC;
                                         <?php endif; ?>
                                     </th>
                                     <?php foreach ($referenceBoards as $slug => $reference): ?>
-                                        <td><?= isset($entry['games'][$slug]) ? '#' . h($entry['games'][$slug]) : '—' ?></td>
+                                        <td data-sort-value="<?= h($entry['games'][$slug] ?? '') ?>"><?= isset($entry['games'][$slug]) ? '#' . h($entry['games'][$slug]) : '—' ?></td>
                                     <?php endforeach; ?>
                                 </tr>
                             <?php endforeach; ?>
@@ -711,9 +715,10 @@ include NAVPUBLIC;
     <?php endif; ?>
 </main>
 <script src="/jeux/connexion-joueur.js?v=2" defer></script>
-<script src="/jeux/joueurs.js?v=8" defer></script>
+<script src="/jeux/game-ranking.js?v=1" defer></script>
+<script src="/jeux/joueurs.js?v=9" defer></script>
 <script src="/jeux/game-replays.js?v=7" defer></script>
 <script src="/jeux/game-live.js?v=2" defer></script>
 <script src="/jeux/game-translations.js?v=14" defer></script>
-<script src="/jeux/game-language.js?v=11" defer></script>
+<script src="/jeux/game-language.js?v=21" defer></script>
 <?php include FOOTERPUBLIC; ?>

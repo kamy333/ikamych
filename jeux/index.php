@@ -27,12 +27,21 @@ $Nav->path_public = MY_URL_PUBLIC;
 $Nav->path_admin = MY_URL_ADMIN;
 
 $games = [
+    'jardin-des-tables' => [
+        'title' => ['Le Jardin des tables','Times Table Garden','Jardim da tabuada'][espritLanguage()],
+        'description' => [
+            'Apprends les tables de multiplication de 1 à 12 avec des paniers de pommes. Avance à ton rythme, demande un indice et revois tes erreurs.',
+            'Learn the 1 to 12 times tables with baskets of apples. Take your time, ask for hints and practise tricky facts.',
+            'Aprenda as tabuadas de 1 a 12 com cestas de maçãs. Avance no seu ritmo, peça dicas e refaça as contas difíceis.',
+        ][espritLanguage()],
+        'preview' => 'apercu.svg',
+    ],
     'demain-a-deux' => [
-        'title' => 'Demain à deux',
+        'title' => ['Demain à deux','Tomorrow Together','Amanhã a dois'][espritLanguage()],
         'description' => [
             'Trie les déchets, organise les trajets et décide de l’avenir de la vallée. Quatre saisons à explorer en solo ou à deux sur le même écran.',
-            'Sort waste, plan journeys and debate the future of the valley. Play in French, solo or with a friend on the same screen.',
-            'Separe os resíduos, planeje trajetos e debata o futuro do vale. Jogue em francês, sozinho ou em dupla na mesma tela.',
+            'Sort waste, plan journeys and decide the future of the valley. Explore four seasons solo or with a friend.',
+            'Separe os resíduos, planeje trajetos e decida o futuro do vale. Explore quatro estações a sós ou em dupla.',
         ][espritLanguage()],
     ],
     'port-azur' => [
@@ -137,13 +146,13 @@ foreach (espritTitles() as $key => $entry) {
 }
 $newGames = [];
 foreach (Ateliers::TITLES as $slug => $title) {
-    $newGames[$slug] = ['title' => $title, 'description' => Ateliers::DESCRIPTIONS[$slug][espritLanguage()]];
+    $newGames[$slug] = ['title' => Ateliers::titleLabels($slug)[espritLanguage()], 'description' => Ateliers::DESCRIPTIONS[$slug][espritLanguage()]];
 }
-$games = ['defi-du-jour'=>$added['defi-du-jour']] + $newGames + $games + $added;
+$games = ['defi-du-jour'=>$added['defi-du-jour'], 'jardin-des-tables'=>$games['jardin-des-tables']] + $newGames + $games + $added;
 $themes = [
     'tous' => ['th', ['Tous', 'All', 'Todos'], array_keys($games)],
     'calcul' => ['calculator', ['Calcul', 'Maths', 'Cálculo'], [
-        Ateliers::SPRINT, Ateliers::PORT, Ateliers::TARGET, Ateliers::SHOP,
+        'jardin-des-tables', Ateliers::SPRINT, Ateliers::PORT, Ateliers::TARGET, Ateliers::SHOP,
         'pluie-de-calculs', 'balance-magique', 'suite-mysterieuse', 'defi-du-jour']],
     'memoire' => ['eye', ['Mémoire', 'Memory', 'Memória'], [
         'memoire-photo', 'defi-du-jour', 'questions-de-kamy', 'tour-du-monde']],
@@ -237,7 +246,7 @@ include NAVPUBLIC;
             <article data-game-slug="<?= h($slug) ?>" data-themes="<?= h(implode(' ', $tags[$slug])) ?>">
                 <a class="ikamy-games__card" href="<?php echo h($game_url); ?>"
                    aria-label="<?php echo h($play_label); ?>">
-                    <img src="<?php echo h($game_url . 'apercu.webp'); ?>" alt="" width="810" height="510" decoding="async">
+                    <img src="<?php echo h($game_url . ($game['preview'] ?? 'apercu.webp')); ?>" alt="" width="810" height="510" decoding="async">
                     <div class="ikamy-games__card-body">
                         <h2><?php echo h($game['title']); ?></h2>
                         <p><?php echo h($game['description']); ?></p>
@@ -317,8 +326,9 @@ include NAVPUBLIC;
 })();
 </script>
 <script src="/jeux/game-access.js?v=3" defer></script>
+<script src="/jeux/game-phrases.js?v=2" defer></script>
 <script src="/jeux/game-translations.js?v=14" defer></script>
-<script src="/jeux/game-language.js?v=20" defer></script>
+<script src="/jeux/game-language.js?v=21" defer></script>
 <?php if ($canWatch): ?>
 <script src="/jeux/game-live.js?v=4" defer></script>
 <?php endif; ?>

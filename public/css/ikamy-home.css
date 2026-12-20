@@ -341,7 +341,7 @@
 .game-club td:has(time) { white-space: normal; }
 .game-club tr.is-mine { background: var(--ikamy-tint); }
 .game-club-rank { display: inline-block; min-width: 26px; text-align: center; }
-.game-club tbody tr:first-child .game-club-rank { background: #ffebad; color: #563800; border-radius: 6px; font-weight: 800; }
+.game-club .game-club-rank[data-place="1"] { background: #ffebad; color: #563800; border-radius: 6px; font-weight: 800; }
 .game-club-comparison { min-width: 650px; }
 .game-club-comparison th:first-child { position: sticky; left: 0; min-width: 100px; }
 .game-club-comparison tbody th:first-child { background: var(--ikamy-card); }

@@ -51,7 +51,7 @@
         choices('Espacement', math + 'keypadSpacing', 'normal', {tight: 'Serré', normal: 'Standard', wide: 'Espacé'}, 'keypad-spacing'),
         choices('Taille des gouttes', math + 'dropSize', 'small', {mini: 'Mini', tiny: 'Très petites', small: 'Petites', medium: 'Moyennes', large: 'Grandes'}, 'drop-size'),
         choices('Score', math + 'scoreMode', 'points', {points: 'Points (×10)', units: 'Unités (×1)'}, 'score-mode'),
-        choices('Langue vocale', math + 'voiceLanguage', 'fr-FR', {'fr-FR': 'Français', 'en-US': 'English'}, 'voice-language')
+        choices('Langue vocale', math + 'voiceLanguage', 'fr-FR', {'fr-FR': 'Français', 'en-US': 'English', 'pt-BR':'Português (Brasil)'}, 'voice-language')
       ]
     },
     aiguillages: {
@@ -112,6 +112,8 @@
       label: 'Riviera Rush',
       fields: [
         choices('Rythme de la prochaine course', 'riviera.pace', 'easy', {easy: 'Balade', arcade: 'Arcade'}, 'pace'),
+        choices('Pointeur de la souris', 'riviera.pointerMode', 'center', {center:'Centré', free:'Libre'}, 'pointerMode'),
+        choices('Freinage à la souris', 'riviera.mouseBrake', 'soft', {soft:'Progressif', classic:'Classique'}, 'mouseBrake'),
         range('Mouvement minimum de la souris', 'riviera.sensitivity', '5', 2, 20, 1, 'px', 'sensitivity'),
         choices('Disposition des flèches', 'riviera.layout', 'split', {split: 'Réparties', left: 'Pavé à gauche', right: 'Pavé à droite'}, 'layout'),
         choices('Taille des commandes', 'riviera.size', 'normal', {small: 'Compacte', normal: 'Normale', large: 'Grande'}, 'size'),

@@ -57,6 +57,7 @@ echo 'window.ikamyGameConfig = ' . json_encode($config, JSON_HEX_TAG | JSON_INVA
 readfile(__DIR__ . '/ensemble/ensemble.js');
 readfile(__DIR__ . '/game-icons.js');
 readfile(__DIR__ . '/connexion-joueur.js');
+readfile(__DIR__ . '/game-ranking.js');
 readfile(__DIR__ . '/game-window.js');
 readfile(__DIR__ . '/game-replays.js');
 readfile(__DIR__ . '/game-live.js');

@@ -174,9 +174,9 @@ body[data-game=roue-des-lucioles] .tools button:hover:not([data-act=quit]){backg
 .proposal{display:grid;gap:14px}
 .proposal .topic{color:var(--ink)}
 .proposal .tiles{color:white}
-#atelier details{border:1px solid #cdd6e4;border-radius:12px;text-align:left;background:white;overflow-wrap:anywhere}
-#atelier details+details{margin-top:10px}
-#atelier summary{cursor:pointer;padding:15px;color:var(--deep);font-weight:950}
+#atelier :is(#scene,#sheet) details{border:1px solid #cdd6e4;border-radius:12px;text-align:left;background:white;overflow-wrap:anywhere}
+#atelier :is(#scene,#sheet) details+details{margin-top:10px}
+#atelier :is(#scene,#sheet) summary{cursor:pointer;padding:15px;color:var(--deep);font-weight:950}
 .review{padding:0 12px 0 38px;margin:0}
 .review li{padding:11px 5px;border-top:1px solid #e2e5f1}
 .review li::marker{font-weight:900;color:var(--accent)}
@@ -185,7 +185,7 @@ body[data-game=roue-des-lucioles] .tools button:hover:not([data-act=quit]){backg
 .revise-action{padding:0 12px 16px;text-align:center}
 #atelier .revise-action button{color:var(--deep);background:var(--wash);font-size:15px}
 .review b{display:block;margin-bottom:4px}
-#atelier details .metrics{padding:8px 12px}
+#atelier :is(#scene,#sheet) details .metrics{padding:8px 12px}
 body[data-live-view] :is(.bar,.tools,#broadcast){display:none!important}
 body[data-live-view] #atelier{padding:10px}
 body[data-live-view] #scene{min-height:calc(100dvh - 25px);display:grid;align-items:center;text-align:center}
@@ -302,3 +302,13 @@ body[data-live-view] .live-math{width:min(520px,100%);margin:auto}
   #scene .choose-level button{padding-inline:2px}
 }
 @media(prefers-reduced-motion:reduce){#atelier *{transition:none!important;animation:none!important}}
+/* The leaderboard is also available in the row below the toolbar. */
+@media(max-width:660px){
+  #atelier .bar [data-game-icon="leaderboard"]{display:none!important}
+  #atelier .bar .game-language-toggle{padding-inline:5px}
+  #atelier .bar .game-language-toggle span{display:none}
+  #atelier .bar .back{font-size:0;gap:0}
+  #atelier .bar .controls{flex-wrap:wrap;justify-content:flex-end}
+  #atelier .bar .controls [data-game-player-slot]:empty{display:none}
+  #atelier .bar .controls [data-game-icon=account]{min-width:40px}
+}

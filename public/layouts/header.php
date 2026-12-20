@@ -69,7 +69,7 @@
         <link rel="stylesheet" href="/public/css/password-reset.css?v=<?php echo filemtime(SITE_ROOT . DS . 'public' . DS . 'css' . DS . 'password-reset.css'); ?>">
     <?php } ?>
     <?php if (!empty($game_dialogs)) { ?>
-        <link rel="stylesheet" href="/jeux/game-profile.css?v=14">
+        <link rel="stylesheet" href="/jeux/game-profile.css?v=15">
         <link rel="stylesheet" href="/jeux/game-language.css?v=2">
     <?php } ?>
 

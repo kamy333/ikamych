@@ -106,17 +106,25 @@
           template.innerHTML = html;
           const updatedResults = template.content.querySelector('[data-game-ranking-results]');
           if (!updatedResults) throw new Error('Leaderboard unavailable');
+          // Keep links to history and the top tens on the newly selected challenge.
+          const views = content.querySelector('#classement > .game-ranking-views');
+          const updatedViews = template.content.querySelector('#classement > .game-ranking-views');
+          if (views && updatedViews) views.replaceWith(updatedViews);
           results.replaceChildren(...updatedResults.childNodes);
+          window.mountGameRankings?.(results);
           if (results.querySelector('[data-game-live]')) stopLive = window.GameLive?.mount(results);
           return;
         }
         content.innerHTML = html;
-        if (panel === 'classement') window.gameDuel?.mount(content);
+        if (panel === 'classement') {
+          window.mountGameRankings?.(content);
+          window.gameDuel?.mount(content);
+        }
         stopLive = window.GameLive?.mount(content);
         content.scrollTop = 0;
         const rankingSubmit = content.querySelector('[data-game-ranking-filter] [type="submit"]');
         if (rankingSubmit) rankingSubmit.hidden = true;
-        content.querySelector('#profile-player, #top-game')?.focus({preventScroll: true});
+        content.querySelector('#profile-player, #top-game, #history-player')?.focus({preventScroll: true});
         const logoutForms = content.querySelectorAll('[data-game-logout]');
         if (logoutForms.length) {
           title.textContent = translate('Player profile', 'Profil joueur');
@@ -170,7 +178,7 @@
     }
 
     content.addEventListener('change', event => {
-      if (event.target.matches('[data-game-ranking-filter] select')) event.target.form.requestSubmit();
+      if (event.target.matches('[data-game-ranking-filter] select, .game-history-filter input[type="date"]')) event.target.form.requestSubmit();
     });
     content.addEventListener('submit', event => {
       const form = event.target;
@@ -179,8 +187,9 @@
       const url = new URL(form.getAttribute('action'), location.origin);
       url.search = new URLSearchParams(new FormData(form, event.submitter));
       url.searchParams.set('panneau', 'classement');
-      // Math Rain's challenge also changes the links to the two top tens.
-      const refreshPanel = url.searchParams.get('jeu') === 'pluie-de-calculs' || form.querySelector('optgroup');
+      // Rebuild navigation too when the selected game or challenge changes it.
+      const refreshPanel = url.searchParams.get('jeu') === 'pluie-de-calculs' || form.querySelector('optgroup')
+        || (form.matches('.game-history-filter') && !form.elements.jeu.selectedOptions[0].defaultSelected);
       load(url, !refreshPanel && form.matches('[data-game-ranking-filter]') ? form : null).then(() => {
         if (form.hasAttribute('data-length-filter')) content.querySelector('[data-length-filter] [aria-pressed=true]')?.focus({preventScroll:true});
       });
