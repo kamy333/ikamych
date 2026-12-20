@@ -65,6 +65,8 @@
 
     <?php if ($stylesheets == 'ikamy_home') { ?>
         <link rel="stylesheet" href="/public/css/ikamy-home.css?v=<?php echo filemtime(SITE_ROOT . DS . 'public' . DS . 'css' . DS . 'ikamy-home.css'); ?>">
+    <?php } elseif ($stylesheets == 'login') { ?>
+        <link rel="stylesheet" href="/public/css/login.css?v=<?= filemtime(__DIR__ . '/../css/login.css') ?>">
     <?php } elseif ($stylesheets == 'password_reset') { ?>
         <link rel="stylesheet" href="/public/css/password-reset.css?v=<?php echo filemtime(SITE_ROOT . DS . 'public' . DS . 'css' . DS . 'password-reset.css'); ?>">
     <?php } ?>

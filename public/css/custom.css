@@ -443,6 +443,64 @@ body.crud-modal-body::-webkit-scrollbar {
     }
 }
 
+@media (min-width: 1281px) {
+    .ikamy-navbar-primary .navbar-brand.active {
+        padding-right: 6px;
+    }
+
+    .ikamy-navbar-primary .ikamy-language {
+        margin-inline: 4px;
+    }
+
+    .ikamy-navbar-primary .navbar-nav:not(.navbar-right) > li > a {
+        padding-inline: 12px;
+    }
+
+    .ikamy-navbar-primary:has(.nav-quick-action) .navbar-nav:not(.navbar-right) > li > a {
+        padding-inline: clamp(4px, 4vw - 52px, 12px);
+    }
+
+    .ikamy-navbar-primary .nav-quick-actions > li > a.nav-quick-action,
+    .ikamy-navbar-primary .navbar-nav > li.nav-user-menu > a {
+        display: flex;
+        align-items: center;
+        height: 40px;
+        padding-block: 0;
+    }
+}
+
+@media (min-width: 1281px) and (max-width: 1439px) {
+    .ikamy-navbar-primary .navbar-brand.active {
+        padding-left: 8px;
+        gap: 4px;
+    }
+
+    .ikamy-navbar-primary .ikamy-logo-context-label {
+        padding-inline: 4px;
+        font-size: 11px;
+    }
+
+    .ikamy-navbar-primary:has(.nav-quick-action) .navbar-nav:not(.navbar-right) > li > a {
+        height: 50px;
+        font-size: 13px;
+        padding-inline: clamp(4px, 4vw - 49px, 9px);
+    }
+
+    .ikamy-navbar-primary .nav-quick-actions > li > a.nav-quick-action {
+        min-width: 34px;
+        padding-inline: 4px;
+    }
+
+    .ikamy-navbar-primary .nav-quick-actions > li.nav-user-menu {
+        margin-left: 6px;
+        padding-left: 6px;
+    }
+
+    .ikamy-navbar-primary .navbar-nav > li.nav-user-menu.active > a {
+        padding-inline: 6px;
+    }
+}
+
 @media (max-width: 1280px) {
     .navbar.navbar-default .navbar-header {
         float: none !important;

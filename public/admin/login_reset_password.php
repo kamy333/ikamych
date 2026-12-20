@@ -78,61 +78,50 @@ if(request_is_post() && request_is_same_domain()) {
 
 
 }
+
+include SITE_ROOT . '/public/layouts/login_header.php';
 ?>
 
-<?php
-$layout_context = "admin";
-$active_menu = "admin";
-$fluid_view = true;
-$stylesheets = "password_reset";
-$javascript = "form_admin";
-include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . 'header.php');
-include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . 'nav.php');
-?>
+<main class="login-world">
+    <section class="login-panel" aria-labelledby="password-reset-title">
+        <div class="login-panel__symbol" aria-hidden="true">
+            <svg viewBox="0 0 40 44" width="36" height="40">
+                <defs>
+                    <linearGradient id="lock-blue" x1="0" y1="0" x2=".6" y2="1">
+                        <stop stop-color="#37b4ff"/>
+                        <stop offset="1" stop-color="#0644d5"/>
+                    </linearGradient>
+                </defs>
+                <path d="M10 20v-6a10 10 0 0 1 20 0v6" fill="none" stroke="#1473e2" stroke-width="4"/>
+                <rect x="3" y="16" width="34" height="26" rx="6" fill="url(#lock-blue)"/>
+                <path fill="white" d="M18 30a4 4 0 1 1 4 0l1 5h-6Z"/>
+            </svg>
+        </div>
+        <h1 id="password-reset-title"><?= h(ikamy_tr('New password', 'Nouveau mot de passe')) ?></h1>
+        <p class="login-panel__subtitle"><?= ikamy_te('Enter a new password and confirm') ?></p>
 
-<main class="password-reset-page">
-    <section class="password-reset-card" aria-labelledby="password-reset-title">
-        <h1 id="password-reset-title" class="text-center"><?php echo ikamy_te('Set your new password'); ?></h1>
-        <p class="reset-intro text-center"><?php echo ikamy_te('Enter a new password and confirm'); ?></p>
+        <?= isset($valid) ? $valid->form_errors() : '' ?>
+        <?= output_message($message) ?>
 
-        <?php echo isset($valid) ? $valid->form_errors() : ""; ?>
-        <?php echo output_message($message); ?>
+        <form action="<?= h($_SERVER['PHP_SELF'] . '?token=' . u($token)) ?>" method="post">
+            <?= csrf_token_tag() ?>
+            <?php
+            $settingNewPassword = true;
+            include SITE_ROOT . '/public/layouts/login_password_fields.php';
+            ?>
 
-        <form action="<?php echo h($_SERVER['PHP_SELF'] . '?token=' . u($token)); ?>" method="POST">
-            <?php echo csrf_token_tag(); ?>
-
-            <div class="form-group">
-                <label for="password"><?php echo ikamy_te('Password'); ?></label>
-                <div class="input-group">
-                    <span class="input-group-addon">
-                        <span class="glyphicon glyphicon-lock" aria-hidden="true"></span>
-                    </span>
-                    <input type="password" class="form-control" name="password" id="password" autocomplete="new-password">
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label for="password_confirm"><?php echo ikamy_te('Confirm Password'); ?></label>
-                <div class="input-group">
-                    <span class="input-group-addon">
-                        <span class="glyphicon glyphicon-lock" aria-hidden="true"></span>
-                    </span>
-                    <input type="password" class="form-control" name="password_confirm" id="password_confirm" autocomplete="new-password">
-                </div>
-            </div>
-
-            <div class="password-reset-submit">
-                <button type="submit" name="submit_new_password" class="btn btn-primary btn-block">
-                    <?php echo ikamy_te('Save password'); ?>
-                </button>
-            </div>
-
-            <div class="password-reset-actions">
-                <a href="login.php"><?php echo ikamy_te('Back to login'); ?></a>
-            </div>
+            <button type="submit" name="submit_new_password" class="login-panel__button">
+                <?= ikamy_te('Save password') ?>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
+            </button>
         </form>
+
+        <a class="login-panel__public" href="login.php">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7 7-7-7 7-7"/></svg>
+            <?= ikamy_te('Back to login') ?>
+        </a>
     </section>
 </main>
 
-<?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . 'footer.php'); ?>
+<?php include SITE_ROOT . '/public/layouts/footer.php'; ?>
 

@@ -38,12 +38,6 @@
       .game-window #ik-refresh-game span{white-space:pre-line;text-align:center}
       .game-window #ik-refresh-game:focus-visible{outline:3px solid #225fa5;outline-offset:2px}
       .ikamy-navbar-primary #ik-refresh {float:left;background:#edf4ff;color:#0b397c;border-color:#b5ceef;height:38px;min-height:38px;margin:6px 5px}
-      @media(min-width:1440px),(min-width:430px) and (max-width:1280px) {
-        .ikamy-navbar-primary #ik-refresh span {display:inline}
-      }
-      @media(min-width:340px) and (max-width:429px){
-        .ikamy-navbar-primary:not(:has(.ikamy-games-shortcut:not([hidden]),.ikamy-logo-context-label)) #ik-refresh span {display:inline}
-      }
       @media(max-width:1280px){.ikamy-navbar-primary #ik-refresh{float:right}}
       @media(max-width:550px){
         body #ik-refresh,#app #top #ik-refresh{min-width:38px;height:40px;min-height:40px;padding:5px}

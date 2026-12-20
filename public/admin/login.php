@@ -96,246 +96,62 @@ if (request_is_post() && request_is_same_domain()) {
 
 } //end request is post
 
+include SITE_ROOT . '/public/layouts/login_header.php';
 ?>
-<?php $layout_context = "admin"; ?>
-<?php $active_menu = "login" ?>
-<?php $stylesheets = "" //custom_form  ?>
-<?php $javascript = "form_admin" ?>
-<?php $fluid_view = true; ?>
-<?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "header.php") ?>
-<?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "nav.php") ?>
-
-<style>
-    body {
-        padding-top: 0;
-        background: #111827;
-    }
-
-    body > br,
-    #container-view > br {
-        display: none;
-    }
-
-    body > #container-view {
-        min-height: 100vh;
-        padding-right: 0;
-        padding-left: 0;
-    }
-
-    .navbar-fixed-top {
-        background: rgba(255, 255, 255, 0.92);
-        border: 0;
-        box-shadow: 0 10px 30px rgba(17, 24, 39, 0.12);
-    }
-
-    .my_footer {
-        display: none;
-    }
-
-    .login-world {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 100vh;
-        box-sizing: border-box;
-        padding: 96px 20px 48px;
-        color: #f8fafc;
-        background:
-            linear-gradient(rgba(17, 24, 39, 0.78), rgba(17, 24, 39, 0.82)),
-            url("<?php echo h(SITE_URL); ?>/public/css/patterns/shattered.png") center center / auto repeat;
-    }
-
-    .login-world__shell {
-        width: min(520px, 100%);
-        margin: 0 auto;
-    }
-
-    .login-panel {
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.32);
-        backdrop-filter: blur(12px);
-    }
-
-    .login-panel {
-        width: 100%;
-        padding: 40px;
-        background: rgba(255, 255, 255, 0.96);
-        color: #111827;
-    }
-
-    .login-panel__kicker {
-        color: #047857;
-        font-size: 12px;
-        font-weight: 800;
-        text-transform: uppercase;
-    }
-
-    .login-panel__title {
-        margin: 10px 0 8px;
-        color: #111827;
-        font-size: 34px;
-        font-weight: 800;
-        line-height: 1.18;
-    }
-
-    .login-panel__title img {
-        display: block;
-        width: 190px;
-        max-width: 100%;
-        height: auto;
-        margin-bottom: 14px;
-    }
-
-    .login-panel__title span {
-        display: block;
-    }
-
-    .login-panel__subtitle {
-        margin-bottom: 26px;
-        color: #475569;
-        font-size: 16px;
-        line-height: 1.55;
-    }
-
-    .login-panel .alert {
-        margin: 0 0 18px;
-    }
-
-    .login-panel .input-group {
-        margin-bottom: 16px;
-    }
-
-    .login-panel .input-group-addon {
-        min-width: 52px;
-        color: #334155;
-        background: #f8fafc;
-        border-color: #cbd5e1;
-    }
-
-    .login-panel .form-control {
-        height: 52px;
-        font-size: 16px;
-        border-color: #cbd5e1;
-        box-shadow: none;
-    }
-
-    .login-panel .form-control:focus {
-        border-color: #0f766e;
-        box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
-    }
-
-    .login-panel__meta {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        margin: 4px 0 20px;
-        color: #64748b;
-        font-size: 14px;
-    }
-
-    .login-panel__meta a {
-        color: #0f766e;
-        font-weight: 700;
-    }
-
-    .login-panel__button {
-        height: 54px;
-        border: 0;
-        background: #111827;
-        color: #ffffff;
-        font-size: 18px;
-        font-weight: 800;
-        box-shadow: 0 14px 30px rgba(17, 24, 39, 0.24);
-    }
-
-    .login-panel__button:hover,
-    .login-panel__button:focus {
-        background: #0f766e;
-        color: #ffffff;
-    }
-
-    .login-panel__public {
-        display: block;
-        margin-top: 18px;
-        color: #64748b;
-        text-align: center;
-    }
-
-    .login-panel__public:hover,
-    .login-panel__public:focus {
-        color: #0f766e;
-    }
-
-    @media (max-width: 640px) {
-        .login-world {
-            align-items: flex-start;
-            padding: 82px 12px 30px;
-        }
-
-        .login-panel__meta {
-            display: block;
-        }
-
-        .login-panel {
-            padding: 24px 18px;
-        }
-
-        .login-panel__title {
-            font-size: 30px;
-        }
-
-        .login-panel__title img {
-            width: 160px;
-        }
-    }
-</style>
 
 <main class="login-world">
-    <div class="login-world__shell">
-        <section class="login-panel" aria-label="<?php echo ikamy_te('Admin login'); ?>">
-            <div class="login-panel__kicker"><?php echo ikamy_te('Admin access'); ?></div>
-            <h2 class="login-panel__title">
-                <img src="<?php echo h(IKAMY_LOGO_LOGIN_URL); ?>" alt="ikamy.ch">
-                <span>Admin</span>
-            </h2>
-            <p class="login-panel__subtitle"><?php echo ikamy_te('A quiet place to continue from where you left off.'); ?></p>
+    <section class="login-panel" aria-label="<?= ikamy_te('Admin login') ?>">
+        <div class="login-panel__symbol" aria-hidden="true">
+            <svg viewBox="0 0 40 44" width="36" height="40">
+                <defs>
+                    <linearGradient id="shield-blue" x1="0" y1="0" x2=".6" y2="1">
+                        <stop stop-color="#37b4ff"/>
+                        <stop offset="1" stop-color="#0644d5"/>
+                    </linearGradient>
+                </defs>
+                <path fill="url(#shield-blue)" d="M20 1C15 5 8 7 2 8v11c0 11 7 19 18 24 11-5 18-13 18-24V8C32 7 25 5 20 1Z"/>
+                <path fill="#fff" opacity=".15" d="M20 5C16 8 9 10 6 11v8c0 9 5 15 14 20Z"/>
+                <path fill="white" d="M18 22a4.7 4.7 0 1 1 4 0l1 6h-6Z"/>
+            </svg>
+        </div>
+        <h1><?= ikamy_te('Login') ?></h1>
+        <p class="login-panel__subtitle"><?= ikamy_te('A quiet place to continue from where you left off.') ?></p>
 
-            <?php echo output_message($message); ?>
+        <?= output_message($message) ?>
 
-            <form id="myform-signin" class="form-horizontal" action="<?php echo h($_SERVER['PHP_SELF'] ?? 'login.php'); ?>" method="POST">
-                <?php echo csrf_token_tag(); ?>
-                <?php if ($return_to !== "") { ?>
-                    <input type="hidden" name="return_to" value="<?php echo h($return_to); ?>">
-                <?php } ?>
+        <form id="myform-signin" action="<?= h($_SERVER['PHP_SELF'] ?? 'login.php') ?>" method="post">
+            <?= csrf_token_tag() ?>
+            <?php if ($return_to !== "") { ?>
+                <input type="hidden" name="return_to" value="<?= h($return_to) ?>">
+            <?php } ?>
 
-                <label for="username" class="sr-only"><?php echo ikamy_te('Username'); ?></label>
-                <div class="input-group">
-                    <span class="input-group-addon"><span class="glyphicon glyphicon-user" aria-hidden="true"></span></span>
-                    <input type="text" name="username" id="username" class="form-control" placeholder="<?php echo ikamy_te('Username'); ?>" required autofocus value="<?php echo htmlentities($username, ENT_COMPAT, 'utf-8'); ?>">
-                </div>
+            <label for="username"><?= ikamy_te('Username') ?></label>
+            <div class="login-field">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/>
+                    <path d="M4.5 21v-1.5c0-3 2.5-5 5.5-5h4c3 0 5.5 2 5.5 5V21"/>
+                </svg>
+                <input type="text" name="username" id="username" autocomplete="username" autocapitalize="none" spellcheck="false"
+                       required autofocus value="<?= h($username) ?>">
+            </div>
 
-                <label for="password" class="sr-only"><?php echo ikamy_te('Password'); ?></label>
-                <div class="input-group">
-                    <span class="input-group-addon"><span class="glyphicon glyphicon-lock" aria-hidden="true"></span></span>
-                    <input type="password" name="password" id="password" class="form-control" placeholder="<?php echo ikamy_te('Password'); ?>" required>
-                </div>
+            <?php
+            $settingNewPassword = false;
+            include SITE_ROOT . '/public/layouts/login_password_fields.php';
+            ?>
 
-                <div class="login-panel__meta">
-                    <span><?php echo ikamy_te('Private session'); ?></span>
-                    <a href="login_forgot_password_user.php"><?php echo ikamy_te('Forgot login?'); ?></a>
-                </div>
+            <a class="login-panel__forgot" href="login_forgot_password_user.php"><?= ikamy_te('Forgot login?') ?></a>
+            <button class="login-panel__button" id="submit" type="submit" name="submit" value="submit">
+                <?= ikamy_te('Sign in') ?>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </button>
+        </form>
 
-                <button class="btn btn-lg btn-block login-panel__button" id="submit" type="submit" name="submit" value="submit">
-                    <?php echo ikamy_te('Sign in'); ?>
-                </button>
-            </form>
-
-            <a class="login-panel__public" href="<?php echo h(SITE_URL); ?>/public/index.php"><?php echo ikamy_te('Back to public site'); ?></a>
-        </section>
-    </div>
+        <a class="login-panel__public" href="<?= h(SITE_URL) ?>/public/index.php">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7 7-7-7 7-7"/></svg>
+            <?= ikamy_te('Back to public site') ?>
+        </a>
+    </section>
 </main>
 
-
-<?php //include_layout_template('admin_footer.php'); ?>
-<?php include(SITE_ROOT . DS . 'public' . DS . 'layouts' . DS . "footer.php") ?>
+<?php include SITE_ROOT . '/public/layouts/footer.php'; ?>
