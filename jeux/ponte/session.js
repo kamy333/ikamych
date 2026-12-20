@@ -75,14 +75,108 @@
     (seq.length?seq.map(n=>button('untoken:'+n,tiles[n],'token filled','',step.result?'disabled':'')).join(''):'<span>'+t('Choisis les mots ci-dessous','Escolha as palavras abaixo')+'</span>')+
     '</div><div class="bank" lang="'+db.target+'">'+tiles.map((w,n)=>button('token:'+n,w,'token'+(seq.includes(n)?' used':''),'',step.result||seq.includes(n)?'disabled':'')).join('')+'</div>'+(step.result?'':submit())
   }
+  const writingKeys=()=>[...new Set([...languages[db.target].keys.split(' '),'-','’'])]
   function writing(){
-    const id=step.id
-    return tag(modes().write,'pencil')+question(t('Écris ce que tu entends','Escreva o que ouvir'))+listen(id,false)+
-    `<div class="response"><input id="write" lang="${db.target}" type="text" maxlength="150" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${t('Ta réponse…','Sua resposta…')}" aria-label="${t('Ta réponse','Sua resposta')}" value="${esc(step.input||'')}" ${step.result?'readonly':''}></div>
-    ${step.result?'':`<div class="letters">${languages[db.target].keys.split(' ').map((ch,j)=>button('letter:'+j,ch,'letter')).join('')}</div>
-    <p class="aside-note">${t('Les accents comptent. Majuscules et ponctuation sont facultatives.','Os acentos contam. Maiúsculas e pontuação são opcionais.')}</p>
-    <details class="clue"><summary>${t('Voir la traduction','Ver a tradução')}</summary>${gloss(id)}</details>
-    ${submit()}${button('reveal',t('Je ne sais pas encore','Ainda não sei'),'link skip')}`}`
+    const id=step.id, answer=normalize(name(id))
+    const words=answer.split(' ').length
+    const count=words===1?t('1 mot','1 palavra'):words+t(' mots',' palavras')
+    const keys=writingKeys()
+    const accents=[...new Set([...answer].map(ch=>ch==="'"?'’':ch).filter(ch=>keys.includes(ch)))]
+    const keyboard=t(['azertyuiop','qsdfghjklm','wxcvbn'],['qwertyuiop','asdfghjkl','zxcvbnm'])
+    const listenButton=slow=>button('audio:'+id+':'+(slow?'.72':'1')+':'+db.target,
+      (slow?'':i('sound',21))+(slow?t('Au ralenti','Devagar'):t('Écouter','Ouvir')),'hear dict-audio'+(slow?' slow':''))
+    const prompt=tag(modes().write,'pencil')+question(t('Écoute et écris en portugais','Ouça e escreva em francês'))+
+      `<section class="dict-prompt panel"><div><small>${t('En français','Em português')}</small><strong lang="${P.from()}">${esc(gloss(id))}</strong></div>
+      <div class="line">${listenButton(false)}${listenButton(true)}</div></section>`
+    if(step.result==='yes')return prompt
+    return prompt+`<div class="dict-entry">
+      <div class="row"><label for="write">${i(db.target,20)}${t('Ta réponse en portugais','Sua resposta em francês')}</label><small>${count}</small></div>
+      <textarea id="write" rows="1" lang="${languages[db.target].locale}" maxlength="150" enterkeyhint="done" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="dict-note dict-help" placeholder="${t('Tape ici ce que tu entends…','Digite aqui o que ouvir…')}">${esc(step.input||'')}</textarea>
+      <div id="dict-help" aria-live="polite" aria-atomic="true"></div>
+      <div class="dict-tools">
+        ${accents.length?`<div class="letters" role="group" aria-label="${t('Lettres utiles','Letras úteis')}"><span>${t('Insérer','Inserir')}</span>${accents.map(ch=>button('letter:'+keys.indexOf(ch),ch,'letter')).join('')}</div>`:''}
+        ${button('keyboard',i('keyboard',19)+t('Clavier à l’écran','Teclado na tela'),'link toggle-keys','','aria-controls="dict-keys" aria-expanded="false"')}
+      </div>
+      <div id="dict-keys" hidden>
+        ${keyboard.map(line=>'<div>'+[...line].map(c=>button('type:'+c,c,'letter')).join('')+'</div>').join('')}
+        <div>${button('type:space',t('Espace','Espaço'),'letter space')}${button('type:delete',i('erase')+t('Effacer','Apagar'),'letter erase')}</div>
+      </div>
+      <p id="dict-note">${t('Tu peux écrire en minuscules, sans ponctuation finale.','Você pode escrever em minúsculas, sem pontuação final.')}</p>
+    </div>
+    <div class="dict-actions">${submit()}${button('reveal',i('book',18)+t('Voir le modèle','Ver modelo'),'link reveal')}${button('pass-write',t('Passer','Pular'),'link pass-write')}</div>`
+  }
+  // Keep actual input offsets even with capital letters, extra spaces or punctuation.
+  function firstAccent(){
+    const ref=normalize(name(step.id)).replace(/[^\p{L}]/gu,'')
+    const got=[...(step.input||'').matchAll(/\p{L}\p{M}*/gu)]
+    if(got.length!==ref.length)return
+    for(let n=0;n<got.length;n++){
+      const c=got[n][0],wanted=ref[n]
+      if(normalize(c)!==wanted&&P.base(c)===P.base(wanted))return {c,wanted,start:got[n].index}
+    }
+  }
+  function writingHelp(select=false){
+    const field=$('#write'),help=$('#dict-help')
+    const issue=step.problem, invalid=issue&&issue!=='unknown'&&step.checked===step.input
+    field.setAttribute('aria-invalid',String(!!invalid))
+    $('.reveal').hidden=!!issue
+    $('.pass-write').hidden=!issue
+    if(!issue){help.replaceChildren();return}
+    const accent=invalid&&issue==='accent'&&firstAccent()
+    let title=t('Modèle à recopier','Modelo para copiar')
+    if(accent)title=t('Remplace « '+accent.c+' » par « '+accent.wanted+' ».','Troque “'+accent.c+'” por “'+accent.wanted+'”.')
+    else if(invalid){
+      if(issue==='accent')title=t('Vérifie les accents.','Confira os acentos.')
+      else if(issue==='separator')title=t('Vérifie les espaces, apostrophes et traits d’union.','Confira os espaços, apóstrofos e hífens.')
+      else if(P.base(step.input)===P.base(gloss(step.id)))title=t('Écris la phrase en portugais.','Escreva a frase em francês.')
+      else title=t('Corrige les lettres surlignées.','Corrija as letras destacadas.')
+    }
+    help.className=invalid?'fix':'model'
+    help.innerHTML=i(invalid?'bulb':'book',19)+'<div><b>'+esc(title)+'</b><strong lang="'+db.target+'">'+(invalid?correction():esc(name(step.id)))+'</strong></div>'
+    if(select||invalid&&document.activeElement!==field){
+      if(select)field.focus({preventScroll:true})
+      if(accent)field.setSelectionRange(accent.start,accent.start+accent.c.length)
+      else if(invalid){
+        // Keep the correct parts in place, including when only a letter is missing.
+        const typed=field.value.toLowerCase().replaceAll('’',"'")
+        const expected=normalize(name(step.id))
+        let left=0,right=0
+        const limit=Math.min(typed.length,expected.length)
+        while(left<limit&&typed[left]===expected[left])left++
+        while(right<limit-left&&typed.at(-1-right)===expected.at(-1-right))right++
+        field.setSelectionRange(left,typed.length-right)
+      }
+      if(select)field.scrollIntoView({block:'nearest'})
+    }
+  }
+  function editWriting(k,v){
+    const input=$('#write')
+    if(k==='keyboard'){
+      const keys=$('#dict-keys')
+      keys.hidden=!keys.hidden
+      $('.toggle-keys').setAttribute('aria-expanded',String(!keys.hidden))
+      input.inputMode=keys.hidden?'text':'none'
+      input.focus({preventScroll:true})
+      if(!keys.hidden)keys.scrollIntoView({block:'nearest'})
+      return
+    }
+    let start=input.selectionStart,end=input.selectionEnd
+    let ch=k==='letter'?writingKeys()[v]:v
+    const fix=step.problem==='accent'&&firstAccent()
+    if(v==='delete'){
+      if(start===end)start=Math.max(0,start-1)
+      ch=''
+    }else if(v==='space')ch=' '
+    if(input.value.length-(end-start)+ch.length<=input.maxLength){
+      input.setRangeText(ch,start,end,'end')
+      input.dispatchEvent(new Event('input',{bubbles:true}))
+      if(fix&&fix.start===start&&end===start+fix.c.length&&ch===fix.wanted&&firstAccent()){
+        step.checked=input.value
+        writingHelp(true)
+        persist()
+      }
+    }
+    input.focus({preventScroll:true})
   }
   function pairs(){
     step.left ||= shuffle(step.ids);step.right ||= shuffle(step.ids)
@@ -123,6 +217,10 @@
   }
   function feedback(){
     const {id,result,kind,pick}=step,ok=result==='yes'
+    if(kind==='write'){
+      const praise=step.problem?t('C’est correct !','Agora está certo!'):t('Bien joué !','Muito bem!')
+      return `<div class="feedback positive" role="status"><b>${i('check')}${praise}${!step.problem&&!step.retry?' · +4 XP':''}</b><div class="solution"><b lang="${db.target}">${esc(name(id))}</b>${sound(id,'plain')}</div></div>${next(s.pos===s.steps.length-1?t('Voir mon bilan','Ver resultado'):undefined)}`
+    }
     const text=ok?t('Bien joué !','Muito bem!'):result==='accent'?t('Presque ! Vérifie les accents.','Quase! Confira os acentos.'):result==='separator'?t('Vérifie les espaces et les apostrophes.','Confira os espaços e apóstrofos.'):t('À retenir','Para lembrar')
     const pair=kind==='pairs'
     const info=pair?(ok?t('Toutes les paires du premier coup !','Todos os pares na primeira tentativa!'):t('Toutes les paires sont réunies. Revois les mots hésitants.','Todos os pares encontrados. Reveja as expressões difíceis.')):`<div class="solution"><div><b lang="${db.target}">${correction()}</b> · ${gloss(id)}</div>${sound(id,'plain')}</div>`
@@ -132,11 +230,22 @@
   function show(autoplay=true,scroll=true){
     cleanup()
     step=s.steps[s.pos]
+    // Reopen failed answers saved by versions that locked the text field.
+    if(step.kind==='write'&&step.result&&step.result!=='yes'){
+      step.problem=step.result
+      step.checked=step.input
+      delete step.result
+    }
     chosen=null;locked=false
     const view=({contrast,learn:learnCard,write:writing,speak:speaking,build:phrase,pairs})[step.kind]||choice
-    app.innerHTML=frame()+'<main class="session">'+(step.retry?'<p class="retry">'+t('À revoir','Revisão')+'</p>':'')+view()+(step.result?feedback():'')+'</main>'
+    app.innerHTML=frame()+'<main class="session'+(step.kind==='write'?' dictation':'')+'">'+(step.retry?'<p class="retry">'+t('À revoir','Revisão')+'</p>':'')+view()+(step.result?feedback():'')+'</main>'
     if(scroll)window.scrollTo(0,0)
     updateSubmit()
+    if($('#write')){
+      const field=$('#write')
+      field.setSelectionRange(field.value.length,field.value.length)
+      writingHelp()
+    }
     if(!step.result&&autoplay){
       const audioId=step.cue||step.id
       if((db.auto&&['learn','meaning','speak','dialog'].includes(step.kind))||['write','listen','identify'].includes(step.kind)) {
@@ -152,7 +261,12 @@
   }
   function updateSubmit(){
     const b=$('.verify')
-    if(b)b.disabled=!(step.kind==='write'?step.input?.trim():step.kind==='build'?step.sequence.length===step.tokens.length:step.pick)
+    if(b)b.disabled=!(step.kind==='write'?normalize(step.input||''):step.kind==='build'?step.sequence.length===step.tokens.length:step.pick)
+    const field=$('#write')
+    if(field){
+      field.style.height='auto'
+      field.style.height=field.scrollHeight+4+'px'
+    }
   }
   function retry(id){
     if(!s.missed.includes(id))s.missed.push(id)
@@ -166,12 +280,25 @@
   }
   function evaluate(result){
     if(step.result)return
-    step.result=result
     const ok=result==='yes'
-    if(!step.retry){
+    if(!step.retry&&!step.problem){
       s.tries++
       if(ok){s.hits++;award(s,4)}
     }
+    if(step.kind==='write'&&!ok){
+      // One graded attempt. Further edits are practice, with the model visible.
+      if(!step.problem){
+        review(step.id,false)
+        if(!s.missed.includes(step.id))s.missed.push(step.id)
+      }
+      step.problem=result
+      step.checked=step.input
+      writingHelp(true)
+      if(result!=='unknown')ding('wrong')
+      persist()
+      return
+    }
+    step.result=result
     if(step.kind!=='pairs'){
       review(step.id,ok)
       if(!ok)retry(step.id)
@@ -357,16 +484,17 @@
     if(k==='compare'&&recordURL)return play(step.id,1,el,null,db.target,()=>{if(recordURL)play(null,1,el,recordURL)})
     if(k==='next'||k==='skip')return advance(k==='skip')
     if(step.result)return
+    if(k==='pass-write'&&step.kind==='write'&&step.problem){
+      if(s.pos+1<s.steps.length)retry(step.id)
+      step.result='skipped'
+      return advance(true)
+    }
+    if(k==='letter'||k==='type'||k==='keyboard')return editWriting(k,v)
     if(k==='pair')return pickPair(v,el)
     if(k==='pick'){
       document.querySelectorAll('.choices button').forEach(b=>{b.classList.toggle('selected',b===el);b.setAttribute('aria-pressed',String(b===el))})
       step.pick=v
       if(step.kind==='choose'||step.kind==='dialog')play(v)
-    }
-    if(k==='letter'){
-      const input=$('#write'),ch=languages[db.target].keys.split(' ')[v]
-      input.setRangeText(ch,input.selectionStart,input.selectionEnd,'end')
-      step.input=input.value;input.focus()
     }
     if(k==='token'||k==='untoken'){
       if(k==='token')step.sequence.push(Number(v))
@@ -382,14 +510,24 @@
     updateSubmit();persist()
   }
   app.addEventListener('input',ev=>{
-    if(ev.target.id==='write'&&step){step.input=ev.target.value;updateSubmit();persist()}
+    if(ev.target.id==='write'&&step){
+      step.input=ev.target.value
+      if(ev.target.getAttribute('aria-invalid')==='true'||step.checked===step.input)writingHelp()
+      updateSubmit();persist()
+    }
   })
-  app.addEventListener('mousedown',ev=>{if(ev.target.closest('.letter'))ev.preventDefault()})
+  app.addEventListener('mousedown',ev=>{
+    if(ev.target.closest('.dictation .letter,.dictation .hear,.toggle-keys'))ev.preventDefault()
+  })
+  app.addEventListener('click',ev=>{
+    if(ev.target.closest('.dict-audio')&&ev.detail&&matchMedia('(pointer:fine)').matches)$('#write')?.focus({preventScroll:true})
+  })
   document.addEventListener('keydown',ev=>{
     if(!s||ev.isComposing||ev.repeat||ev.ctrlKey||ev.metaKey||ev.altKey||$('#dialog').open)return
     if(ev.key==='Escape'){ev.preventDefault();exit();return}
     if(!step)return
-    if(ev.key==='Enter'&&(!ev.target.closest('button')||ev.target.closest('.option,.letter,.token,.hear'))){
+    if(step.kind==='write'&&ev.target.closest('button'))return
+    if(ev.key==='Enter'&&(!ev.target.closest('button')||ev.target.closest('.option,.token,.hear'))){
       ev.preventDefault()
       ;($('.verify')||$('.nextstep'))?.click()
     }

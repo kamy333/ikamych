@@ -276,10 +276,40 @@ details summary{font-weight:750;color:var(--green)}
 .assembly{border:1px dashed #a8bfb3;padding:18px 8px;align-items:center;min-height:115px;border-radius:19px;color:var(--muted);margin-bottom:25px;background:#fff}
 .token{min-height:49px;justify-content:center;padding:9px 17px}
 .token.used{color:transparent;background:#e9eeea;box-shadow:none;border-color:#e9eeea}
-.response{margin:26px 0 17px}
-#write{width:100%;border:2px solid #c8dad0;border-radius:16px;background:#fff;padding:18px 20px;font-size:20px;font-weight:750}
+.dictation [hidden],#dict-keys[hidden]{display:none}
+.dict-prompt{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 23px;text-align:left}
+.dict-prompt strong{display:block;font:700 24px/1.25 var(--serif);color:var(--deep);margin-top:4px;overflow-wrap:anywhere}
+.dict-prompt small{font-size:13px;font-weight:800}
+.dict-prompt .line{gap:8px}
+.dict-prompt .hear{padding-inline:16px;min-height:44px;gap:8px;border-radius:14px}
+.dict-prompt .hear:not(.slow){background:var(--green);color:white}
+.dict-prompt .hear:not(.slow):hover{background:var(--deep)}
+.dict-entry{margin:24px 0 0;text-align:left}
+.dict-entry label{display:flex;align-items:center;gap:9px;font-weight:850}
+.dict-entry small{white-space:nowrap}
+#write{display:block;width:100%;margin:9px 0 0;resize:none;border:2px solid #c8dad0;border-radius:16px;background:white;padding:15px 18px;color:var(--ink);font:750 20px/1.4 Nunito,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+#write::placeholder{font-weight:600;color:#74827d}
 #write:focus{outline:none;border-color:var(--green)}
-.letter{min-height:40px;padding:0;min-width:36px;justify-content:center;border-radius:10px;font-size:17px}
+#write[aria-invalid=true]{border-color:#c45a24}
+#dict-help:not(:empty){display:flex;align-items:flex-start;gap:10px;border-radius:13px;background:#e5f4ee;color:var(--deep);padding:12px 16px;margin-top:10px;font-size:15px}
+#dict-help.fix{background:#fff0dd;color:#813c0c}
+#dict-help strong{display:block;font-size:19px;margin-top:3px}
+.dict-tools,.dictation .letters{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.dict-tools{margin-top:12px;justify-content:space-between}
+.dictation .letters{font-size:14px;font-weight:750;color:var(--muted);justify-content:flex-start}
+.letter{min-height:42px;min-width:43px;padding:0;justify-content:center;border-radius:10px;font-size:18px;color:var(--deep)}
+.dict-tools .letter{background:var(--soft);border-color:#c9e5d9;box-shadow:0 2px #c9e5d9}
+.toggle-keys{min-height:40px}
+.toggle-keys[aria-expanded=true]{color:var(--deep);text-decoration:underline;text-underline-offset:4px}
+#dict-note{font-size:14px;color:var(--muted);margin-top:10px}
+#dict-keys{background:#eaf0ec;margin-top:12px;padding:12px;border-radius:16px;display:grid;gap:9px;--key-gap:7px}
+#dict-keys>div{display:flex;gap:var(--key-gap);justify-content:center}
+#dict-keys .letter{width:calc((100% - 9 * var(--key-gap)) / 10);min-width:0;font-weight:750}
+#dict-keys .space{width:50%;font-size:14px}
+#dict-keys .erase{width:28%;gap:6px;font-size:14px}
+.dict-actions{display:flex;flex-direction:column;gap:9px;align-items:center}
+.dict-actions .link{min-height:42px}
+.dictation .solution b{font-size:21px}
 .aside-note{font-size:14px;line-height:1.5;color:#62766d;margin:16px 0 9px}
 .matchboard{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
 .matchboard>div{display:grid;gap:14px;grid-template-rows:repeat(4,1fr)}
@@ -418,7 +448,21 @@ details summary{font-weight:750;color:var(--green)}
   .feedback>b{font-size:16px}.conversation{gap:8px}.conversation .person{display:none}.bubble{font-size:15px;padding:14px}.bubble b{font-size:16px}
   .matchboard{gap:12px}.match{padding:9px;font-size:14px;line-height:1.35;min-height:65px}.token{font-size:15px;padding:9px 12px}
   .letters{gap:7px}.letter{min-width:34px;min-height:37px}.summary{margin-top:15px}.congrats{--size:99px}.summary-btns{flex-wrap:wrap;gap:12px}.summary-btns button{font-size:14px;padding:0 16px}.congrats .line{gap:6px 15px;font-size:14px}
-  .soundbox{margin:15px auto}.response{margin:19px 0 14px}#write{font-size:17px;padding:14px}.foot{font-size:13px;gap:15px}.foot .link{font-size:13px}
+  .soundbox{margin:15px auto}#write{font-size:17px;padding:14px}.foot{font-size:13px;gap:15px}.foot .link{font-size:13px}
+  .dict-prompt{flex-direction:column;text-align:center;gap:12px;padding:14px}
+  .dict-prompt strong{font-size:21px;margin-top:2px}
+  .dict-prompt .hear{padding-inline:14px;min-height:42px}
+  .dict-entry{margin-top:17px}
+  .dict-entry label{font-size:14px;gap:6px}
+  .dict-entry small{font-size:12px}
+  .dict-tools{gap:4px 8px}
+  .dictation .letters,.toggle-keys{font-size:13px;gap:7px}
+  .dictation .letter{min-width:39px;min-height:40px}
+  #dict-keys{--key-gap:4px;padding:9px 4px;gap:8px}
+  #dict-keys .letter{border-radius:7px;font-size:16px}
+  #dict-keys .erase{width:37%}
+  #dict-note{font-size:13px}
+  #dict-help:not(:empty){padding:10px 12px;font-size:14px}
 }
 @media(max-width:380px){
   .points{display:none}.tools{gap:11px}.wrap{width:calc(100% - 24px)}.hero-copy{padding-left:15px;width:66%}.hero.fr h1[lang]{font-size:21px}.hero{min-height:226px;background-size:auto 100%;background-position:80% center}.hero p{max-width:175px}.hero .start{font-size:12px;padding:0 11px;gap:6px}
