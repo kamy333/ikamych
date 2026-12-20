@@ -371,9 +371,10 @@ final class GameScores
         if (!$boards) return [];
         $placeholders = implode(', ', array_fill(0, count($boards), '?'));
         $result = $database->query_prepared(
-            'SELECT p.id, p.nickname, ranked.id AS result_id, ranked.score AS best, ranked.total, ranked.plays, ranked.played_with, ranked.last_played
+            'SELECT p.id, p.nickname, ranked.id AS result_id, ranked.score AS best, ranked.total, ranked.plays,
+                    ranked.played_with, ranked.played_at AS best_played_at, ranked.last_played
              FROM (
-                 SELECT id, player_id, score, total, played_with,
+                 SELECT id, player_id, score, total, played_with, played_at,
                      COUNT(*) OVER (PARTITION BY player_id) AS plays,
                      MAX(played_at) OVER (PARTITION BY player_id) AS last_played,
                      ROW_NUMBER() OVER (PARTITION BY player_id ORDER BY score DESC, CASE WHEN board LIKE \'timed-%\' THEN total END, played_at, id) AS attempt_rank

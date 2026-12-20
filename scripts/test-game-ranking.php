@@ -60,6 +60,7 @@ addRankingGame(102,1,15,'2026-03-01 11:00:00','free');
 addRankingGame(103,3,2100,'2026-05-01 12:30:00');
 addRankingGame(104,3,90,'2026-05-02 12:30:00');
 addRankingGame(105,3,120,'2026-05-02 12:30:00');
+addRankingGame(106,3,2100,'2026-05-01 20:00:00','arrows-relaxed');
 $database->query("INSERT INTO game_results (id,player_id,attempt,game,board,score,total,played_at) VALUES
     (601,2,REPEAT('a',32),'pluie-de-calculs','classic-normal',9,12,'2026-06-09 21:59:59'),
     (602,2,REPEAT('b',32),'pluie-de-calculs','classic-normal',11,17,'2026-06-09 22:00:00'),
@@ -79,7 +80,11 @@ $since=new DateTimeImmutable('2026-02-14 00:00:00', new DateTimeZone('Europe/Par
 expectRanking(count(GameScores::latest(2,'pacman',null,null,$since))===2,'Local date inclusive');
 $rank=GameScores::leaderboard('pacman','relaxed');
 expectRanking(array_column($rank,'place')===[1,2,2],'Tied scores share rank');
-expectRanking((int)$rank[0]['best']===9990 && $rank[0]['last_played']==='2026-02-15 14:20:00','Latest date independent of best score');
+expectRanking((int)$rank[0]['best']===9990 && $rank[0]['best_played_at']==='2026-01-02 14:20:00'
+    && $rank[0]['last_played']==='2026-02-15 14:20:00' && (int)$rank[0]['plays']===23,'Best date, latest date and count for the selected pace');
+$emile = array_column($rank,null,'id')[3];
+expectRanking((int)$emile['result_id']===103 && $emile['best_played_at']==='2026-05-01 12:30:00'
+    && $emile['last_played']==='2026-05-02 12:30:00' && (int)$emile['plays']===4,'Equal records use the first matching game and replay');
 expectRanking(GameScores::latest(4,'pacman')===[],'Empty history');
 expectRanking(PacmanReplays::find(501,['id'=>3],false)===null,'Group replay private');
 expectRanking((int)PacmanReplays::find(501,['id'=>1],false)['player']===2,'Member can watch group replay');

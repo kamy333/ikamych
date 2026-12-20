@@ -491,6 +491,29 @@ button.game-player-name { display: block; cursor: pointer; text-overflow: ellips
   background: #d8f6e9; color: #115442; border-radius: 5px; font: 700 12px/1.25 system-ui,sans-serif;
 }
 .game-club-table time { font-variant-numeric: tabular-nums; }
+.game-window:has(.game-standings) { width: min(810px, calc(100% - 24px)); }
+.game-standings { container-type: inline-size; }
+@container (max-width: 510px) {
+  .game-standings :is(table,thead,tbody) { display: block; }
+  .game-standings tr {
+    display: grid;
+    grid-template-columns: min(68px, 25%) 1fr 24% 26%;
+    align-items: center;
+    border-bottom: 1px solid var(--ikamy-line, #d7e1f2);
+  }
+  .game-standings table tr > :is(th,td) {
+    min-width: 0; padding: 6px 4px; border: 0; font-size: 13px;
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  .game-standings table thead tr > th { padding-block: 0; align-self: stretch; overflow-wrap: normal; }
+  .game-standings table th button.game-sort { height: 100%; padding-inline: 0; gap: 2px; }
+  .game-standings tr > :nth-child(4) { grid-area: 2 / 1 / 3 / 3; }
+  .game-standings tr > :nth-child(6) { grid-area: 2 / 3 / 3 / 5; }
+  .game-standings td[data-date-label]::before {
+    content: attr(data-date-label); display: block; margin-bottom: 2px;
+    color: var(--ikamy-muted, #485f7d); font-size: 12px; font-weight: 600;
+  }
+}
 @media (max-width:540px) {
   .game-window .game-club-table :is(th,td) { padding-inline: 4px; font-size: 13px; }
   .game-club-table th button.game-sort { gap: 3px; padding-inline: 0; }

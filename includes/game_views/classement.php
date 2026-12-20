@@ -52,22 +52,27 @@
         <p class="game-club-note"><?= h(ikamy_game_tr('Mouse and arrow-key scores share the same leaderboard for each pace. Practice and custom speeds are saved in your history.', 'Les scores à la souris et aux flèches sont réunis pour chaque rythme. L’entraînement et les vitesses personnalisées restent dans ton historique.')) ?></p>
     <?php endif; ?>
     <div data-game-ranking-results aria-live="polite">
-        <?php if ($leaders): ?>
-            <div class="game-club-table">
+        <?php if ($leaders):
+            $recordDateLabel = ikamy_game_tr('Best score date', 'Date du record');
+            ?>
+            <div class="game-club-table<?= $canViewProfiles ? ' game-standings' : '' ?>">
                 <table>
                     <thead><tr>
                         <th scope="col" data-sort="number" aria-sort="ascending"><?= h(ikamy_game_tr('Rank', 'Rang')) ?></th>
                         <th scope="col"><?= h(ikamy_game_tr('Player', 'Joueur')) ?></th>
                         <th scope="col" data-sort="number"><?= h($scoreLabel) ?></th>
-                        <th scope="col" data-sort="number"><?= h(ikamy_game_tr('Results', 'Résultats')) ?></th>
+                        <?php if ($canViewProfiles): ?><th scope="col" data-sort="date"><?= h($recordDateLabel) ?></th><?php endif; ?>
+                        <th scope="col" data-sort="number"><?= h(ikamy_game_tr('Games played', 'Parties jouées')) ?></th>
                         <?php if ($canViewProfiles): ?><th scope="col" data-sort="date"><?= h($lastGameLabel) ?></th><?php endif; ?>
                     </tr></thead>
                     <tbody>
-                    <?php foreach ($leaders as $entry): ?>
+                    <?php foreach ($leaders as $entry):
+                        $hasProfile = isset($profilePlayers[$entry['id']]);
+                        ?>
                         <tr <?= $myRanking && $myRanking['id'] === $entry['id'] ? 'class="is-mine"' : '' ?>>
                             <td><span class="game-club-rank" data-place="<?= (int) $entry['place'] ?>"><?= h($entry['place']) ?></span></td>
                             <th scope="row" translate="no">
-                                <?php if (isset($profilePlayers[$entry['id']])): ?>
+                                <?php if ($hasProfile): ?>
                                     <a href="<?= h($profileUrl((int) $entry['id'])) ?>"><?= h($entry['nickname']) ?></a>
                                 <?php else: ?>
                                     <?= h($entry['nickname']) ?>
@@ -81,10 +86,17 @@
                                 <?php $renderReplay((int) $entry['result_id'], (int) $entry['best']); ?>
                                 <?php if ($entry['played_with'] !== null): ?><span class="game-club-origin"><?= h($formatOrigin($entry['played_with'])) ?></span><?php endif; ?>
                             </td>
+                            <?php if ($canViewProfiles): ?>
+                                <td data-date-label="<?= h($recordDateLabel) ?>">
+                                    <?php if ($hasProfile): ?>
+                                        <?php $renderDate($entry['best_played_at']); ?>
+                                    <?php else: ?>—<?php endif; ?>
+                                </td>
+                            <?php endif; ?>
                             <td><?= h($entry['plays']) ?></td>
                             <?php if ($canViewProfiles): ?>
-                                <td>
-                                    <?php if (isset($profilePlayers[$entry['id']])): ?>
+                                <td data-date-label="<?= h($lastGameLabel) ?>">
+                                    <?php if ($hasProfile): ?>
                                         <a data-ik-safe href="<?= h($historyUrl((int) $entry['id'])) ?>" title="<?= h($historyTitle . ' · ' . $entry['nickname']) ?>">
                                             <?php $renderDate($entry['last_played']); ?>
                                         </a>
