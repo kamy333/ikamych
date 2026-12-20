@@ -5,6 +5,14 @@
 body{margin:0;background:radial-gradient(ellipse at 25% 30%,var(--glow),transparent 65%),var(--base);color:var(--text);font:650 16px/1.35 Nunito,system-ui,sans-serif;min-height:100dvh}
 body[data-lake=lac-aux-miroirs]{--glow:#1e4541;--tint:#a8ecc9;--pop:#ffcf74}
 body[data-lake=regate-des-lanternes]{--glow:#25275a;--tint:#74ddff;--base:#0b1025;--card:#171f3a;--edge:#3d5074;--pop:#ffb669}
+body[data-lake=echos-du-leman]{--glow:#0a485b;--base:#061729;--card:#0d2c40;--tint:#70f0df}
+body[data-lake=canaux-des-alpes]{--glow:#274b43;--base:#10262a;--card:#163336;--tint:#beee99;--edge:#446362}
+body[data-lake=chrono-des-cols]{--glow:#223d60;--card:#16253c;--tint:#7ce1ff;--pop:#ffab56}
+#lake .pass-result{font-size:1.1rem;overflow-wrap:anywhere;letter-spacing:0;margin-bottom:8px}
+#pass-time{white-space:nowrap}
+#pass-gap{flex:none;color:var(--tint)}
+#lake .names{overflow-wrap:anywhere}
+#lake .stepper .lk{flex:none}
 #lake{max-width:1540px;margin:auto;padding:0 clamp(10px,2.35vw,36px) 12px}
 .mast,.members,.line,.rail,.between,.stepper{display:flex;align-items:center;gap:9px}
 .mast{min-height:78px;border-bottom:1px solid #94d1dc26;margin-bottom:clamp(12px,2.8vh,34px);padding-block:9px}
@@ -94,7 +102,8 @@ body:not([data-playing]) .display{align-self:center}
  .members{order:5;width:100%;justify-content:space-between;gap:6px}
  .members [data-game-player-slot]{flex:1;min-width:0}
  .members .game-player-tools{max-width:100%}
- .members :is(.game-player-name,select){max-width:100px;overflow:hidden;text-overflow:ellipsis}
+ .members .game-player-tools :is(.game-player-name,.game-player-picker,select){max-inline-size:100%;overflow:hidden;text-overflow:ellipsis}
+ .members button.game-player-name{padding-inline:5px}
  #lake h2{font-size:1.42rem}
  #below{margin:6px 2px 0;min-height:0;font-size:.84rem;gap:7px}
  #below .lk{flex:none;padding:6px 9px}
@@ -104,6 +113,10 @@ body:not([data-playing]) .display{align-self:center}
  .stat strong{font-size:1.16rem}
 }
 @media(max-width:599px){
+  #lake .members,#lake .members [data-game-language]{gap:4px}
+  #lake .members{--game-hit-size:40px}
+  #lake .members :is(#ik-mouse,#ik-refresh,#ik-fav-open){min-width:40px;width:40px;padding-inline:4px}
+  #lake .members #game-language{gap:4px;padding-inline:5px}
   body[data-phase=home] #dock>h2,body[data-phase=home] #dock>.eyebrow{display:none}
   #lake .mast{padding-block:6px;margin-bottom:8px}
   #below .hint svg{display:none}
@@ -112,7 +125,15 @@ body:not([data-playing]) .display{align-self:center}
   #lake .between.rule{padding:0;border:0}
   #lake .line .lk{padding-block:6px}
 }
-@media(max-width:379px){.members [data-game-player-slot]{max-width:65px}.members :is(.game-player-name,select){max-width:60px}.lk{padding-inline:9px}}
+@media(max-width:379px){
+  #lake .members #game-language span{display:none}
+  #lake .members{--game-hit-size:36px}
+  #lake .members :is(#ik-mouse,#ik-refresh,#ik-fav-open){min-width:36px;width:36px}
+  #lake .members button.game-player-name{font-size:11px;padding-inline:2px}
+  #lake .members .game-player-picker:before{display:none}
+  #lake .members .game-player-picker select{padding-left:3px}
+  .lk{padding-inline:9px}
+}
 @media(orientation:landscape) and (max-height:540px) and (min-width:660px){
  #lake{max-width:none;padding:0 9px 8px}
  .mast{flex-wrap:nowrap;margin-bottom:5px;min-height:0;padding-block:3px}

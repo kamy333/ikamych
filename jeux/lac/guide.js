@@ -1,4 +1,48 @@
 import {T} from './tools.js'
+function expedition(kind,assist){
+  if(kind===3)return {
+    goal:T('Retrouve cinq balises. Sonde une station. La flèche indique la direction et le cercle la distance de la balise. Envoie le sous-marin au bon endroit. Chaque plongée manquée coûte 40 points et une aide en coûte 60.',
+      'Find five beacons. Scan a station. The arrow shows the bearing and the circle shows the distance. Send your sub to the right spot. A missed dive costs 40 points and a hint costs 60.',
+      'Encontre cinco sinalizadores. Sonde uma estação. A seta indica a direção e o círculo, a distância. Envie o submarino ao local correto. Cada erro custa 40 pontos e uma dica custa 60.'),
+    duo:T('Le premier joueur sonde, le second pilote. Échangez les rôles à chaque balise retrouvée. Vous partagez le score, sans chronomètre.',
+      'One player scans, the other pilots. Switch roles after each discovery. Share a score with no time limit.',
+      'Um jogador usa o sonar e o outro pilota. Troquem de função a cada descoberta. A pontuação é conjunta e não há limite de tempo.'),
+    commands:assist?T('Survole une station pour sonder puis une autre pour plonger. Pour revenir sur la même station, sors du cercle puis reviens.',
+      'Hover over a station to scan, then over the destination to dive. Leave a circle before selecting it again.',
+      'Passe o mouse sobre a estação para sondar e depois sobre o destino para mergulhar. Saia do círculo antes de selecioná-lo de novo.'):
+      T('Clique ou touche les stations numérotées. Au clavier, déplace la sélection avec les flèches et valide avec Espace.',
+      'Click or tap a numbered station. Use the arrows and Space to select it.',
+      'Clique ou toque nas estações numeradas. Use as setas e a barra de espaço para selecionar.')
+  }
+  if(kind===4)return {
+    goal:T('Inverse le dernier canal pour alimenter le moulin. Chaque verger affiche la quantité reçue et son minimum. Une ou deux gouttes sur une vanne indiquent le débit. Un mouvement qui prive un verger est bloqué.',
+      'Reverse the final canal to power the mill. Each orchard shows its supply and minimum. One or two drops on a gate indicate the flow. A move that drains an orchard is blocked.',
+      'Inverta o último canal para alimentar o moinho. Cada pomar mostra o volume recebido e o mínimo. Uma ou duas gotas indicam a vazão. Uma mudança que prejudica um pomar é bloqueada.'),
+    duo:T('Sur un écran, jouez chacun votre tour sur le même réseau. En ligne, résolvez la même vallée sur deux plateaux. Le moins de coups gagne. Une aide compte pour trois coups.',
+      'On one screen, take turns on one network. Online, solve the same valley on separate boards. Fewest moves wins. A hint counts as three moves.',
+      'Na mesma tela, alternem as jogadas em uma rede. On-line, resolvam o mesmo vale em tabuleiros separados. Vence quem usar menos jogadas. Uma dica vale três jogadas.'),
+    commands:assist?T('Survole la flèche pour inverser le courant. Sors du bouton pour répéter.',
+      'Hover over an arrow to reverse the flow. Move away before repeating.',
+      'Pare o mouse sobre a seta para inverter o fluxo. Afaste o mouse para repetir.'):
+      T('Clique ou touche une vanne. Les flèches la sélectionnent et Espace inverse le courant. H donne un indice et Z annule.',
+      'Click or tap a gate. Select with arrows and reverse with Space. H gives a hint, Z undoes a move.',
+      'Clique ou toque em uma comporta. Selecione com as setas e inverta com Espaço. H dá uma dica e Z desfaz.')
+  }
+  return {
+    goal:T('Atteins le sommet au plus vite. La voiture accélère seule. Freine avant les virages et évite les accotements. L’aide au freinage limite la vitesse en courbe. Le meilleur temps de chaque col gagne.',
+      'Reach the summit as fast as possible. The car accelerates automatically. Brake before bends and avoid the shoulders. Brake assist limits speed in turns. Fastest time wins.',
+      'Chegue ao topo o mais rápido possível. O carro acelera sozinho. Freie antes das curvas e evite o acostamento. A assistência limita a velocidade nas curvas. Vence o menor tempo.'),
+    duo:T('Sur un écran, le second pilote poursuit le fantôme du premier. En ligne, partez ensemble sans collisions. En solo, retrouve le fantôme de ton meilleur temps sur ce navigateur.',
+      'On one screen, chase the first driver’s ghost. Online, start together without collisions. In solo, chase your best run on this browser.',
+      'Na mesma tela, o segundo piloto persegue o fantasma do primeiro. On-line, larguem juntos sem colisões. No solo, desafie seu melhor tempo neste navegador.'),
+    commands:assist?T('Déplace la souris à gauche ou à droite du centre pour tourner. Descends pour freiner et remonte pour accélérer. Le pointeur peut rester sur la route pendant toute la course.',
+      'Move left or right of centre to steer. Move down to brake and up to accelerate. Keep the pointer on the road throughout the race.',
+      'Mova o mouse para os lados a partir do centro. Desça para frear e suba para acelerar. Deixe o ponteiro na pista durante a corrida.'):
+      T('Pilote avec les flèches ou ZQSD / WASD. Freine avec ↓ ou Espace. À la souris ou au toucher, glisse sur la piste et descends pour freiner.',
+      'Steer with arrows or WASD. Brake with ↓ or Space. With a mouse or finger, drag on the road and move down to brake.',
+      'Use as setas ou WASD. Freie com ↓ ou Espaço. Arraste na pista com o mouse ou dedo e desça para frear.')
+  }
+}
 export const texts=()=>({
   solo:T('Solo','Solo','Solo'),duo:T('Duo','Duo','Dupla'),local:T('Même écran','One screen','Uma tela'),net:T('En ligne','Online','On-line'),
   start:T('Jouer','Play','Jogar'),home:T('Menu du jeu','Game menu','Menu do jogo'),next:T('Lac suivant','Next lake','Próximo lago'),
@@ -25,6 +69,7 @@ export const texts=()=>({
   setup:T('Choisis tes commandes','Choose your controls','Escolha os controles')
 })
 export function guide(kind,assist){
+  if(kind>=3)return expedition(kind,assist)
   const goal=[
     T('Empoche les cinq billes colorées, puis la noire. Si la blanche tombe, elle revient et tu passes la main. La noire trop tôt ou avec la blanche fait perdre la manche.',
       'Pocket all five colours, then the black. Sinking the cue ball resets it and ends your turn. An early black or pocketing it with the cue ball loses the round.',

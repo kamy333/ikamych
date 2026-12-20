@@ -8,10 +8,12 @@ import {Room} from './online.js'
 const $=s=>document.querySelector(s)
 const canvas=$('#lake-board'),ctx=canvas.getContext('2d'),panel=$('#panel')
 const club=window.ikamyGame,mouse=window.ikamyPointer
-const [titles,descriptions]=JSON.parse($('#lake-labels').textContent)
+const [titles,descriptions,stages]=JSON.parse($('#lake-labels').textContent)
 const slug=document.body.dataset.lake
-const kind=['billard-des-cantons','lac-aux-miroirs','regate-des-lanternes'].indexOf(slug)
-const Engine=[Pool,Mirrors,Regatta][kind]
+const kind=['billard-des-cantons','lac-aux-miroirs','regate-des-lanternes','echos-du-leman','canaux-des-alpes','chrono-des-cols'].indexOf(slug)
+const Engine=[Pool,Mirrors,Regatta][kind] ?? (await [()=>import('./echo.js'),()=>import('./canals.js'),()=>import('./passes.js')][kind-3]()).default
+const count=stages[0].length, puzzles=count===12
+const stageWord=()=>kind===4?T('Vallée','Valley','Vale'):texts().lake
 const read=k=>{try{return club.deviceStorage.getItem(slug+'.'+k)}catch{return null}}
 const write=(k,v)=>{try{club.deviceStorage.setItem(slug+'.'+k,String(v))}catch{}}
 let beep,toast,prev=performance.now(),clock=0
@@ -32,8 +34,7 @@ const ui={
     const who=this.net?this.names[i]:i===0?club.player?.nickname:null
     return who?esc(who):texts().player+' '+(i+1)
   },
-  stage(){return kind===0?['Vaud',T('Genève','Geneva','Genebra'),'Valais'][this.level]:
-      kind===1?texts().lake+' '+(this.level+1)+' / 12':T('Nuit sur le Léman','Night on Lake Geneva','Noite no Lago Léman')},
+  stage(){return kind===2?T('Nuit sur le Léman','Night on Lake Geneva','Noite no Lago Léman'):stages[index()][this.level]+(puzzles?' / '+count:'')},
   notice(s){const el=$('#flash');el.hidden=false;el.textContent=s;clearTimeout(toast);toast=setTimeout(()=>el.hidden=true,3400)},
   sound(freq,d=.1){
     if(!this.audio||!window.AudioContext)return
@@ -70,7 +71,7 @@ const ui={
   start(attempt=null){
     this.screen='play';this.seat=this.net?this.seat:0;this.remotePause=false
     if(panel.open)panel.close()
-    this.seed=4101+Math.floor(Math.random()*200000)
+    this.seed=attempt?parseInt(attempt.slice(0,8),16):4101+Math.floor(Math.random()*200000)
     this.attempt=attempt||club.attempt();this.engine=new Engine(this)
     this.sound(523,.16);prev=performance.now()
     this.render()
@@ -87,22 +88,23 @@ const ui={
   },
   send(move){
     if(!this.can(this.engine.turn))return
-    if(this.net)this.room.post('play',{move})
+    if(this.net)this.room.post('play',{move:{...move,seq:this.engine.seq}})
     else{this.engine.apply(move,false);this.render()}
   },
   welcome(){
     const l=texts()
     const copy=this.duo?guide(kind,this.assist).duo:descriptions[index()]
     const device=matchMedia('(pointer: coarse)').matches?T('Écran tactile','Touchscreen','Tela sensível ao toque'):T('Clavier et souris','Keyboard & mouse','Teclado e mouse')
-    const group=kind===0?T('Table','Table','Mesa'):kind===1?T('Parcours','Puzzles','Desafios'):T('Course','Race','Corrida')
-    const title=kind===0?this.stage():kind===1?T('Les chalets du lac','Lakeside cabins','Chalés do lago'):this.stage()
-    const picker=kind===2?'':`<div class="stepper">${btn('prev','‹','','aria-label="'+l.prev+'"')}${kind===1?btn('levels',this.stage(),'sub'):this.stage()}${btn('after','›','','aria-label="'+l.after+'"')}</div>`
+    const group=[T('Table','Table','Mesa'),T('Parcours','Puzzles','Desafios'),T('Course','Race','Corrida'),T('Plongée','Dive','Mergulho'),T('Irrigation','Irrigation','Irrigação'),T('Circuit','Course','Circuito')][kind]
+    const title=kind===1?T('Les chalets du lac','Lakeside cabins','Chalés do lago'):kind===4?T('Le moulin et les vergers','The mill and the orchards','O moinho e os pomares'):kind===3?T('Cinq balises perdues','Five lost beacons','Cinco sinais perdidos'):kind===5?T('Contre-la-montre','Time trial','Contra o relógio'):this.stage()
+    const picker=count===1?'':`<div class="stepper">${btn('prev','‹','','aria-label="'+l.prev+'"')}${puzzles?btn('levels',this.stage(),'sub'):this.stage()}${btn('after','›','','aria-label="'+l.after+'"')}</div>`
     const playLabel=this.net?l.create:l.start
-    return `${tag(group+' · '+(kind===0?(this.level+1)+' / 3':kind===1?'12 '+T('lacs','lakes','lagos'):'90 s'))}<h2>${title}</h2>
+    return `${tag(group+' · '+(count===1?'90 s':(this.level+1)+' / '+count))}<h2>${title}</h2>
       <p>${copy}</p>
       <div class="rail">${chip('solo',l.solo,!this.duo)}${chip('duo',l.duo,this.duo)}</div>
       ${this.duo?`<div class="line">${chip('local',l.local,!this.net)}${chip('net',l.net,this.net)}</div>`:''}
       ${picker}
+      ${this.engine.options?.()||''}
       ${btn('play',play+playLabel,'main big')}
       <div class="between rule"><strong>${l.controls}</strong><span class="tiny">${this.assist?this.delay.toLocaleString(document.documentElement.lang)+' s':device}</span></div>
       ${this.controls()}`
@@ -111,12 +113,12 @@ const ui={
     const e=this.engine,l=texts()
     let best=0
     try{best=+localStorage.getItem(this.bestKey())}catch{}
-    const detail=kind===0&&this.duo?e.wins.join(' – '):kind===2?e.final.join(' – '):''
+    const detail=kind===0&&this.duo?e.wins.join(' – '):kind===2?e.final.join(' – '):e.detail?.()||''
     return `${tag(this.stage())}<h2 class="names">${e.result()}</h2>
        ${detail?`<div class="counter">${detail}</div>`:''}
        <div class="line">${stat(l.score,e.score(this.seat),true)}${stat(l.best,best)}</div>
-       ${kind===1&&!this.net&&this.level<11?btn('next',l.next,'main big'):''}
-       ${this.room?.voted?`<p>${l.waitVote}</p>`:btn('again',l.again,kind===1&&!this.net&&this.level<11?'':'main big')}
+       ${(puzzles||kind>=3)&&!this.net&&this.level<count-1?btn('next',kind===1?l.next:T('Niveau suivant','Next level','Próximo nível'),'main big'):''}
+       ${this.room?.voted?`<p>${l.waitVote}</p>`:btn('again',l.again,(puzzles||kind>=3)&&!this.net&&this.level<count-1?'':'main big')}
        ${btn('exit',l.home)}`
   },
   render(){
@@ -167,7 +169,7 @@ const ui={
         T('Touche la cible, règle la force puis tire.','Tap a target, choose power and shoot.','Toque no alvo, ajuste a força e jogue.'),
         T('Touche un miroir pour le tourner.','Tap a mirror to turn it.','Toque em um espelho para girar.'),
         T('Touche le lac ou glisse le doigt pour piloter.','Tap the lake or drag to steer.','Toque no lago ou arraste para pilotar.')
-      ][kind]
+      ][kind]||e.touchTip()
     }
     const ribbon=`<span class="hint">${tip?pointer:''}${tip}</span>${action}`
     if(ribbon!==below._content){below.innerHTML=ribbon;below._content=ribbon}
@@ -178,8 +180,8 @@ const ui={
     let title=l.how,html=''
     this.dialogKind=kindOfSheet
     if(kindOfSheet==='levels'){
-      title=l.choose
-      html=`<div class="steps">${Array.from({length:12},(_,i)=>btn('level'+i,i+1,i===this.level?'chosen':'')).join('')}</div>${btn('close',l.back)}`
+      title=kind===4?stageWord():l.choose
+      html=`<div class="steps">${Array.from({length:count},(_,i)=>btn('level'+i,i+1,i===this.level?'chosen':'')).join('')}</div>${btn('close',l.back)}`
     }else if(kindOfSheet==='quit'){
       title=l.confirm;html=btn('close',l.cancel,'main')+btn('exit',l.leave)
     }else{
@@ -208,7 +210,7 @@ const ui={
   selectLevel(n){
     if(this.net&&this.running)return
     if(panel.open)panel.close()
-    this.level=(n+(kind===0?3:12))%(kind===0?3:12)
+    this.level=(n+count)%count
     write('level',this.level)
     if(this.running)this.start()
     else this.preview()
@@ -236,7 +238,7 @@ const ui={
     }
     if(k.startsWith('level')){this.selectLevel(+k.slice(5));return}
     if(k.startsWith('invite')){this.room.invite(+k.slice(6));return}
-    if(this.running)this.engine.handle(k)
+    if(this.running||this.screen==='home')this.engine.handle(k)
   }
 }
 club.getLeaderboardBoard=()=>ui.board
@@ -244,7 +246,7 @@ club.isPlaying=()=>ui.running||ui.screen==='lobby'
 club.applyGamePreference=()=>{ui.defaults();ui.label();ui.render()}
 function init(){
   ui.defaults()
-  ui.level=clamp(Math.floor(Number(read('level'))||0),0,[2,11,0][kind])
+  ui.level=clamp(Math.floor(Number(read('level'))||0),0,count-1)
   ui.target=+(/^#inviter=(\d+)$/.exec(location.hash)?.[1]||0)
   const match=/^#(table|rejoindre)=([a-f0-9]{32})$/.exec(location.hash)
   if(match||ui.target)ui.mode='net'
@@ -295,7 +297,7 @@ document.addEventListener('keydown',e=>{
   if(e.repeat&&!e.key.startsWith('Arrow'))return
   ui.engine.key(e.key,true)
 })
-document.addEventListener('keyup',e=>{if(kind===2)ui.engine.key(e.key,false)})
+document.addEventListener('keyup',e=>{if(kind===2||kind===5)ui.engine.key(e.key,false)})
 window.addEventListener('blur',()=>{ui.engine.keys?.clear();ui.engine.hover=ui.engine.drag=null})
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden&&ui.running&&!ui.net&&!ui.paused)ui.sheet('pause')
@@ -306,6 +308,7 @@ function resize(){
   if(canvas.width!==size){canvas.width=size;canvas.height=size*2/3;ctx.setTransform(size/900,0,0,size/900,0,0)}
 }
 function loop(now){
+  if(!ui.running&&now-prev<40){requestAnimationFrame(loop);return}
   const dt=clamp((now-prev)/1000,0,.2);prev=now
   if(!ui.paused){
     clock+=dt

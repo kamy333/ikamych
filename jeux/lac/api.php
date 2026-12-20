@@ -44,7 +44,7 @@ $database->query('START TRANSACTION');
 try {
     if ($action==='create') {
         $level=$d['level']??null;
-        if (!is_int($level)||$level<0||$level>=count(Lac::boards($game,0))/2)throw new DomainException();
+        if (!is_int($level)||$level<0||$level>=count(Lac::stages($game,0)))throw new DomainException();
         $database->query('DELETE FROM game_atelier_rooms WHERE updated<UTC_TIMESTAMP()-INTERVAL 2 HOUR LIMIT 60');
         $code=bin2hex(random_bytes(16));$seat=0;
         $r=compact('game','level','group')+['phase'=>'lobby','round'=>0,'players'=>[$player],'events'=>[],'votes'=>[]];
@@ -74,7 +74,7 @@ try {
     $first=($d['round']??null)===$r['round']?min($after,count($r['events'])):0;
     lakeReply(compact('code','seat','first')+['names'=>array_column($r['players'],'name'),'round'=>$r['round'],
         'phase'=>$r['phase'],'level'=>$r['level'],'attempt'=>$r['attempt']??null,'pause'=>$r['pause']??null,'race'=>$r['race']??null,
-        'events'=>array_slice($r['events'],$first),'voted'=>isset($r['votes'][$seat])]);
+        'sites'=>$r['sites']??null,'events'=>array_slice($r['events'],$first),'voted'=>isset($r['votes'][$seat])]);
 } catch (DomainException $error) {
     $database->query('ROLLBACK');lakeReply([],409);
 } catch (Throwable $error) {

@@ -15,12 +15,15 @@ $title = Lac::TITLES[$game][$index];
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title><?= $title ?> · iKamy</title>
+<?php if ($game===Lac::PASS): ?>
+<script id="pass-tracks" type="application/json"><?= file_get_contents(__DIR__.'/tracks.json') ?></script>
+<?php endif; ?>
 <meta name="theme-color" content="#101d2a">
 <link rel="icon" href="/favicon.ico">
 <link rel="stylesheet" href="/jeux/game-profile.css?v=15">
 <link rel="stylesheet" href="/jeux/game-language.css?v=3">
 <link rel="stylesheet" href="/jeux/lac/lac.css">
-<script id="lake-labels" type="application/json"><?= json_encode([Lac::TITLES[$game],Lac::DESCRIPTIONS[$game]],JSON_HEX_TAG) ?></script>
+<script id="lake-labels" type="application/json"><?= json_encode([Lac::TITLES[$game],Lac::DESCRIPTIONS[$game],array_map(fn($i)=>Lac::stages($game,$i),[0,1,2])],JSON_HEX_TAG) ?></script>
 <script src="/jeux/profil-jeu.php?jeu=<?= $game ?>"></script>
 <script src="/jeux/game-translations.js?v=18" defer></script>
 <script src="/jeux/game-language.js?v=21" defer></script>

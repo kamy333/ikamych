@@ -15,6 +15,9 @@
  const lang=()=>Math.max(0,['fr','en','pt-BR'].indexOf(window.gameLanguage?.current||document.documentElement.lang));
  const t=(fr,en,pt)=>[fr,en,pt][lang()];
  const tips={
+  'echos-du-leman':['Survole un point pour sonder, puis le site à explorer.','Hover to scan, then hover over the dive site.','Passe o mouse sobre um ponto para sondar e depois sobre o destino.'],
+  'canaux-des-alpes':['Survole une vanne pour inverser le courant.','Hover over a gate to reverse the water flow.','Pare o mouse sobre a comporta para inverter a corrente.'],
+  'chrono-des-cols':['Déplace le pointeur pour tourner, descends pour freiner.','Move sideways to steer and down to brake.','Mova para os lados para dirigir e para baixo para frear.'],
   'billard-des-cantons':['Survole la cible pour viser, puis la force et le bouton Tirer.','Hover over the target, then power and Shoot.','Passe sobre o alvo, a força e o botão Tacada.'],
   'lac-aux-miroirs':['Survole un miroir pour le tourner.','Rest on a mirror to turn it.','Pare sobre o espelho para girar.'],
   'regate-des-lanternes':['Pointe la destination pour piloter. Reviens sur le bateau pour ralentir.','Point to steer. Move back over the boat to slow down.','Aponte para pilotar. Volte ao barco para desacelerar.'],
@@ -31,6 +34,9 @@
  const touch=matchMedia('(pointer:coarse)');
  function touchGuide(){
   switch(game){
+   case 'echos-du-leman':return t('Touche un point pour sonder, puis un site pour plonger.','Tap to scan, then tap to dive.','Toque para sondar e depois para mergulhar.');
+   case 'canaux-des-alpes':return t('Touche une vanne pour inverser le courant.','Tap a gate to reverse the flow.','Toque na comporta para inverter a corrente.');
+   case 'chrono-des-cols':return t('Glisse pour tourner. Descends pour freiner.','Drag to steer. Move down to brake.','Arraste para dirigir. Desça para frear.');
    case 'billard-des-cantons':return t('Touche ta cible puis choisis la force et tire.','Tap a target, choose power and shoot.','Toque no alvo, escolha a força e jogue.');
    case 'lac-aux-miroirs':return t('Touche les miroirs pour les tourner.','Tap mirrors to turn them.','Toque nos espelhos para girar.');
    case 'regate-des-lanternes':return t('Touche une destination ou glisse le doigt pour piloter.','Tap a destination or drag to steer.','Toque no destino ou arraste para pilotar.');

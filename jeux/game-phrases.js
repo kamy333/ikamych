@@ -1,5 +1,8 @@
 // The shared language engine registers full phrases before rendering dialogs.
 window.ikamyPhrases = [
+ ['Échos du Léman','Echoes of Lake Geneva','Ecos do Lago Léman'],
+ ['Les Canaux des Alpes','Alpine Canals','Canais dos Alpes'],
+ ['Chrono des cols','Alpine Time Trial','Contra o relógio nos Alpes'],
  ['Billard des cantons','Canton Pool','Sinuca dos cantões'],
  ['Le Lac aux miroirs','Mirror Lake','Lago dos espelhos'],
  ['Régate des lanternes','Lantern Regatta','Regata das lanternas'],

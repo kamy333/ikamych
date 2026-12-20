@@ -16,7 +16,41 @@ foreach(Lac::TITLES as $slug=>$names){
     $r=['game'=>$slug,'level'=>0,'round'=>0];
     LakeRoom::reset($r,1000);
     $initial=$r['attempt'];
-    if($slug===Lac::RACE){
+    if($slug===Lac::ECHO){
+        lakeTest(count(array_unique($r['sites']))===5,'five different beacons');
+        foreach($r['sites'] as $i=>$target){
+            $sonar=$i%2;
+            foreach(['ping','dive'] as $phase) {
+                $seat=$phase==='ping'?$sonar:1-$sonar;
+                $cmd=['round'=>1,'action'=>'play','after'=>count($r['events']),'move'=>['k'=>$phase,'i'=>$target]];
+                lakeTest(!LakeRoom::update($r,1-$seat,$cmd,1400),'sonar roles');
+                lakeTest(LakeRoom::update($r,$seat,$cmd,1500),'valid dive');
+            }
+        }
+        lakeTest($r['found']===5,'all found');
+    }elseif($slug===Lac::CANAL){
+        foreach([6,7] as $seq=>$index){
+            $cmd=['round'=>1,'action'=>'play','after'=>2*$seq,'move'=>['k'=>'flip','i'=>$index,'seq'=>$seq]];
+            foreach([1,0] as $seat){
+                lakeTest(LakeRoom::update($r,$seat,$cmd,1500),'simultaneous canal events');
+                lakeTest(!LakeRoom::update($r,$seat,$cmd,1501),'duplicate');
+            }
+        }
+        lakeTest($r['steps']===[2,2],'independent boards');
+    }elseif($slug===Lac::PASS){
+        $sync=['round'=>1,'action'=>'sync','x'=>0,'y'=>0];
+        LakeRoom::update($r,0,$sync,4100);
+        lakeTest($r['race']['cars'][0]['s']===0,'countdown');
+        LakeRoom::update($r,1,['y'=>0.75]+$sync,5100);
+        LakeRoom::update($r,1,['round'=>1,'action'=>'pause'],7000);
+        $paused=$r['race'];
+        LakeRoom::update($r,0,$sync,12000);
+        lakeTest($paused===$r['race'],'pause both drivers');
+        LakeRoom::update($r,0,['round'=>1,'action'=>'resume'],13000);
+        LakeRoom::update($r,0,$sync,135000);
+        [$a,$b]=$r['race']['cars'];
+        lakeTest($r['race']['over']&&count($a['splits'])===3&&$a['finish']<$b['finish'],'both drivers finish');
+    }elseif($slug===Lac::RACE){
         $sync=['action'=>'sync','round'=>1,'x'=>1,'y'=>0];
         LakeRoom::update($r,0,$sync,4300);
         lakeTest($r['race']['boats'][0]['x']===228,'false start');

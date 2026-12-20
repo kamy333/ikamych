@@ -48,7 +48,7 @@ export class Room {
       method:'POST',cache:'no-store',
       headers:{'Content-Type':'application/json','X-Ikamy-Lake':'1','X-Game-Csrf':profile?.token||''},
       body:JSON.stringify({action,game:this.g.slug,player:profile?.player||0,group:this.group,
-        level:this.g.level,code:this.code,round:this.round,after:this.after,x:v?.x,y:v?.y,...extra}),
+        level:this.g.level,code:this.code,round:this.round,after:this.after,x:v?.x,y:v?.y,assist:v?.assist,...extra}),
       signal:AbortSignal.timeout(6400),keepalive:action==='leave'
     })
     if(!res.ok)throw Object.assign(Error('room'),{status:res.status})
@@ -84,7 +84,7 @@ export class Room {
         }else{
           const fresh=this.round!==r.round
           if(fresh){
-            this.round=r.round;this.after=0;this.sent=null
+            this.round=r.round;this.after=0;this.sent=null;this.sites=r.sites
             g.level=r.level;g.start(r.attempt);g.busy=false
           }
           const wasPaused=g.remotePause
@@ -109,7 +109,7 @@ export class Room {
         if(!this.error)g.notice(texts().lost)
         this.error=true
       }
-      const racing=g.kind===2&&g.running&&!g.remotePause
+      const racing=(g.kind===2||g.kind===5)&&g.running&&!g.remotePause
       this.timer=setTimeout(()=>this.post('sync'),retry?1400:racing?105:g.running?470:950)
     })
   }

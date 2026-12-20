@@ -164,14 +164,14 @@ $themes = [
     'lettres' => ['font', ['Lettres', 'Words', 'Letras'], [
         Ateliers::WHEEL, 'mot-mystere', 'la-chute-des-lettres', 'mots-melanges', 'chaine-des-mots', 'mot-juste', 'defi-du-jour']],
     'logique' => ['puzzle-piece', ['Logique', 'Logic', 'Lógica'], [
-        Lac::LIGHT, Ateliers::TARGET, 'defi-du-jour', 'suite-mysterieuse', 'cerveau-inverse', 'enquetes-de-kamy', 'balance-magique',
+        Lac::CANAL, Lac::ECHO, Lac::LIGHT, Ateliers::TARGET, 'defi-du-jour', 'suite-mysterieuse', 'cerveau-inverse', 'enquetes-de-kamy', 'balance-magique',
         'tubes-de-couleurs', 'reseau-electrique', 'les-ponts', 'magasinier', 'embouteillage', 'coffre-secret', 'aiguillages', 'solitaire']],
     'culture' => ['globe', ['Culture', 'Knowledge', 'Cultura'], [
         'questions-de-kamy', 'tour-du-monde', 'mot-juste', 'demain-a-deux']],
     'arcade' => ['gamepad', ['Arcade', 'Arcade', 'Arcade'], [
-        Lac::POOL, Lac::RACE, 'port-azur', 'riviera-rush', 'pacman', 'snake', 'rebond', 'aiguillages', 'la-chute-des-lettres', 'pluie-de-calculs', 'cerveau-inverse']],
+        Lac::PASS, Lac::ECHO, Lac::POOL, Lac::RACE, 'port-azur', 'riviera-rush', 'pacman', 'snake', 'rebond', 'aiguillages', 'la-chute-des-lettres', 'pluie-de-calculs', 'cerveau-inverse']],
     'strategie' => ['flag', ['Stratégie', 'Strategy', 'Estratégia'], [
-        Lac::POOL, Lac::LIGHT, 'conquete-des-iles', 'solitaire', 'demain-a-deux', 'aiguillages', 'magasinier', 'les-ponts']],
+        Lac::CANAL, Lac::POOL, Lac::LIGHT, 'conquete-des-iles', 'solitaire', 'demain-a-deux', 'aiguillages', 'magasinier', 'les-ponts']],
     'ensemble' => ['users', ['À plusieurs', 'Multiplayer', 'Multijogador'], [
         ...array_keys($lakeGames), ...array_keys($newGames), 'demain-a-deux', 'port-azur', 'riviera-rush', 'pacman']],
 ];

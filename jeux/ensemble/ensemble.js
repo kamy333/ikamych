@@ -4,7 +4,7 @@
 if(window.IKPair)return
 const game=window.ikamyGameConfig?.game
 const tables={'sprint-calcul':'Sprint calcul','port-des-divisions':'Le Port des divisions','cible-exacte':'Cible exacte','petite-caisse':'La Petite Caisse','roue-des-lucioles':'La Roue des lucioles'}
-const lake={'billard-des-cantons':'Billard des cantons','lac-aux-miroirs':'Le Lac aux miroirs','regate-des-lanternes':'Régate des lanternes'}
+const lake={'echos-du-leman':'Échos du Léman','canaux-des-alpes':'Les Canaux des Alpes','chrono-des-cols':'Chrono des cols','billard-des-cantons':'Billard des cantons','lac-aux-miroirs':'Le Lac aux miroirs','regate-des-lanternes':'Régate des lanternes'}
 const games={'demain-a-deux':'Demain à deux','riviera-rush':'Riviera Rush','port-azur':'Port Azur',pacman:'Pacman',...tables,...lake}
 const errors={login:'Connecte ton profil joueur personnel.',invalid:'Demande invalide.',offline:'Le joueur vient de se déconnecter.',denied:'Invitation réservée à un autre profil.',group:'Les deux joueurs doivent appartenir au groupe.',slow:'Patiente avant une nouvelle demande.',pending:'Une invitation est déjà en attente.',expired:'Invitation expirée.',closed:'Partie fermée ou déjà complète.',same:'Il faut deux pseudos et deux appareils différents.',name:'Utilise un pseudo de 2 à 28 caractères sans symbole spécial.',pace:'Rejoue ce tour au même rythme que ton adversaire.',turn:'C’est le tour de ton partenaire.',stale:'La partie a avancé. Le plateau a été actualisé.'}
 const error=e=>errors[e.reason]||'Connexion interrompue. Réessaie dans un instant.'
@@ -230,7 +230,7 @@ function chooseGame(player,sender){
  const t=localize
  const group=catalogue.group
  const modes=[
-  ...Object.keys(lake).map(slug=>[slug,'table',slug==='lac-aux-miroirs'?t('Coopération','Cooperation','Cooperação'):t('Duel','Duel','Duelo')]),
+  ...Object.keys(lake).map(slug=>[slug,'table',['lac-aux-miroirs','echos-du-leman'].includes(slug)?t('Coopération','Cooperation','Cooperação'):t('Duel','Duel','Duelo')]),
   ['demain-a-deux','vallee',t('Aventure coopérative','Cooperative adventure','Aventura cooperativa')],
   ['riviera-rush','course',t('Course en simultané','Simultaneous race','Corrida simultânea')],
   ...['riviera-rush','port-azur','pacman'].map(slug=>[slug,'duel',t('Défi classé · 4 tours','Ranked challenge · 4 turns','Desafio com ranking · 4 turnos')]),

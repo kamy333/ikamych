@@ -124,7 +124,7 @@
     solitaire: {label: 'Solitaire', fields: [choices('Tirage', 'ikamy.solitaire.draw-count', '1', {'1': 'Une carte', '3': 'Trois cartes'}, 'draw-count')]}
   };
 
-  for (const slug of ['billard-des-cantons','lac-aux-miroirs','regate-des-lanternes']) {
+  for (const slug of ['billard-des-cantons','lac-aux-miroirs','regate-des-lanternes','echos-du-leman','canaux-des-alpes','chrono-des-cols']) {
     gameFields[slug] = {label:window.ikamyGameConfig.games[slug], fields:[
       choices('Commandes', slug+'.controls', 'auto', {auto:'Selon le profil', standard:'Classiques', mouse:'Souris sans clic'}),
       toggle('Son', slug+'.sound')

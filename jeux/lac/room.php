@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__.'/catalogue.php';
+require_once __DIR__.'/pass-race.php';
 
 // We use the same short-lived table store and session identities as the other iKamy duos.
 // Turn games replicate an ordered log. Regatta uses one server clock and one shared lake.
@@ -14,6 +15,16 @@ final class LakeRoom
         $r['turn']=0;
         $r['pause']=null;
         $r['events']=$r['past']=$r['votes']=[];
+        if ($r['game']===Lac::ECHO) {
+            $points=range(0,[15,18,28][$r['level']]-1);
+            shuffle($points);
+            $r['sites']=array_slice($points,0,5);
+            $r['found']=0;
+            $r['pilot']=false;
+            $r['hinted']=false;
+        }
+        if ($r['game']===Lac::PASS) $r['race']=PassRace::start($r['level'],$now);
+        if ($r['game']===Lac::CANAL) $r['steps']=[0,0];
         if ($r['game']!==Lac::RACE) return;
         $start=$now+3500;
         $r['race']=['boats'=>[],'lamps'=>[],'last'=>$start,'end'=>$start+90000,'bounce'=>0,'over'=>false];
@@ -80,7 +91,8 @@ final class LakeRoom
             return true;
         }
         if ($op==='pause' && !$r['pause']) {
-            if (isset($r['race'])) self::advance($r['race'],$now);
+            if ($r['game']===Lac::PASS) PassRace::advance($r['race'],$now);
+            elseif (isset($r['race'])) self::advance($r['race'],$now);
             $r['pause']=$now;
             return true;
         }
@@ -88,11 +100,24 @@ final class LakeRoom
             if ($op!=='resume') return false;
             if (isset($r['race'])) {
                 $delta=$now-$r['pause'];
-                $r['race']['last']+=$delta;$r['race']['end']+=$delta;
-                foreach ($r['race']['lamps'] as &$l) $l['at']+=$delta;
-                unset($l);
+                $r['race']['last']+=$delta;
+                if ($r['game']===Lac::PASS) $r['race']['start']+=$delta;
+                else {
+                    $r['race']['end']+=$delta;
+                    foreach ($r['race']['lamps'] as &$l) $l['at']+=$delta;
+                    unset($l);
+                }
             }
             $r['pause']=null;
+            return true;
+        }
+        if ($r['game']===Lac::PASS) {
+            if ($op!=='sync'||$r['race']['over'])return false;
+            PassRace::advance($r['race'],$now);
+            $car=&$r['race']['cars'][$seat];
+            $x=$d['x']??0;$y=$d['y']??0;
+            if (!self::number($x)||!self::number($y)||abs($x)>1||$y<0||$y>1)throw new DomainException();
+            $car['steer']=$x;$car['brake']=$y;$car['assist']=($d['assist']??true)!==false;
             return true;
         }
         if ($r['game']===Lac::RACE) {
@@ -104,11 +129,35 @@ final class LakeRoom
             $b['dx']=$x;$b['dy']=$y;$b['input']=$now;
             return true;
         }
-        if ($op!=='play'||$r['turn']!==$seat||$d['after']!==count($r['events']))return false;
+        if ($op!=='play')return false;
+        if ($r['game']!==Lac::CANAL&&($r['turn']!==$seat||$d['after']!==count($r['events'])))return false;
         if (count($r['events'])>=1500)throw new DomainException();
         $event=$d['move']??[];
         $k=$event['k']??null;
-        if ($r['game']===Lac::POOL) {
+        if ($r['game']===Lac::ECHO) {
+            $i=$event['i']??null;
+            if ($r['found']===5)return false;
+            if ($k==='hint' && $r['pilot'] && !$r['hinted']) {
+                $r['hinted']=true;
+                $r['events'][]=compact('k');
+                return true;
+            }
+            if (!is_int($i)||$i<0||$i>=[15,18,28][$r['level']]||$k!==($r['pilot']?'dive':'ping')
+                ||in_array($i,array_slice($r['sites'],0,$r['found']),true))throw new DomainException();
+            if ($r['pilot']&&$i===$r['sites'][$r['found']])$r['found']++;
+            else $r['turn']=1-$seat;
+            $r['pilot']=!$r['pilot'];$r['hinted']=false;
+            $r['events'][]=compact('k','i');
+        } elseif ($r['game']===Lac::CANAL) {
+            // Separate move counts let the two players move at the same time.
+            if (($event['seq']??null)!==$r['steps'][$seat])return false;
+            $i=$event['i']??null;
+            if ($k==='flip') {
+                if (!is_int($i)||$i<0||$i>=[8,8,8,8,11,11,13,13,11,18,18,18][$r['level']])throw new DomainException();
+            } elseif (!in_array($k,['hint','undo'],true))throw new DomainException();
+            $r['steps'][$seat]++;
+            $r['events'][]=$k==='flip'?compact('k','seat','i'):compact('k','seat');
+        } elseif ($r['game']===Lac::POOL) {
             $a=$event['a']??null;$p=$event['p']??null;$keep=$event['keep']??null;
             if ($k!=='shoot'||!self::number($a)||abs($a)>7||!is_int($p)||$p<10||$p>100||!is_bool($keep)) throw new DomainException();
             if (!$keep)$r['turn']=1-$seat;

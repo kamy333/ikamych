@@ -4,6 +4,11 @@ import {rack, simulate, suggest, tables} from '../jeux/lac/billiard.js'
 import {puzzle, trace, Mirrors} from '../jeux/lac/mirrors.js'
 import {Regatta} from '../jeux/lac/regatta.js'
 import {random} from '../jeux/lac/tools.js'
+import {readFileSync} from 'node:fs'
+import Echo,{stations} from '../jeux/lac/echo.js'
+import {newBoard,applyGate,cost} from '../jeux/lac/canals.js'
+import {network,shortest,blocked,supply,valleys,complete} from '../jeux/lac/waterways.js'
+import {drive,newCar,traceAt,curve} from '../jeux/lac/driving.js'
 
 const rnd=random(6332)
 for(let level=0;level<3;level++){
@@ -81,3 +86,66 @@ for(const duo of [false,true]){
     if(duo)assert.equal(race.final[0],race.final[1])
 }
 console.log('3 tables cleared, 180 cushion shots, 12 lakes in both modes and complete solo / two-heat regattas passed.')
+
+for(let i=0;i<3;i++){
+    const sites=stations(i)
+    for(const a of sites)for(const b of sites){
+        if(a!==b)assert(Math.hypot(a.x-b.x,a.y-b.y)>94)
+    }
+    for(const duo of [true,false]){
+        const g={duo,sound(){},render(){},can(){return true},assist:true,delay:.45}
+        const e=Object.assign(Object.create(Echo.prototype),{
+            g,sites,goals:[2,5,4,6,8],found:[],turn:0,pos:{x:220,y:235},base:-1,
+            misses:0,hints:0,block:-1,radius:47
+        })
+        g.send=a=>e.apply(a,true)
+        e.pointer('move',sites[1]);e.step(.5)
+        assert(e.pilot)
+        e.pointer('move',sites[1]);e.step(1)
+        assert(e.pilot,'no double dwell')
+        e.apply({k:'dive',i:0},true)
+        assert.equal(e.misses,1)
+        for(const [j,n] of e.goals.entries()){
+            assert.equal(e.turn,duo?j%2:0)
+            e.apply({k:'ping',i:1})
+            assert.equal(e.signal().q,sites[n])
+            assert.equal(e.turn,duo?1-j%2:0)
+            e.apply({k:'dive',i:n},true)
+        }
+        assert(e.done);assert.equal(e.score(),960)
+    }
+}
+for(const [n,params] of valleys.entries()){
+    const m=network(...params),a=newBoard(m),b=newBoard(m)
+    const solution=shortest(m,a.bits)
+    assert.equal(solution.length,[2,3,4,5,6,7,8,9,9,9,12,16][n])
+    assert(blocked(m,a.bits,m.goal)>=0)
+    applyGate(m,a,{k:'flip',i:m.goal})
+    assert.equal(a.bits,m.bits)
+    for(const i of solution){
+        applyGate(m,a,{k:'flip',i})
+        assert(supply(m,a.bits).every((v,i)=>v>=m.needs[i]))
+    }
+    assert(complete(m,a.bits));assert.equal(cost(a),solution.length)
+    assert.equal(b.bits,m.bits)
+    applyGate(m,b,{k:'hint'});applyGate(m,b,{k:'flip',i:solution[0]});applyGate(m,b,{k:'undo'})
+    assert.equal(b.bits,m.bits);assert.equal(cost(b),4)
+}
+const passes=JSON.parse(readFileSync(new URL('../jeux/lac/tracks.json',import.meta.url)))
+for(const track of passes){
+    const trial=(assist,steer)=>{
+        const car=newCar(),trace=[[0,0]]
+        while(car.finish===null&&car.time<180000){
+            drive(track,car,{x:steer*Math.max(-1,Math.min(1,curve(track,car.s+15))),y:0,assist})
+            if(car.time%100===0)trace.push([Math.round(car.s*10),Math.round(car.x*1000)])
+        }
+        assert.equal(car.splits.length,3)
+        assert.equal(car.s,track.length)
+        assert.deepEqual(traceAt(trace,2000),{s:trace[20][0]/10,x:trace[20][1]/1000})
+        assert.equal(traceAt(trace,car.finish+100),null)
+        return car.finish
+    }
+    assert(trial(true,1)<trial(true,0))
+    assert(trial(false,1)<trial(false,-1))
+}
+console.log('3 dives, 12 solvable valleys, 3 passes, steering and ghost replay passed.')
