@@ -28,6 +28,14 @@ $Nav->path_public = MY_URL_PUBLIC;
 $Nav->path_admin = MY_URL_ADMIN;
 
 $games = [
+    'ponte' => [
+        'title' => ['Ponte · Portugais et français', 'Ponte · Portuguese and French', 'Ponte · Português e francês'][espritLanguage()],
+        'description' => [
+            'Apprends le portugais du Brésil ou le français à partir de zéro. Écoute, répète et écris avec des quiz et des dialogues quotidiens.',
+            'Learn Brazilian Portuguese from French or French from Portuguese. Listen, speak and write with daily quizzes and conversations.',
+            'Aprenda francês ou português do Brasil do zero. Ouça, repita e escreva com diálogos e exercícios todos os dias.',
+        ][espritLanguage()],
+    ],
     'jardin-des-tables' => [
         'title' => ['Le Jardin des tables','Times Table Garden','Jardim da tabuada'][espritLanguage()],
         'description' => [
@@ -153,7 +161,7 @@ $lakeGames = [];
 foreach (Lac::titles(espritLanguage()) as $slug => $title) {
     $lakeGames[$slug] = ['title'=>$title, 'description'=>Lac::DESCRIPTIONS[$slug][espritLanguage()]];
 }
-$games = ['defi-du-jour'=>$added['defi-du-jour'], 'jardin-des-tables'=>$games['jardin-des-tables']] + $lakeGames + $newGames + $games + $added;
+$games = ['defi-du-jour'=>$added['defi-du-jour'], 'ponte'=>$games['ponte'], 'jardin-des-tables'=>$games['jardin-des-tables']] + $lakeGames + $newGames + $games + $added;
 $themes = [
     'tous' => ['th', ['Tous', 'All', 'Todos'], array_keys($games)],
     'calcul' => ['calculator', ['Calcul', 'Maths', 'Cálculo'], [
@@ -162,12 +170,12 @@ $themes = [
     'memoire' => ['eye', ['Mémoire', 'Memory', 'Memória'], [
         'memoire-photo', 'defi-du-jour', 'questions-de-kamy', 'tour-du-monde']],
     'lettres' => ['font', ['Lettres', 'Words', 'Letras'], [
-        Ateliers::WHEEL, 'mot-mystere', 'la-chute-des-lettres', 'mots-melanges', 'chaine-des-mots', 'mot-juste', 'defi-du-jour']],
+        'ponte', Ateliers::WHEEL, 'mot-mystere', 'la-chute-des-lettres', 'mots-melanges', 'chaine-des-mots', 'mot-juste', 'defi-du-jour']],
     'logique' => ['puzzle-piece', ['Logique', 'Logic', 'Lógica'], [
         Lac::CANAL, Lac::ECHO, Lac::LIGHT, Ateliers::TARGET, 'defi-du-jour', 'suite-mysterieuse', 'cerveau-inverse', 'enquetes-de-kamy', 'balance-magique',
         'tubes-de-couleurs', 'reseau-electrique', 'les-ponts', 'magasinier', 'embouteillage', 'coffre-secret', 'aiguillages', 'solitaire']],
     'culture' => ['globe', ['Culture', 'Knowledge', 'Cultura'], [
-        'questions-de-kamy', 'tour-du-monde', 'mot-juste', 'demain-a-deux']],
+        'ponte', 'questions-de-kamy', 'tour-du-monde', 'mot-juste', 'demain-a-deux']],
     'arcade' => ['gamepad', ['Arcade', 'Arcade', 'Arcade'], [
         Lac::PASS, Lac::ECHO, Lac::POOL, Lac::RACE, 'port-azur', 'riviera-rush', 'pacman', 'snake', 'rebond', 'aiguillages', 'la-chute-des-lettres', 'pluie-de-calculs', 'cerveau-inverse']],
     'strategie' => ['flag', ['Stratégie', 'Strategy', 'Estratégia'], [

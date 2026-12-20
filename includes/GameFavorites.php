@@ -16,6 +16,7 @@ final class GameFavorites
             'solitaire' => ikamy_game_tr('Solitaire', 'Le jeu du solitaire'),
             'demain-a-deux' => ['Demain à deux', 'Tomorrow Together', 'Amanhã a dois'][$lang],
             'jardin-des-tables' => ['Le Jardin des tables', 'Times Table Garden', 'Jardim da tabuada'][$lang],
+            'ponte' => ['Ponte · Portugais et français', 'Ponte · Portuguese and French', 'Ponte · Português e francês'][$lang],
         ];
     }
 
