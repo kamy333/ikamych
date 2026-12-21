@@ -114,7 +114,7 @@ function login(){
 }
 
 // The catalogue has no current game. Select the opponent first, then the game.
-let catalogue=null
+let catalogue=null, gameThemes=null
 const localize=(fr,en,pt)=>({en,'pt-BR':pt})[document.querySelector('.ikamy-games')?.lang||document.documentElement.lang]||fr
 const searchKey=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()
 function mountPlayers(main,profile=false){
@@ -238,30 +238,146 @@ function chooseGame(player,sender){
   ...Object.keys(tables).map(slug=>[slug,'table',slug==='roue-des-lucioles'?t('2 ou 3 joueurs','2–3 players','2 ou 3 jogadores'):t('Duo · 10 calculs','Race · 10 problems','Dupla · 10 contas')])
  ].filter(([,mode])=>!group||mode==='duel'||mode==='table')
  const name=esc(player.name)
+ const themes=Object.entries(gameThemes||{}).filter(([, [,,slugs]])=>modes.some(([slug])=>slugs.includes(slug)))
+ const all=t('Tous','All','Todos')
+ const themeText=t('Thèmes','Themes','Temas')
+ const searchText=t('Rechercher un jeu','Find a game','Buscar jogo')
+ const question=t('À quel jeu voulez-vous jouer ?','Which game would you like to play?','Qual jogo vocês querem jogar?')
+ const inviteText=t('Envoyer l’invitation','Send invitation','Enviar convite')
  panel(t('Inviter '+name,'Invite '+name,'Convidar '+name),`<style>
- .pick-mode{display:flex;gap:12px;align-items:center;margin:7px 0;padding:8px 10px;border:1.5px solid #cedee4;border-radius:14px;cursor:pointer;background:white}
+ #pair-flow[open]:has(.pick-list){display:flex;flex-direction:column;width:min(490px,95vw);max-height:min(720px,92dvh);margin:max(4dvh,(100dvh - 720px)/2) auto auto;padding:21px 22px 16px}
+ #pair-title{margin:6px 20px 16px 0;overflow-wrap:anywhere}
+ .pick-tools{display:flex;align-items:center;gap:8px}
+ .pick-query{flex:1;min-width:0;margin:0;position:relative}
+ .pick-query svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none}
+ #pick-search{padding:9px 8px 9px 38px;font-size:16px;font-weight:500;min-width:0}
+ #pick-search::placeholder{color:#587185;opacity:1}
+ #pick-toggle,.pick-themes button{width:auto;margin:0;color:#076654;font-size:14px;gap:7px;padding:8px 12px}
+ #pick-toggle[aria-expanded=true],#pick-toggle.active,.pick-themes button[aria-pressed=true]{background:#076654;color:white;border-color:#076654}
+ #pick-toggle svg{color:inherit}
+ #pick-toggle[aria-expanded=true] .arrow{transform:rotate(180deg)}
+ .pick-themes{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 2px;padding:3px;overflow:auto;max-height:24dvh;flex:none}
+ .pick-themes button{min-height:34px;font-size:13px;padding:5px 7px;border-radius:18px}
+ @media(min-width:390px) and (min-height:481px){
+  .pick-themes{display:grid;grid-template-columns:repeat(4,1fr)}
+  .pick-themes button:first-child{grid-column:span 2}
+ }
+ .pick-meta{display:flex;justify-content:space-between;align-items:center;min-height:36px;gap:8px;color:#496376;font-size:14px}
+ .pick-meta button{width:auto;min-height:32px;font-size:14px;border:0;background:none;margin:0;padding:2px;color:#076654;text-decoration:underline;text-underline-offset:3px}
+ .pick-list{margin:0;border:0;min-width:0;min-height:74px;overflow:auto;overscroll-behavior:contain;padding:3px;scroll-padding:5px}
+ .pick-mode{display:flex;gap:12px;align-items:center;margin:0 0 7px;padding:8px 10px;border:1.5px solid #cedee4;border-radius:14px;cursor:pointer;background:white;overflow-wrap:anywhere}
+ .pick-mode:last-of-type{margin-bottom:0}
  .pick-mode img{width:70px;height:50px;object-fit:cover;border-radius:9px}
  .pick-mode b{font-size:16px}.pick-mode span{font-size:13px;margin:0}
  .pick-mode input{width:18px;min-height:18px;flex-shrink:0;accent-color:#076654;margin:0 0 0 auto}
  .pick-mode:hover,.pick-mode:has(:checked){background:#e6f7ef;border-color:#0b7661}
  .pick-mode:has(:focus-visible){outline:3px solid #eca423}
- .pick-list{margin:0;padding:0;border:0;min-width:0}
- .pick-list legend{font-size:15px}
- #pair-title,.invite-summary{overflow-wrap:anywhere}
- </style>
- <fieldset class="pick-list"><legend>${t('À quel jeu voulez-vous jouer ?','Which game would you like to play?','Qual jogo vocês querem jogar?')}</legend>
- ${modes.map(([slug,mode,label],i)=>`<label class="pick-mode"><img src="/jeux/${slug}/apercu.webp" alt=""><div><b>${esc(games[slug])}</b><span>${label}</span></div><input type="radio" name="pair-choice" value="${i}" data-game="${slug}" data-mode="${mode}"></label>`).join('')}</fieldset>
- ${btn('send',t('Envoyer l’invitation','Send invitation','Enviar convite'),'main')}`)
- const send=get('send'),fields=box.querySelector('fieldset')
- send.disabled=true
- fields.onchange=()=>{
-  send.disabled=false;say('')
-  send.textContent=fields.querySelector(':checked').dataset.mode==='table'
-   ?t('Préparer l’invitation','Set up invitation','Preparar convite')
-   :t('Envoyer l’invitation','Send invitation','Enviar convite')
+ .pick-empty{text-align:center;color:#496376;margin:18px 0}
+ .pick-list+[data-btn=send]{flex:none;margin-top:12px}
+ @media(max-width:460px),(max-height:520px){
+  #pair-flow[open]:has(.pick-list){padding:14px}
+  #pair-title{font-size:21px;margin:4px 24px 12px 0}
+  #pick-toggle{padding-inline:9px;gap:4px}
+  #pick-toggle svg:first-child{display:none}
+  .pick-mode{gap:9px;padding:7px 9px}
+  .pick-mode img{width:56px;height:42px}
+  .pick-mode b{font-size:15px}
  }
+ @media(max-height:480px){
+  .kicker{display:none}
+  .close{top:3px;right:9px;margin:0}
+  #pair-title{font-size:18px;margin:0 32px 10px 0}
+  #pick-toggle,#pick-search,.pick-list+[data-btn=send]{min-height:38px;padding-block:6px}
+  .pick-meta{min-height:30px}
+  .pick-list+[data-btn=send]{margin-top:6px}
+  .pick-themes{margin-top:3px;max-height:54px;flex-wrap:nowrap}
+  .pick-themes button{padding:4px 7px;font-size:12px}
+ }
+ </style>
+ <div class="pick-tools">
+  <label class="pick-query">
+   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+   <input type="search" id="pick-search" aria-label="${searchText}" placeholder="${searchText}…" autocomplete="off" aria-controls="pick-results">
+  </label>
+  <button type="button" id="pick-toggle" aria-expanded="false" aria-controls="pick-themes" ${themes.length?'':'hidden'}>
+   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="17" r="2"/></svg>
+   <b>${themeText}</b>
+   <svg class="arrow" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+  </button>
+ </div>
+ <div id="pick-themes" class="pick-themes" role="group" aria-label="${themeText}" hidden>
+  <button type="button" data-theme="" aria-pressed="true">${all}</button>
+  ${themes.map(([id,[,labels]])=>`<button type="button" data-theme="${esc(id)}" aria-pressed="false">${esc(t(...labels))}</button>`).join('')}
+ </div>
+ <div class="pick-meta"><output aria-live="polite"></output>${btn('reset',t('Réinitialiser','Reset','Limpar filtros'))}</div>
+ <div class="pick-list" id="pick-results" role="radiogroup" aria-label="${question}">
+ ${modes.map(([slug,mode,label],i)=>`<label class="pick-mode"><img src="/jeux/${slug}/apercu.webp" alt=""><div><b>${esc(games[slug])}</b><span>${label}</span></div><input type="radio" name="pair-choice" value="${i}" data-game="${slug}" data-mode="${mode}"></label>`).join('')}
+ <p class="pick-empty" hidden>${t('Aucun jeu trouvé. Essaie un autre titre ou change de thème.','No games found. Try a different title or theme.','Nenhum jogo encontrado. Tente outro título ou tema.')}</p>
+ </div>
+ ${btn('send',inviteText,'main')}`)
+ const send=get('send'),results=box.querySelector('#pick-results')
+ const search=box.querySelector('#pick-search'),toggle=box.querySelector('#pick-toggle')
+ const choices=box.querySelector('#pick-themes')
+ const rows=Array.from(results.querySelectorAll('.pick-mode')),reset=get('reset')
+ const normalize=s=>searchKey(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim()
+ let theme=''
+ function updateSelection(){
+  const selected=results.querySelector(':checked')
+  send.disabled=!selected
+  send.textContent=selected?.dataset.mode==='table'?t('Préparer l’invitation','Set up invitation','Preparar convite'):inviteText
+  say('')
+ }
+ function filter(){
+  const tokens=normalize(search.value).split(' ')
+  const slugs=gameThemes?.[theme]?.[2]
+  let count=0
+  rows.forEach((row,i)=>{
+   const [slug]=modes[i]
+   const text=normalize([games[slug],row.querySelector('b').textContent,row.querySelector('span').textContent].join(' '))
+   row.hidden=!!(slugs&&!slugs.includes(slug))||!tokens.every(word=>text.includes(word))
+   const radio=row.querySelector('input')
+   radio.disabled=row.hidden
+   if(row.hidden)radio.checked=false
+   else count++
+  })
+  results.scrollTop=0
+  results.querySelector('.pick-empty').hidden=count>0
+  box.querySelector('output').textContent=count+' '+t('choix',count===1?'choice':'choices',count===1?'opção':'opções')
+  reset.hidden=!theme&&!search.value
+  toggle.classList.toggle('active',!!theme)
+  const caption=theme?t(...gameThemes[theme][1]):themeText
+  toggle.querySelector('b').textContent=caption
+  toggle.setAttribute('aria-label',theme?themeText+' · '+caption:themeText)
+  for(const button of choices.children)button.setAttribute('aria-pressed',String(button.dataset.theme===theme))
+  updateSelection()
+ }
+ function expand(open){
+  choices.hidden=!open
+  toggle.setAttribute('aria-expanded',String(open))
+ }
+ toggle.onclick=()=>expand(choices.hidden)
+ for(const button of choices.children)button.onclick=()=>{
+  theme=button.dataset.theme
+  expand(false);filter();toggle.focus()
+ }
+ reset.onclick=()=>{
+  search.value='';theme=''
+  expand(false);filter();search.focus()
+ }
+ search.oninput=filter
+ search.onkeydown=e=>{
+  if(e.key==='ArrowDown'||e.key==='Enter'){
+   e.preventDefault()
+   const first=results.querySelector('.pick-mode:not([hidden]) input')
+   if(e.key==='Enter')first?.click()
+   first?.focus()
+  }
+ }
+ results.onchange=updateSelection
+ filter()
+ if(matchMedia('(pointer:fine)').matches)search.focus({preventScroll:true})
  wire('send',async()=>{
-  const [slug,mode,label]=modes[fields.querySelector(':checked').value]
+  const [slug,mode,label]=modes[results.querySelector(':checked').value]
   if(sender!==me?.id||!catalogue.has(player.id)){
    say(sender!==me?.id?errors.login:errors.offline);return
   }
@@ -272,8 +388,10 @@ function chooseGame(player,sender){
    location.assign(url.href)
    return
   }
-  fields.disabled=true
-  try{await sendInvite(player,sender,slug,mode,group,label)}finally{fields.disabled=false}
+  results.inert=search.disabled=toggle.disabled=reset.disabled=true
+  expand(false)
+  try{await sendInvite(player,sender,slug,mode,group,label)}
+  finally{results.inert=search.disabled=toggle.disabled=reset.disabled=false}
  })
 }
 async function sendInvite(player,sender,slug,mode,group,description=''){
@@ -403,7 +521,8 @@ async function pulse(){
  try{
   const busy=!!room||waiting||/^#(course|table|rejoindre)=/.test(location.hash)||(game==='rebond'&&location.hash.startsWith('#ensemble='))
   const list=!busy&&catalogue
-  const r=await api(list?'list':'pulse',{busy,group:list?.group??null})
+  const r=await api(list?'list':'pulse',{busy,group:list?.group??null,themes:!!list&&!gameThemes})
+  if(r.themes)gameThemes=r.themes
   me=r.player
   if(list&&list===catalogue)list.update(r)
   if(game==='demain-a-deux')showValleyPlayer(me?.name||r.sharedName)

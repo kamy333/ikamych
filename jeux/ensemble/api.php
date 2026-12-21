@@ -116,6 +116,9 @@ try {
         guardPair(pairMember($group,$id),'group',403);
         $out=['player'=>$me];
         if ($action==='list') {
+            if (!empty($d['themes'])) {
+                $out['themes']=require dirname(__DIR__).'/themes.php';
+            }
             $out['online']=$database->query_prepared('SELECT p.id,p.nickname AS name FROM game_pair_presence s
                 JOIN game_players p ON s.id=p.id WHERE p.suspended_at IS NULL AND p.password_hash IS NOT NULL
                 AND s.seen>UTC_TIMESTAMP()-INTERVAL 24 SECOND AND p.id<>?
