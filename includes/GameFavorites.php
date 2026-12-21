@@ -36,6 +36,13 @@ final class GameFavorites
         return array_keys($unique);
     }
 
+    /** Keep the catalogue's original order for games outside the current profile's favorites. */
+    public static function catalogOrder(array $games, ?int $player): array
+    {
+        $favorites = $player ? self::read($player) : [];
+        return array_keys(array_intersect_key(array_flip($favorites), $games) + $games);
+    }
+
     public static function change(int $player, string $action, string $game, ?string $before): array
     {
         global $database;

@@ -3,6 +3,7 @@ require_once dirname(__DIR__) . '/includes/GamePlayers.php';
 GamePlayers::secureSessionCookies();
 require_once dirname(__DIR__) . '/includes/initialize.php';
 require_once dirname(__DIR__) . '/includes/GameLanguage.php';
+require_once dirname(__DIR__) . '/includes/GameFavorites.php';
 require_once __DIR__ . '/esprit/catalogue.php';
 require_once __DIR__ . '/ateliers/catalogue.php';
 require_once __DIR__ . '/lac/catalogue.php';
@@ -10,7 +11,8 @@ require_once __DIR__ . '/lac/catalogue.php';
 header('Cache-Control: private, no-store');
 $liveAvailable = GamePlayers::available();
 $canManage = $liveAvailable && GamePlayers::canManage();
-$canWatch = $liveAvailable && (GamePlayers::player() !== null || $canManage);
+$catalogPlayer = $liveAvailable ? GamePlayers::player() : null;
+$canWatch = $liveAvailable && ($catalogPlayer !== null || $canManage);
 $liveToken = $canWatch ? GamePlayers::csrf() : null;
 
 $layout_context = 'public';
@@ -163,6 +165,10 @@ foreach (Lac::titles(espritLanguage()) as $slug => $title) {
     $lakeGames[$slug] = ['title'=>$title, 'description'=>Lac::DESCRIPTIONS[$slug][espritLanguage()]];
 }
 $games = ['defi-du-jour'=>$added['defi-du-jour'], 'ponte'=>$games['ponte'], 'jardin-des-tables'=>$games['jardin-des-tables']] + $lakeGames + $newGames + $games + $added;
+// Put profile favorites first before the browser paints the catalogue. Keep the
+// original positions so removing a star can restore the default order.
+$catalogPositions = array_flip(array_keys($games));
+$catalogOrder = GameFavorites::catalogOrder($games, $catalogPlayer['id'] ?? null);
 $themes = [
     'tous' => ['th', ['Tous', 'All', 'Todos'], array_keys($games)],
     ...(require __DIR__.'/themes.php'),
@@ -240,12 +246,13 @@ include NAVPUBLIC;
         </div>
     </div>
     <p id="games-empty" hidden><?= h(['Aucun jeu trouvé. Essaie un autre titre.', 'No games found. Try another title.', 'Nenhum jogo encontrado. Tente outro título.'][espritLanguage()]) ?></p>
-    <div class="ikamy-games__grid" id="games-grid">
-        <?php foreach ($games as $slug => $game) {
+    <div class="ikamy-games__grid" id="games-grid"<?= $catalogPlayer ? '' : ' data-guest' ?>>
+        <?php foreach ($catalogOrder as $slug) {
+            $game = $games[$slug];
             $game_url = '/jeux/' . rawurlencode($slug) . '/';
             $play_label = $game['play_label'] ?? ikamy_game_tr('Play ', 'Jouer à ') . $game['title'];
             ?>
-            <article data-game-slug="<?= h($slug) ?>" data-themes="<?= h(implode(' ', $tags[$slug])) ?>">
+            <article data-game-slug="<?= h($slug) ?>" data-catalog-index="<?= $catalogPositions[$slug] ?>" data-themes="<?= h(implode(' ', $tags[$slug])) ?>">
                 <a class="ikamy-games__card" href="<?php echo h($game_url); ?>"
                    aria-label="<?php echo h($play_label); ?>">
                     <img src="<?php echo h($game_url . ($game['preview'] ?? 'apercu.webp')); ?>" alt="" width="810" height="510" decoding="async">
@@ -330,7 +337,7 @@ include NAVPUBLIC;
 })();
 </script>
 <script src="/jeux/game-access.js?v=5" defer></script>
-<script src="/jeux/favoris.js?v=2" defer></script>
+<script src="/jeux/favoris.js?v=3" defer></script>
 <script src="/jeux/game-phrases.js?v=2" defer></script>
 <script src="/jeux/game-translations.js?v=14" defer></script>
 <script src="/jeux/game-language.js?v=21" defer></script>

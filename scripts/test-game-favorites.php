@@ -45,6 +45,10 @@ GameFavorites::change(1,'remove','regate-des-lanternes',null);
 GameFavorites::change(1,'move','solitaire',null);
 expectFavorites(GameFavorites::read(1)===['pacman','demain-a-deux','jardin-des-tables','solitaire']);
 expectFavorites(GameFavorites::read(2)===['rebond']);
+$catalog = array_flip(['ponte','rebond','solitaire','snake','pacman']);
+expectFavorites(GameFavorites::catalogOrder($catalog,1)===['pacman','solitaire','ponte','rebond','snake']);
+expectFavorites(GameFavorites::catalogOrder($catalog,2)===['rebond','ponte','solitaire','snake','pacman']);
+expectFavorites(GameFavorites::catalogOrder($catalog,null)===array_keys($catalog));
 try {
     GameFavorites::change(2,'move','pacman',null);
     throw new RuntimeException('Removed game was restored');
@@ -55,4 +59,5 @@ try {
 } catch (InvalidArgumentException $expected) {}
 expectFavorites(GameFavorites::read(2)===['rebond']);
 expectFavorites(GameFavorites::change(2,'remove','rebond',null)===[]);
+expectFavorites(GameFavorites::catalogOrder($catalog,2)===array_keys($catalog));
 echo count($games)." games, three languages, independent profiles, order and removal OK.\n";

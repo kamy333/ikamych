@@ -94,8 +94,12 @@
     open.setAttribute('aria-haspopup','dialog');
     open.setAttribute('aria-controls',drawer.id);
     const stars=new Map();
+    const cards=new Map();
     if (catalog) {
-        for(const card of catalog.querySelectorAll('article[data-game-slug]')) {
+        const original=[...catalog.querySelectorAll('article[data-game-slug]')];
+        original.sort((a,b)=>a.dataset.catalogIndex-b.dataset.catalogIndex);
+        for(const card of original) {
+            cards.set(card.dataset.gameSlug,card);
             const b=button('star','','star');
             b.translate=false; b.disabled=true;
             b.dataset.slug=card.dataset.gameSlug;
@@ -135,6 +139,19 @@
         b.disabled=!profile||!titles[slug];
         b.setAttribute('aria-pressed',String(on));
         describe(b,(on?w.remove:w.add)+' · '+(titles[slug]||slug));
+    }
+    function orderCatalog(favorites) {
+        // Move the existing cards so keyboard navigation follows both views
+        // and the search, theme and live-game controls keep their references.
+        let next=catalog.firstElementChild;
+        const active=document.activeElement;
+        for(const slug of new Set([...favorites,...cards.keys()])) {
+            const card=cards.get(slug);
+            if(!card)continue;
+            if(card===next)next=next.nextElementSibling;
+            else catalog.insertBefore(card,next);
+        }
+        if(catalog.contains(active)&&document.activeElement!==active)active.focus({preventScroll:true});
     }
     function row(slug,index,w) {
         const current=slug===game,title=titles[slug];
@@ -182,6 +199,7 @@
         describe(open,w.title+' · '+count);
         open.classList.toggle('gf-selected',items.includes(game));
         for(const [slug,b] of stars)mark(b,slug,w);
+        if(catalog && profile)orderCatalog(items);
         const header=node('div','gf-header');
         const heading=node('h2','gf-title',w.title);heading.id='ik-fav-title';
         header.append(symbol('star'),heading,node('span','gf-count',count));
@@ -240,7 +258,7 @@
         if(tabOnly)return profile?.id===0?items:[];
         try {
             const raw=JSON.parse(localStorage.getItem(guestKey)||'[]');
-            return Array.isArray(raw)?[...new Set(raw.filter(s=>typeof s==='string'&&Object.hasOwn(titles,s)))]:[];
+            return Array.isArray(raw)?[...new Set(raw.filter(s=>typeof s==='string'&&(cards.has(s)||Object.hasOwn(titles,s))))]:[];
         }catch{return []}
     }
     async function refresh(force=false) {
@@ -419,5 +437,6 @@
         retry(){return refresh(true)}
     };
     wide.addEventListener('change',place);
+    if(catalog?.hasAttribute('data-guest'))orderCatalog(guestList());
     place();refresh();
 })();
