@@ -69,9 +69,11 @@ function wire(id,fn,el=box){
   try{await fn(b)}catch(e){say(error(e),el)}finally{b.disabled=false}
  }
 }
-function close(){clearTimeout(timer);seq++;box?.close();waiting=false}
+let updatePickerFavorites=null
+document.addEventListener('game-favorites-change',()=>updatePickerFavorites?.())
+function close(){clearTimeout(timer);seq++;updatePickerFavorites=null;box?.close();waiting=false}
 function panel(title,html,onClose=close){
- shell();clearTimeout(timer);seq++
+ shell();clearTimeout(timer);seq++;updatePickerFavorites=null
  box.innerHTML=`<div class="kicker">${esc(games[game]||'iKamy')} · DUO</div>${btn('close','×','close')}<h2 id="pair-title">${title}</h2>${html}<div role="status"></div>`
  get('close').setAttribute('aria-label','Fermer');wire('close',onClose)
  if(!box.open)box.showModal()
@@ -244,6 +246,9 @@ function chooseGame(player,sender){
  const searchText=t('Rechercher un jeu','Find a game','Buscar jogo')
  const question=t('À quel jeu voulez-vous jouer ?','Which game would you like to play?','Qual jogo vocês querem jogar?')
  const inviteText=t('Envoyer l’invitation','Send invitation','Enviar convite')
+ const favoritesText=t('Favoris','Favorites','Favoritos')
+ const star='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.4l3 6.1 6.7 1-4.85 4.74 1.15 6.7-6-3.16-6 3.16 1.15-6.7L2.3 9.5l6.7-1z"/></svg>'
+ const noMatch=t('Aucun jeu trouvé. Essaie un autre titre ou change de thème.','No games found. Try a different title or theme.','Nenhum jogo encontrado. Tente outro título ou tema.')
  panel(t('Inviter '+name,'Invite '+name,'Convidar '+name),`<style>
  #pair-flow[open]:has(.pick-list){display:flex;flex-direction:column;width:min(490px,95vw);max-height:min(720px,92dvh);margin:max(4dvh,(100dvh - 720px)/2) auto auto;padding:21px 22px 16px}
  #pair-title{margin:6px 20px 16px 0;overflow-wrap:anywhere}
@@ -262,16 +267,25 @@ function chooseGame(player,sender){
   .pick-themes{display:grid;grid-template-columns:repeat(4,1fr)}
   .pick-themes button:first-child{grid-column:span 2}
  }
- .pick-meta{display:flex;justify-content:space-between;align-items:center;min-height:36px;gap:8px;color:#496376;font-size:14px}
+ .pick-meta{display:flex;align-items:center;gap:8px;color:#496376;font-size:14px;margin:7px 0;flex:none;flex-wrap:wrap}
+ .pick-meta output{margin-left:auto}
  .pick-meta button{width:auto;min-height:32px;font-size:14px;border:0;background:none;margin:0;padding:2px;color:#076654;text-decoration:underline;text-underline-offset:3px}
+ #pick-favorites{gap:6px;min-height:36px;border:1px solid #c6d6df;border-radius:18px;padding:4px 11px;text-decoration:none;color:#15344b;background:white}
+ #pick-favorites svg{width:17px;height:17px;fill:#ffc842;stroke:#925300}
+ #pick-favorites[aria-pressed=true]{background:#fff1bf;border-color:#aa6406;color:#694000}
+ #pick-favorites:hover,.pick-star:hover{background:#fff6db}
+ .pick-star{margin:0 3px 0 0;width:42px;min-height:42px;flex:none;background:transparent;border:0;border-radius:50%;padding:0}
+ .pick-star svg{color:#647b8c}
+ .pick-star[aria-pressed=true] svg{fill:#ffc842;stroke:#a96200}
  .pick-list{margin:0;border:0;min-width:0;min-height:74px;overflow:auto;overscroll-behavior:contain;padding:3px;scroll-padding:5px}
- .pick-mode{display:flex;gap:12px;align-items:center;margin:0 0 7px;padding:8px 10px;border:1.5px solid #cedee4;border-radius:14px;cursor:pointer;background:white;overflow-wrap:anywhere}
- .pick-mode:last-of-type{margin-bottom:0}
+ .pick-row{display:flex;align-items:center;margin-bottom:7px;border:1.5px solid #cedee4;border-radius:14px;background:white}
+ .pick-row:last-of-type{margin-bottom:0}
+ .pick-mode{display:flex;flex:1;min-width:0;gap:12px;align-items:center;margin:0;padding:8px 10px;cursor:pointer;overflow-wrap:anywhere}
  .pick-mode img{width:70px;height:50px;object-fit:cover;border-radius:9px}
  .pick-mode b{font-size:16px}.pick-mode span{font-size:13px;margin:0}
  .pick-mode input{width:18px;min-height:18px;flex-shrink:0;accent-color:#076654;margin:0 0 0 auto}
- .pick-mode:hover,.pick-mode:has(:checked){background:#e6f7ef;border-color:#0b7661}
- .pick-mode:has(:focus-visible){outline:3px solid #eca423}
+ .pick-row:has(.pick-mode:hover,:checked){background:#e6f7ef;border-color:#0b7661}
+ .pick-row:has(input:focus-visible){outline:3px solid #eca423}
  .pick-empty{text-align:center;color:#496376;margin:18px 0}
  .pick-list+[data-btn=send]{flex:none;margin-top:12px}
  @media(max-width:460px),(max-height:520px){
@@ -282,13 +296,17 @@ function chooseGame(player,sender){
   .pick-mode{gap:9px;padding:7px 9px}
   .pick-mode img{width:56px;height:42px}
   .pick-mode b{font-size:15px}
+  .pick-meta{gap:5px;font-size:12px}
+  .pick-meta button{font-size:12px}
+  #pick-favorites{padding-inline:7px;gap:4px}
  }
  @media(max-height:480px){
   .kicker{display:none}
   .close{top:3px;right:9px;margin:0}
   #pair-title{font-size:18px;margin:0 32px 10px 0}
   #pick-toggle,#pick-search,.pick-list+[data-btn=send]{min-height:38px;padding-block:6px}
-  .pick-meta{min-height:30px}
+  .pick-meta{margin:2px 0}
+  #pick-favorites{min-height:30px}
   .pick-list+[data-btn=send]{margin-top:6px}
   .pick-themes{margin-top:3px;max-height:54px;flex-wrap:nowrap}
   .pick-themes button{padding:4px 7px;font-size:12px}
@@ -309,41 +327,52 @@ function chooseGame(player,sender){
   <button type="button" data-theme="" aria-pressed="true">${all}</button>
   ${themes.map(([id,[,labels]])=>`<button type="button" data-theme="${esc(id)}" aria-pressed="false">${esc(t(...labels))}</button>`).join('')}
  </div>
- <div class="pick-meta"><output aria-live="polite"></output>${btn('reset',t('Réinitialiser','Reset','Limpar filtros'))}</div>
- <div class="pick-list" id="pick-results" role="radiogroup" aria-label="${question}">
- ${modes.map(([slug,mode,label],i)=>`<label class="pick-mode"><img src="/jeux/${slug}/apercu.webp" alt=""><div><b>${esc(games[slug])}</b><span>${label}</span></div><input type="radio" name="pair-choice" value="${i}" data-game="${slug}" data-mode="${mode}"></label>`).join('')}
- <p class="pick-empty" hidden>${t('Aucun jeu trouvé. Essaie un autre titre ou change de thème.','No games found. Try a different title or theme.','Nenhum jogo encontrado. Tente outro título ou tema.')}</p>
+ <div class="pick-meta">
+  <button type="button" id="pick-favorites" aria-pressed="false" aria-controls="pick-results">${star}${favoritesText} <b></b></button>
+  <output aria-live="polite"></output>${btn('reset',t('Réinitialiser','Reset','Limpar filtros'))}
+ </div>
+ <div class="pick-list" id="pick-results" role="group" aria-label="${question}">
+ ${modes.map(([slug,mode,label],i)=>`<div class="pick-row">
+  <label class="pick-mode"><img src="/jeux/${slug}/apercu.webp" alt=""><div><b>${esc(games[slug])}</b><span>${label}</span></div><input type="radio" name="pair-choice" value="${i}" data-game="${slug}" data-mode="${mode}"></label>
+  <button type="button" class="pick-star">${star}</button>
+ </div>`).join('')}
+ <p class="pick-empty" hidden></p>
  </div>
  ${btn('send',inviteText,'main')}`)
  const send=get('send'),results=box.querySelector('#pick-results')
  const search=box.querySelector('#pick-search'),toggle=box.querySelector('#pick-toggle')
  const choices=box.querySelector('#pick-themes')
- const rows=Array.from(results.querySelectorAll('.pick-mode')),reset=get('reset')
+ const rows=Array.from(results.querySelectorAll('.pick-row')),reset=get('reset')
+ const favorites=box.querySelector('#pick-favorites')
  const normalize=s=>searchKey(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim()
- let theme=''
+ let theme='',onlyFavorites=false,items=[]
  function updateSelection(){
   const selected=results.querySelector(':checked')
-  send.disabled=!selected
+  send.disabled=results.inert||!selected
   send.textContent=selected?.dataset.mode==='table'?t('Préparer l’invitation','Set up invitation','Preparar convite'):inviteText
   say('')
  }
- function filter(){
+ function filter(scroll=true){
   const tokens=normalize(search.value).split(' ')
   const slugs=gameThemes?.[theme]?.[2]
   let count=0
   rows.forEach((row,i)=>{
    const [slug]=modes[i]
    const text=normalize([games[slug],row.querySelector('b').textContent,row.querySelector('span').textContent].join(' '))
-   row.hidden=!!(slugs&&!slugs.includes(slug))||!tokens.every(word=>text.includes(word))
+   row.hidden=(onlyFavorites&&!items.includes(slug))||!!(slugs&&!slugs.includes(slug))||!tokens.every(word=>text.includes(word))
    const radio=row.querySelector('input')
    radio.disabled=row.hidden
    if(row.hidden)radio.checked=false
    else count++
   })
-  results.scrollTop=0
-  results.querySelector('.pick-empty').hidden=count>0
+  if(scroll)results.scrollTop=0
+  const empty=results.querySelector('.pick-empty')
+  empty.hidden=count>0
+  if(!count)empty.textContent=onlyFavorites&&!items.length
+   ?t('Aucun favori disponible en duo. Désactive le filtre Favoris et touche l’étoile d’un jeu pour l’ajouter.','No favorites available in Duo. Turn off Favorites and select the star beside a game to add it.','Nenhum favorito disponível em dupla. Desative Favoritos e toque na estrela de um jogo para adicioná-lo.')
+   :noMatch
   box.querySelector('output').textContent=count+' '+t('choix',count===1?'choice':'choices',count===1?'opção':'opções')
-  reset.hidden=!theme&&!search.value
+  reset.hidden=!theme&&!search.value&&!onlyFavorites
   toggle.classList.toggle('active',!!theme)
   const caption=theme?t(...gameThemes[theme][1]):themeText
   toggle.querySelector('b').textContent=caption
@@ -361,20 +390,62 @@ function chooseGame(player,sender){
   expand(false);filter();toggle.focus()
  }
  reset.onclick=()=>{
-  search.value='';theme=''
+  search.value='';theme='';onlyFavorites=false
+  sortFavorites()
   expand(false);filter();search.focus()
  }
- search.oninput=filter
+ search.oninput=()=>filter()
  search.onkeydown=e=>{
   if(e.key==='ArrowDown'||e.key==='Enter'){
    e.preventDefault()
-   const first=results.querySelector('.pick-mode:not([hidden]) input')
+   const first=results.querySelector('.pick-row:not([hidden]) input')
    if(e.key==='Enter')first?.click()
    first?.focus()
   }
  }
  results.onchange=updateSelection
- filter()
+ function sortFavorites(){
+  favorites.setAttribute('aria-pressed',String(onlyFavorites))
+  const rank=row=>items.indexOf(row.querySelector('input').dataset.game)
+  const ordered=onlyFavorites?[...rows].sort((a,b)=>rank(a)-rank(b)):rows
+  results.prepend(...ordered)
+ }
+ updatePickerFavorites=()=>{
+  const list=window.ikamyFavorites?.list(sender)
+  items=(list||[]).filter(slug=>modes.some(([game])=>game===slug))
+  favorites.querySelector('b').textContent=list?items.length:''
+  rows.forEach((row,i)=>{
+   const slug=modes[i][0],button=row.querySelector('.pick-star'),on=items.includes(slug)
+   button.disabled=!list
+   button.setAttribute('aria-pressed',String(on))
+   const action=on?t('Retirer des favoris','Remove from favorites','Remover dos favoritos'):t('Ajouter aux favoris','Add to favorites','Adicionar aos favoritos')
+   button.title=action+' · '+(window.gameLanguage?.translate(games[slug])||games[slug])
+   button.setAttribute('aria-label',button.title)
+  })
+  if(onlyFavorites){
+   if(!list)onlyFavorites=false
+   sortFavorites()
+  }
+  filter(false)
+ }
+ favorites.onclick=async()=>{
+  if(!window.ikamyFavorites?.list(sender)){
+   await window.ikamyFavorites?.retry()
+   if(!results.isConnected||!box.open)return
+   if(!window.ikamyFavorites?.list(sender))return say(t('Favoris indisponibles. Réessaie.','Favorites unavailable. Try again.','Favoritos indisponíveis. Tente novamente.'))
+  }
+  onlyFavorites=!onlyFavorites
+  expand(false);sortFavorites();filter()
+ }
+ rows.forEach((row,i)=>{
+  row.querySelector('.pick-star').onclick=async()=>{
+   const saved=await window.ikamyFavorites.toggle(sender,modes[i][0])
+   if(!results.isConnected||!box.open)return
+   if(!saved)say(t('Modification non enregistrée. Réessaie.','Change not saved. Try again.','Alteração não salva. Tente novamente.'))
+   else if(row.hidden)favorites.focus()
+  }
+ })
+ updatePickerFavorites()
  if(matchMedia('(pointer:fine)').matches)search.focus({preventScroll:true})
  wire('send',async()=>{
   const [slug,mode,label]=modes[results.querySelector(':checked').value]
@@ -388,10 +459,10 @@ function chooseGame(player,sender){
    location.assign(url.href)
    return
   }
-  results.inert=search.disabled=toggle.disabled=reset.disabled=true
+  results.inert=search.disabled=toggle.disabled=favorites.disabled=reset.disabled=true
   expand(false)
   try{await sendInvite(player,sender,slug,mode,group,label)}
-  finally{results.inert=search.disabled=toggle.disabled=reset.disabled=false}
+  finally{results.inert=search.disabled=toggle.disabled=favorites.disabled=reset.disabled=false}
  })
 }
 async function sendInvite(player,sender,slug,mode,group,description=''){

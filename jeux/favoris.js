@@ -222,6 +222,7 @@
         }
         panel.replaceChildren(...children);
         panel.setAttribute('aria-busy',String(saving));
+        document.dispatchEvent(new Event('game-favorites-change'));
         const list=panel.querySelector('.gf-list');
         if(list)list.scrollTop=scroll;
         if(focus){
@@ -281,7 +282,7 @@
         if(saving){
             // Preserve quick selections made on different cards while the server is replying.
             if(action!=='move'&&!pending.some(edit=>edit[1]===slug))pending.push([action,slug,before]);
-            return;
+            return true;
         }
         const who=profile;
         const previous=items.indexOf(slug);
@@ -302,6 +303,7 @@
             if(action==='move')message=titles[slug]+' · '+(items.indexOf(slug)+1)+' / '+items.length;
             else message=(action==='add'?w.added:w.removed)+' · '+titles[slug];
             if(tabOnly&&!who.id)message=w.local;
+            return true;
         }catch(e){
             message=[403,409].includes(e.status)?words().changed:words().saveError;
             pending.length=0;queued=true;
@@ -406,6 +408,16 @@
         });
     }
     document.addEventListener('game-language-change',()=>{render();refresh(true)});
+    // The Duo picker uses the same ordered list and save path as the catalogue.
+    // A guest list or a previous profile must never populate a player's invitation.
+    window.ikamyFavorites={
+        list(id){return id && id===profile?.id ? items.slice() : null},
+        toggle(id,slug){
+            if(!id || id!==profile?.id)return false;
+            return change(items.includes(slug)?'remove':'add',slug);
+        },
+        retry(){return refresh(true)}
+    };
     wide.addEventListener('change',place);
     place();refresh();
 })();

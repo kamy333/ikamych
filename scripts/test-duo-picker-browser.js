@@ -9,6 +9,8 @@ async page => {
   const send = p.locator('#pair-flow [data-btn="send"]');
   const reset = p.locator('#pair-flow [data-btn="reset"]');
   const toggle = p.locator('#pick-toggle');
+  const favorites = p.locator('#pick-favorites');
+  const star = slug => p.locator('.pick-row:visible:has(input[data-game="'+slug+'"]) .pick-star').first();
   const pick = async theme => {
     await toggle.click();
     await p.locator('#pick-themes [data-theme="'+theme+'"]').click();
@@ -16,6 +18,17 @@ async page => {
   let invitation;
   try {
     p.setDefaultTimeout(6000);
+    const items = ['ponte','riviera-rush','sprint-calcul'];
+    await p.route('**/favoris.php',async route => {
+      if (route.request().method()==='POST') {
+        const {action,game,player} = route.request().postDataJSON();
+        check(player===1,'Edit the current profile only');
+        if (action==='add') items.push(game);
+        if (action==='remove') items.splice(items.indexOf(game),1);
+      }
+      const titles = {ponte:'Ponte',rebond:'Rebond','riviera-rush':'Riviera Rush','sprint-calcul':'Sprint calcul'};
+      return route.fulfill({json:{id:1,nickname:'Alice',titles,items}});
+    });
     await p.route('**/ensemble/api.php',async route => {
       const data = route.request().postDataJSON();
       if (data.action==='invite') {
@@ -47,6 +60,25 @@ async page => {
       await toggle.tap();
     }
     await p.setViewportSize({width:390,height:844});
+    await favorites.locator('b',{hasText:'2'}).waitFor();
+    await favorites.tap();
+    check((await visible.locator('b').allTextContents()).join('|')==='Riviera Rush|Riviera Rush|Sprint calcul',
+      'Keep favorite order and both modes, omit solo games');
+    await pick('arcade');
+    await search.fill('classe');
+    check(await visible.count()===1,'Combine favorites, theme and search');
+    await visible.tap();
+    await star('riviera-rush').tap();
+    await favorites.locator('b',{hasText:'1'}).waitFor();
+    check(await visible.count()===0 && await send.isDisabled(),'Removed favorite cannot be sent');
+    await reset.tap();
+    check(await visible.count()===count && await favorites.getAttribute('aria-pressed')==='false','Reset filters');
+    await star('rebond').tap();
+    await p.locator('.gf-star[data-slug=rebond][aria-pressed=true]').waitFor({state:'attached'});
+    check(await send.isDisabled() && !invitation,'A star does not select a game or invite anyone');
+    await favorites.tap();
+    check((await visible.locator('b').allTextContents()).join('|')==='Sprint calcul|Rebond','Added game last');
+    await reset.tap();
     await search.fill('ECHOS leman');
     check(await visible.count()===1,'Case and accents');
     await visible.tap();
