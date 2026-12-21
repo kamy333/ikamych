@@ -18,7 +18,7 @@
   'echos-du-leman':['Survole un point pour sonder, puis le site à explorer.','Hover to scan, then hover over the dive site.','Passe o mouse sobre um ponto para sondar e depois sobre o destino.'],
   'canaux-des-alpes':['Survole une vanne pour inverser le courant.','Hover over a gate to reverse the water flow.','Pare o mouse sobre a comporta para inverter a corrente.'],
   'chrono-des-cols':['Déplace le pointeur pour tourner, descends pour freiner.','Move sideways to steer and down to brake.','Mova para os lados para dirigir e para baixo para frear.'],
-  'billard-des-cantons':['Survole un numéro ou « Aide au tir ». Quand la ligne devient verte, survole « Tirer ».','Rest on a number or Shot help. When the line turns green, rest on Shoot.','Pare em um número ou em Ajuda. Quando a linha ficar verde, pare sobre Tacada.'],
+  'billard-des-cantons':['Survole une bille, puis le trou ou sa lettre de A à F. Vérifie la visée et survole « Tirer ».','Rest on a ball and then on the pocket or its letter A–F. Check the aim and rest on Shoot.','Pare sobre uma bola e depois sobre a caçapa ou sua letra de A a F. Confira a mira e pare sobre Tacada.'],
   'lac-aux-miroirs':['Survole un miroir pour le tourner.','Rest on a mirror to turn it.','Pare sobre o espelho para girar.'],
   'regate-des-lanternes':['Pointe la destination pour piloter. Reviens sur le bateau pour ralentir.','Point to steer. Move back over the boat to slow down.','Aponte para pilotar. Volte ao barco para desacelerar.'],
   'port-azur':['Survole « Aller au repère » à chaque étape. Le tir auto se règle dans Commandes et aides.','Hover over “Drive to marker” at each stop. Set automatic fire in Controls and assistance.','Passe o mouse sobre “Ir até o marcador” a cada etapa. Ajuste o disparo automático em Controles e assistência.'],
@@ -37,7 +37,7 @@
    case 'echos-du-leman':return t('Touche un point pour sonder, puis un site pour plonger.','Tap to scan, then tap to dive.','Toque para sondar e depois para mergulhar.');
    case 'canaux-des-alpes':return t('Touche une vanne pour inverser le courant.','Tap a gate to reverse the flow.','Toque na comporta para inverter a corrente.');
    case 'chrono-des-cols':return t('Glisse pour tourner. Descends pour freiner.','Drag to steer. Move down to brake.','Arraste para dirigir. Desça para frear.');
-   case 'billard-des-cantons':return t('Touche ta cible puis choisis la force et tire.','Tap a target, choose power and shoot.','Toque no alvo, escolha a força e jogue.');
+   case 'billard-des-cantons':return t('Touche une bille, puis un trou de A à F et enfin « Tirer ».','Tap a ball, then a pocket A–F and finally Shoot.','Toque em uma bola, depois na caçapa de A a F e por fim em Tacada.');
    case 'lac-aux-miroirs':return t('Touche les miroirs pour les tourner.','Tap mirrors to turn them.','Toque nos espelhos para girar.');
    case 'regate-des-lanternes':return t('Touche une destination ou glisse le doigt pour piloter.','Tap a destination or drag to steer.','Toque no destino ou arraste para pilotar.');
    case 'port-azur':return t('Tiens ton téléphone en paysage. Garde ↑ enfoncée pour accélérer et utilise ← ou → avec l’autre pouce. Maintiens ↓ pour freiner puis reculer. Pour laisser le GPS conduire, touche la carte ou le bouton doré. Touche Tirer pour viser le drone le plus proche.',

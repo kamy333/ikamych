@@ -8,6 +8,7 @@ const maps=[
 ]
 const holes=[[0,5,10,14,18,21],[0,3,7,11,16,20],[0,3,7,10,14,18]]
 const colors=['#fff9e8','#ffc126','#2889ea','#f34845','#9460f3','#ff7a23','#101729']
+const letters='ABCDEF'
 const R=16.5, DT=1/120
 export const tables=maps.map((m,i)=>{
   const edges=m.map(([x,y],j)=>{
@@ -48,7 +49,7 @@ function revive(balls,stage){
 }
 // Fixed steps and a recorded path keep remote players and the shot preview in sync.
 export function simulate(stage,start,angle,power,animate=true){
-  const table=tables[stage],balls=start.map(b=>({...b})),frames=[],events=[],sunk=[]
+  const table=tables[stage],balls=start.map(b=>({...b})),frames=[],events=[],sunk=[],potted=[]
   let first=null
   balls[0].vx=power*11*Math.cos(angle);balls[0].vy=power*11*Math.sin(angle)
   for(let k=0;k<1000;k++){
@@ -56,7 +57,10 @@ export function simulate(stage,start,angle,power,animate=true){
     for(const b of balls){
       if(b.out)continue
       b.x+=b.vx*DT;b.y+=b.vy*DT
-      if(bank(b,table,true)){events.push([k,680]);sunk.push(b.i);continue}
+      if(bank(b,table,true)){
+        potted[b.i]=table.pockets.findIndex(h=>dist(b,h)<24)
+        events.push([k,680]);sunk.push(b.i);continue
+      }
       const speed=Math.hypot(b.vx,b.vy),q=speed>0?Math.max(0,.994-91*DT/speed):0
       b.vx*=q;b.vy*=q
       if(q)motion=true
@@ -83,7 +87,50 @@ export function simulate(stage,start,angle,power,animate=true){
   const fault=sunk.includes(0),black=sunk.includes(6)
   const win=black&&!fault&&balls.every(b=>!b.i||b.out)&&sunk.at(-1)===6
   if(fault)revive(balls,stage)
-  return {balls,sunk,first,fault,black,win,keep:black?win:!fault&&sunk.length>0,frames,events}
+  return {balls,sunk,potted,first,fault,black,win,keep:black?win:!fault&&sunk.length>0,frames,events}
+}
+
+// The white ball's centre must be one ball diameter behind the target at impact.
+function pocketLine(cue,b,h){
+  const d=dist(b,h),x=(h.x-b.x)/d,y=(h.y-b.y)/d
+  const ghost={x:b.x-x*R*2,y:b.y-y*R*2}
+  const a=Math.atan2(ghost.y-cue.y,ghost.x-cue.x)
+  const k=Math.cos(a)*x+Math.sin(a)*y
+  return {a,k,d,travel:dist(ghost,cue)}
+}
+
+function matchesPocket(result,wanted,pocket){
+  return result.keep&&result.first===wanted&&result.potted[wanted]===pocket
+}
+
+export function pocketShot(stage,balls,wanted,pocket){
+  const {a,k,travel}=pocketLine(balls[0],balls[wanted],tables[stage].pockets[pocket])
+  // Try nearby contacts too: the first collision occurs on a discrete physics step.
+  // Never substitute a pot on a different ball or in a different pocket.
+  let fallback=null
+  for(const offset of [0,-1,1,-2,2,-4,4]){
+    const angle=a+Math.atan2(offset,Math.max(33,travel))
+    for(const p of [70,85,100,50,30]){
+      const result=simulate(stage,balls,angle,p,false)
+      if(matchesPocket(result,wanted,pocket))return {a:angle,p}
+      if(!fallback&&result.first===wanted&&!result.fault&&!result.black&&result.potted[wanted]===undefined){
+        fallback={a:angle,p}
+      }
+    }
+    if(k<=0)break
+  }
+  // On the irregular tables a cushion can redirect a cut towards the requested hole.
+  const cue=balls[0],b=balls[wanted]
+  const centre=Math.atan2(b.y-cue.y,b.x-cue.x)
+  const arc=Math.asin(Math.min(1,2*R/dist(cue,b)))
+  for(let i=-8;i<=8;i++){
+    const angle=centre+arc*i/9
+    for(const p of [70,85,100]){
+      const result=simulate(stage,balls,angle,p,false)
+      if(matchesPocket(result,wanted,pocket))return {a:angle,p}
+    }
+  }
+  return fallback||{a,p:70}
 }
 
 // Aim for the contact point behind a colour. Verify the line against the cushions
@@ -94,11 +141,8 @@ export function suggest(stage,balls,wanted=null){
   const shots=[]
   for(const b of targets)for(const h of tables[stage].pockets){
     if(wanted!==null&&wanted!==b.i)continue
-    const d=dist(b,h),x=(h.x-b.x)/d,y=(h.y-b.y)/d
-    const ghost={x:b.x-x*R*2,y:b.y-y*R*2}
-    const a=Math.atan2(ghost.y-cue.y,ghost.x-cue.x)
-    const k=Math.cos(a)*x+Math.sin(a)*y
-    if(k>.3)shots.push({a,cost:dist(ghost,cue)+d/k})
+    const {a,k,d,travel}=pocketLine(cue,b,h)
+    if(k>.3)shots.push({a,cost:travel+d/k})
   }
   for(const {a} of shots.sort((a,b)=>a.cost-b.cost)){
     for(const p of [50,70,85,100]){
@@ -183,7 +227,7 @@ function ball(c,b){
   }
   ellipse(c,x-6,y-10,5,2.4,'#fffc',null,1,-.4)
 }
-function guide(c,table,balls,a,power,locked){
+function guide(c,table,balls,a,power,locked,showImpact=true){
   const b=balls[0],ux=Math.cos(a),uy=Math.sin(a)
   const probe={x:b.x,y:b.y,vx:ux,vy:uy}
   const line=[[b.x,b.y]]
@@ -192,6 +236,7 @@ function guide(c,table,balls,a,power,locked){
     probe.x+=probe.vx*2;probe.y+=probe.vy*2
     const hit=balls.find(o=>o.i&&!o.out&&dist(probe,o)<R*2)
     if(hit){
+      if(!showImpact)break
       const angle=Math.atan2(hit.y-probe.y,hit.x-probe.x)
       c.save();c.translate(hit.x,hit.y);c.rotate(angle)
       path(c,[[20,0],[90,0]],null,'#233328',7)
@@ -237,10 +282,33 @@ export class Pool {
   unlock(){
     this.locked=false;this.drag=this.hover=this.snap=this.preview=null
   }
-  lock(wanted=null){
+  lock(wanted=null,pocket=null){
     this.locked=true;this.hover=this.drag=this.snap=null
-    const {first,fault,black,win}=simulate(this.g.level,this.balls,this.angle,this.power,false)
-    this.preview={first,fault,black,win,wanted}
+    const result=simulate(this.g.level,this.balls,this.angle,this.power,pocket!==null)
+    const {first,fault,black,win}=result
+    const matched=pocket!==null&&matchesPocket(result,wanted,pocket)
+    // A successful shot may use a cushion. Draw the simulated path rather than a
+    // straight line through the rail or the other balls.
+    const route=[]
+    if(matched){
+      let last=this.balls[wanted]
+      route.push([last.x,last.y])
+      for(const frame of result.frames){
+        const b=frame[wanted]
+        if(dist(last,b)>4){route.push([b.x,b.y]);last=b}
+        if(b.out)break
+      }
+    }
+    this.preview={first,fault,black,win,wanted,pocket,matched,route}
+  }
+  get target(){return this.aided?this.preview?.wanted:null}
+  choosePocket(pocket){
+    if(!this.ready||!this.target)return
+    const wanted=this.target
+    const shot=pocketShot(this.g.level,this.balls,wanted,pocket)
+    this.angle=shot.a;this.power=shot.p
+    this.lock(wanted,pocket)
+    this.g.render()
   }
   handle(k){
     if(!this.ready)return
@@ -256,6 +324,8 @@ export class Pool {
       this.unlock()
     }
     if(k==='aim')this.unlock()
+    if(/^pocket[0-5]$/.test(k))return this.choosePocket(Number(k.slice(6)))
+    if(k==='guide'&&this.preview?.pocket!=null)return this.choosePocket(this.preview.pocket)
     if(k==='guide'||/^ball[1-6]$/.test(k)){
       const wanted=k==='guide'?null:Number(k.slice(4))
       if(wanted&&(this.balls[wanted].out||wanted===6&&!this.blackReady))return
@@ -264,11 +334,11 @@ export class Pool {
     }
     if(k==='left'||k==='right'){
       this.angle=(this.angle+(k==='left'?-1:1)*(this.aided ? .005 : .012))%TAU
-      this.lock()
+      this.lock(this.preview?.wanted,this.preview?.pocket)
     }
     if(k.startsWith('power')){
       this.power=clamp(+k.slice(5),10,100)
-      if(this.locked)this.lock(this.preview.wanted)
+      if(this.locked)this.lock(this.preview.wanted,this.preview.pocket)
     }
     this.g.render()
   }
@@ -296,9 +366,13 @@ export class Pool {
       const s=this.anim;s.time+=dt
       while(s.events.length&&s.events[0][0]<=s.time*120)this.g.sound(s.events.shift()[1],.08)
       if(s.time*60>=s.frames.length){this.finish();this.g.render()}
-    }else if(this.hover&&this.ready&&!this.locked){
+    }else if(this.hover&&this.ready){
       this.hover.age+=dt
       if(this.hover.age>=this.g.delay){
+        if(this.hover.pocket!=null){
+          this.g.sound(490)
+          return this.choosePocket(this.hover.pocket)
+        }
         this.lock(this.snap?.i)
         this.g.sound(490);this.g.render()
       }
@@ -329,6 +403,18 @@ export class Pool {
   pointer(type,p){
     if(type==='leave'||type==='cancel'){this.hover=this.drag=this.snap=null;return}
     if(!this.ready)return
+    if(this.target&&(type==='down'||type==='move'&&this.g.assist&&!p.touch&&!p.buttons)){
+      const holes=tables[this.g.level].pockets
+      const radius=clamp(38*(p.scale||1),36,58)
+      const pocket=holes.reduce((best,h,i)=>dist(h,p)<(best<0?radius:dist(holes[best],p))?i:best,-1)
+      if(pocket>=0){
+        if(type==='down')return this.choosePocket(pocket)
+        if(pocket===this.preview.pocket)this.hover=null
+        else if(this.hover?.pocket!==pocket)this.hover={...holes[pocket],pocket,age:0}
+        return
+      }
+      this.hover=null
+    }
     if(type==='down'){
       // A press fixes the direction immediately. A shaky release cannot fire.
       if(this.aided||this.g.assist){
@@ -356,12 +442,32 @@ export class Pool {
   }
   draw(c){
     c.drawImage(this.bg,0,0,900,600)
-    if(!this.anim&&!this.done&&(!this.g.running||this.ready))guide(c,tables[this.g.level],this.balls,this.angle,this.power,this.locked)
+    if(!this.anim&&!this.done&&(!this.g.running||this.ready))guide(c,tables[this.g.level],this.balls,this.angle,this.power,this.locked,!this.preview?.matched)
+    if(this.ready&&this.target){
+      const {pocket,matched}=this.preview,holes=tables[this.g.level].pockets
+      const b=this.balls[this.target]
+      const tint=matched?'#78ffda':'#ffd072'
+      if(pocket!==null){
+        const h=holes[pocket]
+        const line=matched?this.preview.route:[[b.x,b.y],[h.x,h.y]]
+        c.save();c.setLineDash(matched?[10,5]:[3,10])
+        path(c,line,null,'#081723',6)
+        path(c,line,null,tint,3)
+        c.restore()
+      }
+      dot(c,b.x,b.y,R+6,null,tint,4)
+      holes.forEach(({x,y},i)=>{
+        const active=i===pocket
+        dot(c,x,y,active?29:23,active?tint:'#071728',active?'#ffffff':'#ffe6a3',active?4:2)
+        label(c,letters[i],x,y+1,active?32:27,active?'#122634':'#fff4ce',950)
+      })
+    }
     const balls=this.anim?.frames[Math.floor(this.anim.time*60)]||this.balls
     for(const b of balls)ball(c,b)
-    if(this.hover&&this.ready&&!this.locked){
-      dot(c,this.hover.x,this.hover.y,28,null,'#102431',7)
-      circleTime(c,this.hover.x,this.hover.y,28,this.hover.age/this.g.delay)
+    if(this.hover&&this.ready){
+      const r=this.hover.pocket==null?28:38
+      dot(c,this.hover.x,this.hover.y,r,null,'#102431',7)
+      circleTime(c,this.hover.x,this.hover.y,r,this.hover.age/this.g.delay)
     }
   }
   score(i){
@@ -372,9 +478,10 @@ export class Pool {
   }
   touchTip(){
     if(this.g.running&&!this.ready)return this.tip()
+    if(this.target)return this.tip()
     return this.locked
       ?T('Visée fixée. Touche « Tirer » ou change de cible.','Aim locked. Tap Shoot or change targets.','Mira fixa. Toque em Tacada ou mude de alvo.')
-      :T('Touche une bille ou son numéro, puis « Tirer ».','Tap a ball or its number, then Shoot.','Toque na bola ou no número e depois em Tacada.')
+      :T('Touche une bille, puis un trou de A à F et enfin « Tirer ».','Tap a ball, a pocket A–F, then Shoot.','Toque na bola, na caçapa de A a F e em Tacada.')
   }
   tip(){
     if(!this.g.running)return this.g.assist
@@ -382,17 +489,30 @@ export class Pool {
       :T('Pour jouer sans appuyer, laisse la souris sur « Sans clic » pendant 2 secondes.','Rest on No clicks for 2 seconds to play without clicking.','Para jogar sem clicar, pare o mouse em Sem cliques por 2 segundos.')
     if(this.anim)return T('Les billes roulent…','Balls in motion…','Bolas em movimento…')
     if(this.g.running&&!this.ready)return this.g.wait()
+    if(this.target&&this.preview.pocket===null)return this.g.assist
+      ?T('Survole le trou voulu ou sa lettre de A à F. La canne se place toute seule.','Rest on the pocket or its letter A–F. The cue lines up automatically.','Pare sobre a caçapa ou sua letra de A a F. O taco se alinha sozinho.')
+      :T('Choisis un trou sur le tapis ou sa lettre de A à F. La canne se place toute seule.','Choose a pocket on the table or its letter A–F. The cue lines up automatically.','Escolha uma caçapa na mesa ou sua letra de A a F. O taco se alinha sozinho.')
+    if(this.target&&!this.preview.matched)return T('Le coup est incertain. Essaie un autre trou ou ajuste avec ↶ ↷.','Uncertain shot. Try another pocket or adjust with ↶ ↷.','Tacada incerta. Escolha outra caçapa ou ajuste com ↶ ↷.')
     if(this.locked)return this.g.assist
       ?T('Visée fixée. Survole « Tirer » pour jouer ou « Viser » pour débloquer la canne.','Aim locked. Rest on Shoot to play or Aim to unlock.','Mira fixa. Pare sobre Tacada para jogar ou Mirar para liberar.')
       :T('Visée fixée. Ajuste avec ↶ ↷ puis choisis « Tirer ». « Viser » libère la canne.','Aim locked. Adjust with ↶ ↷ then select Shoot. Aim unlocks the cue.','Mira fixa. Ajuste com ↶ ↷ e selecione Tacada. Mirar libera o taco.')
-    if(this.g.assist)return T('Laisse la souris sur une bille ou sur « Aide au tir ». Attends la ligne verte.','Rest on a ball or Shot help. Wait for the green line.','Pare o mouse na bola ou em Ajuda. Espere a linha verde.')
+    if(this.g.assist)return T('Survole une bille ou son numéro, puis un trou de A à F.','Rest on a ball or its number, then a pocket A–F.','Pare sobre uma bola ou seu número e depois sobre uma caçapa de A a F.')
     return this.aided
       ?T('Pointe la souris vers la cible. Un clic fixe la canne. Tu peux aussi choisir un numéro.','Point at the target and click once to lock. You can also pick a number.','Aponte para o alvo e clique para fixar o taco. Também pode escolher um número.')
       :T('Clique pour viser ou tire en glissant vers l’arrière.','Click to aim or drag back and release.','Clique para mirar ou arraste para trás e solte.')
   }
   feedback(){
     const shot=this.preview
-    if(!shot)return this.blackReady?T('À toi la noire !','Aim for the black!','Agora a preta!'):T('Choisis un numéro ou « Aide au tir ».','Pick a number or use Shot help.','Escolha um número ou use Ajuda.')
+    if(!shot)return this.blackReady?T('À toi la noire !','Aim for the black!','Agora a preta!'):T('Choisis une bille, puis un trou.','Choose a ball, then a pocket.','Escolha uma bola e depois uma caçapa.')
+    if(this.target&&shot.pocket!==null){
+      const pair=(this.target===6?8:this.target)+' → '+letters[shot.pocket]+' · '
+      if(shot.matched)return pair+T('Tir aligné','Shot lined up','Tacada alinhada')
+      if(shot.black&&!shot.win)return pair+T('Risque de perdre la manche','Risk of losing the round','Risco de perder a rodada')
+      if(shot.fault)return pair+T('La blanche risque de tomber','Cue ball may go in','A branca pode cair')
+      if(shot.first&&shot.first!==this.target)return pair+T('Obstacle · bille ','Blocked by ball ','Bloqueio · bola ')+(shot.first===6?8:shot.first)
+      return pair+T('Trajet incertain','Uncertain path','Trajeto incerto')
+    }
+    if(this.target&&shot.first===this.target)return T('Choisis le trou · A à F','Choose a pocket · A–F','Escolha a caçapa · A a F')
     if(shot.black&&!shot.win)return T('Attention, tu risques de perdre avec la noire.','Careful, the black could cost you the round.','Cuidado, a preta pode fazer você perder.')
     if(shot.fault)return T('Attention, la blanche risque de tomber.','Careful, the cue ball may go in.','Cuidado, a branca pode cair.')
     if(!shot.first)return T('Aucun contact prévu. Ajuste la force ou la visée.','No contact predicted. Adjust power or aim.','Sem contato previsto. Ajuste a força ou a mira.')
@@ -406,7 +526,13 @@ export class Pool {
       const disabled=!this.ready||b.out||b.i===6&&!this.blackReady
       const title=T('Viser la bille ','Aim at ball ','Mirar na bola ')+n
       const orb=`<b style="background:${colors[b.i]}"><i>${n}</i></b>`
-      return btn('ball'+b.i,orb,b.out?'gone':'',`aria-label="${title}" aria-pressed="${this.preview?.first===b.i}" ${disabled?'disabled':''}`)
+      return btn('ball'+b.i,orb,b.out?'gone':'',`aria-label="${title}" aria-pressed="${(this.target??this.preview?.first)===b.i}" ${disabled?'disabled':''}`)
+    }).join('')
+  }
+  pockets(){
+    return [...letters].map((letter,i)=>{
+      const title=T('Trou ','Pocket ','Caçapa ')+letter
+      return btn('pocket'+i,letter,'',`aria-label="${title}" aria-pressed="${this.preview?.pocket===i}" ${this.target?'':'disabled'}`)
     }).join('')
   }
   hud(){
@@ -414,16 +540,17 @@ export class Pool {
     const stats=this.shots.slice(0,g.duo?2:1).map((n,i)=>stat(g.duo?g.name(i):T('Coups','Shots','Tacadas'),g.duo?this.wins[i]+' / 2':n,i===this.turn)).join('')
     const note=({fault:T('Faute, la blanche revient.','Foul, cue ball replaced.','Falta, a branca voltou.'),again:T('Bien joué ! Continue.','Nice shot! Shoot again.','Boa! Jogue outra vez.'),round:T('Manche gagnée !','Round won!','Rodada vencida!'),early:T('Faute sur la noire.','Black ball foul.','Falta na preta.')})[this.note]
     const heading=this.anim?T('Tir en cours…','Rolling…','Em movimento…'):g.duo?g.name(this.turn):T('À toi de jouer','Your shot','Sua vez')
-    return `${tag(g.stage())}<h2 class="names">${heading}</h2><div class="line">${stats}${g.duo?'':stat(T('Billes','Balls','Bolas'),this.hits[0]+' / 5')}</div>
+    return `${tag(g.stage())}<h2 class="names" ${g.duo?'':'data-solo'}>${heading}</h2><div class="line">${stats}${g.duo?'':stat(T('Billes','Balls','Bolas'),this.hits[0]+' / 5')}</div>
     ${this.ready?`<div class="rail" role="group" aria-label="${T('Visée','Aim','Mira')}">
       ${btn('aided',T('Visée aidée','Assisted aim','Mira assistida'),'','aria-pressed="'+this.aided+'"')}
       ${btn('free',T('Visée libre','Free aim','Mira livre'),'','aria-pressed="'+!this.aided+'"')}
     </div>`:''}
     <div class="orbs">${this.targets()}</div>
-    ${this.ready?`<p class="aim-info" role="status" data-locked="${this.locked}">${this.locked?this.feedback():note||this.feedback()}</p>
+    ${this.ready&&this.aided?`<div class="pool-pockets" role="group" aria-label="${T('Choisir un trou','Choose a pocket','Escolher uma caçapa')}">${this.pockets()}</div>`:''}
+    ${this.ready?`<p class="aim-info" role="status" data-locked="${this.locked}" data-uncertain="${this.preview?.pocket!=null&&!this.preview.matched}">${this.locked?this.feedback():note||this.feedback()}</p>
     <div class="help-aim">${btn('left','↶','nudge','aria-label="'+T('Tourner à gauche','Turn left','Girar à esquerda')+'"')}${btn('aim',T('Viser','Aim','Mirar'))}${btn('right','↷','nudge','aria-label="'+T('Tourner à droite','Turn right','Girar à direita')+'"')}</div>
     <div class="between"><strong>${T('Force','Power','Força')}</strong><b>${this.power} %</b></div>
     <div class="power">${[15,30,50,70,85,100].map(v=>btn('power'+v,v,v===this.power?'on':'')).join('')}</div>
-    <div class="pool-actions">${btn('guide',T('Aide au tir','Shot help','Ajuda'),'pool-help')}${btn('shoot',T('Tirer','Shoot','Tacada'),'main big',this.aided&&!this.locked?'disabled':'')}</div>`:`<p>${this.anim?T('Les billes roulent…','Balls in motion…','Bolas em movimento…'):g.wait()}</p>`}`
+    <div class="pool-actions">${btn('guide',this.preview?.pocket!=null?T('Réaligner','Realign','Realinhar'):T('Aide au tir','Shot help','Ajuda'),'pool-help')}${btn('shoot',T('Tirer','Shoot','Tacada'),'main big',this.aided&&!this.locked?'disabled':'')}</div>`:`<p>${this.anim?T('Les billes roulent…','Balls in motion…','Bolas em movimento…'):g.wait()}</p>`}`
   }
 }

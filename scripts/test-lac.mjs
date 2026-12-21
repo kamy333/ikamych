@@ -1,6 +1,6 @@
 // node scripts/test-lac.mjs
 import assert from 'node:assert/strict'
-import {rack, simulate, suggest, assistShot, tables, Pool} from '../jeux/lac/billiard.js'
+import {rack, simulate, suggest, assistShot, pocketShot, tables, Pool} from '../jeux/lac/billiard.js'
 import {puzzle, trace, Mirrors} from '../jeux/lac/mirrors.js'
 import {Regatta} from '../jeux/lac/regatta.js'
 import {random} from '../jeux/lac/tools.js'
@@ -48,6 +48,13 @@ pool.step(1)
 assert.equal(pool.locked,false)
 pool.handle('ball4')
 assert.equal(pool.preview.first,1)
+pool.handle('pocket0')
+assert.equal(pool.target,4,'Keep the selected ball even when blocked')
+assert.equal(pool.preview.pocket,0)
+assert.equal(pool.preview.matched,false)
+pool.handle('aim')
+pool.handle('pocket1')
+assert.equal(pool.locked,false,'A pocket alone cannot start a shot')
 pool.handle('free')
 pool.turn=1
 assert.equal(pool.aided,true,'The other seat keeps assisted aim')
@@ -56,6 +63,15 @@ assert.equal(sent.length,1,'No automatic shot')
 for(let level=0;level<3;level++){
     const start=rack(level)
     assert.equal(start.length,7)
+    const opening=assistShot(level,start)
+    const spread=simulate(level,start,opening.a,opening.p,false).balls
+    const [target,pocket]=[[1,2],[1,4],[5,2]][level]
+    const plan=pocketShot(level,spread,target,pocket)
+    const played=simulate(level,spread,plan.a,plan.p)
+    assert.equal(played.first,target)
+    assert.equal(played.potted[target],pocket,'The requested ball must land in the requested pocket')
+    assert(played.keep&&!played.fault)
+    assert.deepEqual(played.potted,simulate(level,spread,plan.a,plan.p,false).potted)
     let balls=start,won=false
     for(let i=0;i<30;i++){
         const next=balls.find(b=>!b.out&&b.i!==0)
