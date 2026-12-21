@@ -373,6 +373,7 @@ function chooseGame(player,sender){
    :noMatch
   box.querySelector('output').textContent=count+' '+t('choix',count===1?'choice':'choices',count===1?'opção':'opções')
   reset.hidden=!theme&&!search.value&&!onlyFavorites
+  favorites.setAttribute('aria-pressed',String(onlyFavorites))
   toggle.classList.toggle('active',!!theme)
   const caption=theme?t(...gameThemes[theme][1]):themeText
   toggle.querySelector('b').textContent=caption
@@ -391,7 +392,6 @@ function chooseGame(player,sender){
  }
  reset.onclick=()=>{
   search.value='';theme='';onlyFavorites=false
-  sortFavorites()
   expand(false);filter();search.focus()
  }
  search.oninput=()=>filter()
@@ -405,10 +405,11 @@ function chooseGame(player,sender){
  }
  results.onchange=updateSelection
  function sortFavorites(){
-  favorites.setAttribute('aria-pressed',String(onlyFavorites))
-  const rank=row=>items.indexOf(row.querySelector('input').dataset.game)
-  const ordered=onlyFavorites?[...rows].sort((a,b)=>rank(a)-rank(b)):rows
-  results.prepend(...ordered)
+  // Sort a copy so the original row indices still match the invitation modes.
+  const positions=new Map(items.map((slug,index)=>[slug,index]))
+  const rank=row=>positions.get(row.querySelector('input').dataset.game)??items.length
+  const ordered=[...rows].sort((a,b)=>rank(a)-rank(b))
+  if(ordered.some((row,i)=>results.children[i]!==row))results.prepend(...ordered)
  }
  updatePickerFavorites=()=>{
   const list=window.ikamyFavorites?.list(sender)
@@ -422,10 +423,8 @@ function chooseGame(player,sender){
    button.title=action+' · '+(window.gameLanguage?.translate(games[slug])||games[slug])
    button.setAttribute('aria-label',button.title)
   })
-  if(onlyFavorites){
-   if(!list)onlyFavorites=false
-   sortFavorites()
-  }
+  if(!list)onlyFavorites=false
+  sortFavorites()
   filter(false)
  }
  favorites.onclick=async()=>{
@@ -435,7 +434,7 @@ function chooseGame(player,sender){
    if(!window.ikamyFavorites?.list(sender))return say(t('Favoris indisponibles. Réessaie.','Favorites unavailable. Try again.','Favoritos indisponíveis. Tente novamente.'))
   }
   onlyFavorites=!onlyFavorites
-  expand(false);sortFavorites();filter()
+  expand(false);filter()
  }
  rows.forEach((row,i)=>{
   row.querySelector('.pick-star').onclick=async()=>{

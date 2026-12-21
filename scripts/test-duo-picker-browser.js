@@ -49,8 +49,13 @@ async page => {
     await p.goto('http://ikamy.local/jeux/');
     await p.locator('.pp-player[data-name="Alex"]').click();
     await search.waitFor();
+    await favorites.locator('b',{hasText:'2'}).waitFor();
+    const firstGames = async n => (await visible.locator('b').allTextContents()).slice(0,n).join('|');
     const count = await visible.count();
     check(count>10 && await send.isDisabled(),'Initial options');
+    check(await favorites.getAttribute('aria-pressed')==='false' &&
+      await firstGames(4)==='Riviera Rush|Riviera Rush|Sprint calcul|Rebond',
+      'Show favorite games first in profile order, then the remaining games');
     for (const [width,height] of [[1280,780],[390,844],[320,568],[568,320]]) {
       await p.setViewportSize({width,height});
       await toggle.tap();
@@ -60,7 +65,6 @@ async page => {
       await toggle.tap();
     }
     await p.setViewportSize({width:390,height:844});
-    await favorites.locator('b',{hasText:'2'}).waitFor();
     await favorites.tap();
     check((await visible.locator('b').allTextContents()).join('|')==='Riviera Rush|Riviera Rush|Sprint calcul',
       'Keep favorite order and both modes, omit solo games');
@@ -73,12 +77,17 @@ async page => {
     check(await visible.count()===0 && await send.isDisabled(),'Removed favorite cannot be sent');
     await reset.tap();
     check(await visible.count()===count && await favorites.getAttribute('aria-pressed')==='false','Reset filters');
+    check(await firstGames(2)==='Sprint calcul|Rebond','Reset keeps favorites first');
     await star('rebond').tap();
     await p.locator('.gf-star[data-slug=rebond][aria-pressed=true]').waitFor({state:'attached'});
     check(await send.isDisabled() && !invitation,'A star does not select a game or invite anyone');
     await favorites.tap();
     check((await visible.locator('b').allTextContents()).join('|')==='Sprint calcul|Rebond','Added game last');
-    await reset.tap();
+    await p.locator('#pair-flow [data-btn="close"]').click();
+    await p.locator('.pp-player[data-name="Alex"]').click();
+    await search.waitFor();
+    check(await visible.count()===count && await firstGames(3)==='Sprint calcul|Rebond|Échos du Léman',
+      'Reopen with updated favorites first and the full list visible');
     await search.fill('ECHOS leman');
     check(await visible.count()===1,'Case and accents');
     await visible.tap();
