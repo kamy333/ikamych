@@ -13,7 +13,8 @@ const R=16.5, DT=1/120
 export const tables=maps.map((m,i)=>{
   const edges=m.map(([x,y],j)=>{
     const [u,v]=m[(j+1)%m.length],dx=u-x,dy=v-y,h=Math.hypot(dx,dy)
-    return {x,y,dx,dy,len:h*h,nx:-dy/h,ny:dx/h}
+    return {x,y,dx,dy,len:h*h,nx:-dy/h,ny:dx/h,
+      left:Math.min(x,u)-R,right:Math.max(x,u)+R,top:Math.min(y,v)-R,bottom:Math.max(y,v)+R}
   })
   return {outline:m,edges,pockets:holes[i].map(j=>({x:m[j][0],y:m[j][1]}))}
 })
@@ -29,6 +30,7 @@ function closest(b,e){
 function bank(b,table,reflect){
   if(table.pockets.some(p=>(b.x-p.x)**2+(b.y-p.y)**2<24**2)){b.out=true;return true}
   for(const e of table.edges){
+    if(b.x<e.left||b.x>e.right||b.y<e.top||b.y>e.bottom)continue
     const p=closest(b,e)
     if(p.d>=R)continue
     const nx=p.d?p.x/p.d:e.nx,ny=p.d?p.y/p.d:e.ny
@@ -67,7 +69,7 @@ export function simulate(stage,start,angle,power,animate=true){
     }
     for(let i=0;i<balls.length;i++)for(let j=i+1;j<balls.length;j++){
       const a=balls[i],b=balls[j]
-      if(a.out||b.out)continue
+      if(a.out||b.out||Math.abs(a.x-b.x)>=2*R||Math.abs(a.y-b.y)>=2*R)continue
       const d=dist(a,b)
       if(d>=2*R||!d)continue
       const nx=(b.x-a.x)/d,ny=(b.y-a.y)/d,shift=(2*R-d)*.501
@@ -103,34 +105,51 @@ function matchesPocket(result,wanted,pocket){
   return result.keep&&result.first===wanted&&result.potted[wanted]===pocket
 }
 
-export function pocketShot(stage,balls,wanted,pocket){
-  const {a,k,travel}=pocketLine(balls[0],balls[wanted],tables[stage].pockets[pocket])
-  // Try nearby contacts too: the first collision occurs on a discrete physics step.
-  // Never substitute a pot on a different ball or in a different pocket.
-  let fallback=null
-  for(const offset of [0,-1,1,-2,2,-4,4]){
-    const angle=a+Math.atan2(offset,Math.max(33,travel))
-    for(const p of [70,85,100,50,30]){
-      const result=simulate(stage,balls,angle,p,false)
-      if(matchesPocket(result,wanted,pocket))return {a:angle,p}
-      if(!fallback&&result.first===wanted&&!result.fault&&!result.black&&result.potted[wanted]===undefined){
-        fallback={a:angle,p}
-      }
-    }
-    if(k<=0)break
-  }
-  // On the irregular tables a cushion can redirect a cut towards the requested hole.
+// Keep a verified angle and power for each reachable pocket. Every trial can
+// find a pot in a different pocket, so the bank-shot sweep only runs once.
+export function planPockets(stage,balls,wanted){
   const cue=balls[0],b=balls[wanted]
+  const plans=[],alternatives=[]
+  function trial(a,p){
+    const result=simulate(stage,balls,a,p,false)
+    const pocket=result.potted[wanted]
+    if(pocket!==undefined&&matchesPocket(result,wanted,pocket)){
+      alternatives[pocket]??={a,p,matched:true}
+    }
+    return result
+  }
+  tables[stage].pockets.forEach((hole,pocket)=>{
+    const {a,k,travel}=pocketLine(cue,b,hole)
+    let fallback=null
+    // Try nearby contacts too: the first collision occurs on a discrete physics step.
+    for(const offset of [0,-1,1,-2,2,-4,4]){
+      const angle=a+Math.atan2(offset,Math.max(33,travel))
+      for(const p of [70,85,100,50,30]){
+        const result=trial(angle,p)
+        if(matchesPocket(result,wanted,pocket)){
+          plans[pocket]={a:angle,p,matched:true}
+          return
+        }
+        if(!fallback&&result.first===wanted&&!result.fault&&!result.black&&result.potted[wanted]===undefined){
+          fallback={a:angle,p,matched:false}
+        }
+      }
+      if(k<=0)break
+    }
+    plans[pocket]=fallback||{a,p:70,matched:false}
+  })
   const centre=Math.atan2(b.y-cue.y,b.x-cue.x)
   const arc=Math.asin(Math.min(1,2*R/dist(cue,b)))
   for(let i=-8;i<=8;i++){
     const angle=centre+arc*i/9
-    for(const p of [70,85,100]){
-      const result=simulate(stage,balls,angle,p,false)
-      if(matchesPocket(result,wanted,pocket))return {a:angle,p}
-    }
+    for(const p of [70,85,100])trial(angle,p)
   }
-  return fallback||{a,p:70}
+  return plans.map((plan,i)=>plan.matched?plan:alternatives[i]||plan)
+}
+
+export function pocketShot(stage,balls,wanted,pocket){
+  const {a,p}=planPockets(stage,balls,wanted)[pocket]
+  return {a,p}
 }
 
 // Aim for the contact point behind a colour. Verify the line against the cushions
@@ -275,6 +294,7 @@ export class Pool {
   get ready(){return this.g.can(this.turn)&&!this.anim}
   get blackReady(){return this.balls.slice(1,6).every(b=>b.out)}
   aim(){
+    this.plans=new Map()
     const b=this.balls[0],o=this.balls.find(x=>x.i&&!x.out)
     this.angle=o?Math.atan2(o.y-b.y,o.x-b.x):0
     this.unlock()
@@ -300,12 +320,28 @@ export class Pool {
       }
     }
     this.preview={first,fault,black,win,wanted,pocket,matched,route}
+    if(this.target){
+      if(!this.plans.has(wanted))this.plans.set(wanted,planPockets(this.g.level,this.balls,wanted))
+      // A manual adjustment may find another valid shot between sampled angles.
+      const hit=result.potted[wanted]
+      if(hit!==undefined&&matchesPocket(result,wanted,hit)&&!this.pocketPlans[hit].matched){
+        this.pocketPlans[hit]={a:this.angle,p:this.power,matched:true}
+      }
+    }
   }
   get target(){return this.aided?this.preview?.wanted:null}
+  get pocketPlans(){return this.plans.get(this.target)}
+  possible(i){
+    if(!this.ready||!this.target)return false
+    return this.preview.pocket===i?this.preview.matched:this.pocketPlans[i].matched
+  }
+  get possibleLetters(){
+    return [...letters].filter((_,i)=>this.possible(i)).join(', ')
+  }
   choosePocket(pocket){
     if(!this.ready||!this.target)return
     const wanted=this.target
-    const shot=pocketShot(this.g.level,this.balls,wanted,pocket)
+    const shot=this.pocketPlans[pocket]
     this.angle=shot.a;this.power=shot.p
     this.lock(wanted,pocket)
     this.g.render()
@@ -457,9 +493,16 @@ export class Pool {
       }
       dot(c,b.x,b.y,R+6,null,tint,4)
       holes.forEach(({x,y},i)=>{
-        const active=i===pocket
-        dot(c,x,y,active?29:23,active?tint:'#071728',active?'#ffffff':'#ffe6a3',active?4:2)
-        label(c,letters[i],x,y+1,active?32:27,active?'#122634':'#fff4ce',950)
+        const active=i===pocket,possible=this.possible(i)
+        if(possible){
+          c.save()
+          c.shadowColor='#31ff77';c.shadowBlur=19
+          dot(c,x,y,active?32:28,'#60fa95',active?'#fff':'#bcffcf',active?5:2)
+          c.restore()
+          dot(c,x+22,y-22,12,'#093325','#76ffa7',2)
+          path(c,[[x+16,y-22],[x+21,y-17],[x+29,y-27]],null,'#bfffd3',3.5)
+        }else dot(c,x,y,active?29:23,active?tint:'#071728',active?'#ffffff':'#ffe6a3',active?4:2)
+        label(c,letters[i],x,y+1,active?32:27,active||possible?'#09251d':'#fff4ce',950)
       })
     }
     const balls=this.anim?.frames[Math.floor(this.anim.time*60)]||this.balls
@@ -489,9 +532,13 @@ export class Pool {
       :T('Pour jouer sans appuyer, laisse la souris sur « Sans clic » pendant 2 secondes.','Rest on No clicks for 2 seconds to play without clicking.','Para jogar sem clicar, pare o mouse em Sem cliques por 2 segundos.')
     if(this.anim)return T('Les billes roulent…','Balls in motion…','Bolas em movimento…')
     if(this.g.running&&!this.ready)return this.g.wait()
-    if(this.target&&this.preview.pocket===null)return this.g.assist
-      ?T('Survole le trou voulu ou sa lettre de A à F. La canne se place toute seule.','Rest on the pocket or its letter A–F. The cue lines up automatically.','Pare sobre a caçapa ou sua letra de A a F. O taco se alinha sozinho.')
-      :T('Choisis un trou sur le tapis ou sa lettre de A à F. La canne se place toute seule.','Choose a pocket on the table or its letter A–F. The cue lines up automatically.','Escolha uma caçapa na mesa ou sua letra de A a F. O taco se alinha sozinho.')
+    if(this.target&&this.preview.pocket===null){
+      if(!this.possibleLetters)return T('Aucun tir confirmé. Essaie une autre bille ou « Aide au tir ».','No confirmed shot. Try another ball or Shot help.','Nenhuma tacada confirmada. Tente outra bola ou use Ajuda.')
+      return this.g.assist
+        ?T('Survole un trou vert ✓ ou sa lettre. La canne se place toute seule.','Rest on a green pocket ✓ or its letter. The cue lines up automatically.','Pare sobre uma caçapa verde ✓ ou sua letra. O taco se alinha sozinho.')
+        :T('Choisis un trou vert ✓ ou sa lettre. La canne se place toute seule.','Choose a green pocket ✓ or its letter. The cue lines up automatically.','Escolha uma caçapa verde ✓ ou sua letra. O taco se alinha sozinho.')
+    }
+    if(this.target&&!this.preview.matched&&this.pocketPlans[this.preview.pocket].matched)return T('Choisis « Réaligner » pour retrouver le tir confirmé.','Select Realign to restore the confirmed shot.','Escolha Realinhar para recuperar a tacada confirmada.')
     if(this.target&&!this.preview.matched)return T('Le coup est incertain. Essaie un autre trou ou ajuste avec ↶ ↷.','Uncertain shot. Try another pocket or adjust with ↶ ↷.','Tacada incerta. Escolha outra caçapa ou ajuste com ↶ ↷.')
     if(this.locked)return this.g.assist
       ?T('Visée fixée. Survole « Tirer » pour jouer ou « Viser » pour débloquer la canne.','Aim locked. Rest on Shoot to play or Aim to unlock.','Mira fixa. Pare sobre Tacada para jogar ou Mirar para liberar.')
@@ -512,12 +559,13 @@ export class Pool {
       if(shot.first&&shot.first!==this.target)return pair+T('Obstacle · bille ','Blocked by ball ','Bloqueio · bola ')+(shot.first===6?8:shot.first)
       return pair+T('Trajet incertain','Uncertain path','Trajeto incerto')
     }
-    if(this.target&&shot.first===this.target)return T('Choisis le trou · A à F','Choose a pocket · A–F','Escolha a caçapa · A a F')
+    if(this.target&&this.possibleLetters)return T('Trous possibles · ','Available pockets · ','Caçapas possíveis · ')+this.possibleLetters
     if(shot.black&&!shot.win)return T('Attention, tu risques de perdre avec la noire.','Careful, the black could cost you the round.','Cuidado, a preta pode fazer você perder.')
     if(shot.fault)return T('Attention, la blanche risque de tomber.','Careful, the cue ball may go in.','Cuidado, a branca pode cair.')
     if(!shot.first)return T('Aucun contact prévu. Ajuste la force ou la visée.','No contact predicted. Adjust power or aim.','Sem contato previsto. Ajuste a força ou a mira.')
     const n=shot.first===6?8:shot.first
     if(shot.wanted&&shot.wanted!==shot.first)return T('La bille '+n+' est sur le chemin.','Ball '+n+' is in the way.','A bola '+n+' está no caminho.')
+    if(this.target)return T('Bille '+n+' · Aucun trou confirmé','Ball '+n+' · No confirmed pocket','Bola '+n+' · Nenhuma caçapa confirmada')
     return T('Visée fixée · Bille ','Aim locked · Ball ','Mira fixa · Bola ')+n
   }
   targets(){
@@ -531,8 +579,9 @@ export class Pool {
   }
   pockets(){
     return [...letters].map((letter,i)=>{
-      const title=T('Trou ','Pocket ','Caçapa ')+letter
-      return btn('pocket'+i,letter,'',`aria-label="${title}" aria-pressed="${this.preview?.pocket===i}" ${this.target?'':'disabled'}`)
+      const possible=this.possible(i)
+      const title=T('Trou ','Pocket ','Caçapa ')+letter+(possible?T(' · Tir possible',' · Shot available',' · Tacada possível'):'')
+      return btn('pocket'+i,letter,'',`aria-label="${title}" data-possible="${possible}" aria-pressed="${this.preview?.pocket===i}" ${this.target?'':'disabled'}`)
     }).join('')
   }
   hud(){

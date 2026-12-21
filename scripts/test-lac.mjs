@@ -1,6 +1,6 @@
 // node scripts/test-lac.mjs
 import assert from 'node:assert/strict'
-import {rack, simulate, suggest, assistShot, pocketShot, tables, Pool} from '../jeux/lac/billiard.js'
+import {rack, simulate, suggest, assistShot, pocketShot, planPockets, tables, Pool} from '../jeux/lac/billiard.js'
 import {puzzle, trace, Mirrors} from '../jeux/lac/mirrors.js'
 import {Regatta} from '../jeux/lac/regatta.js'
 import {random} from '../jeux/lac/tools.js'
@@ -66,6 +66,18 @@ for(let level=0;level<3;level++){
     const opening=assistShot(level,start)
     const spread=simulate(level,start,opening.a,opening.p,false).balls
     const [target,pocket]=[[1,2],[1,4],[5,2]][level]
+    const options=planPockets(level,spread,target)
+    assert(options[pocket].matched)
+    assert.equal(options.length,6)
+    for(const [hole,shot] of options.entries()){
+        const r=simulate(level,spread,shot.a,shot.p)
+        assert.equal(shot.matched,r.keep&&r.first===target&&r.potted[target]===hole)
+    }
+    const blackOnly=spread.map(b=>({...b,out:b.i>0&&b.i!==6}))
+    for(const [hole,shot] of planPockets(level,blackOnly,6).entries()){
+        const r=simulate(level,blackOnly,shot.a,shot.p,false)
+        assert.equal(shot.matched,r.win&&r.potted[6]===hole)
+    }
     const plan=pocketShot(level,spread,target,pocket)
     const played=simulate(level,spread,plan.a,plan.p)
     assert.equal(played.first,target)

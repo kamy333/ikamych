@@ -9,6 +9,7 @@ async page => {
     const button = act => p.locator('#dock [data-act="'+act+'"]');
     const check = (condition,message) => { if (!condition) throw Error(message); };
     const locked = () => p.locator('#dock .aim-info[data-locked="true"]').waitFor();
+    const green = async () => (await p.locator('.pool-pockets [data-possible=true]').allTextContents()).join('');
     const move = async (x,y) => {
         const r = await p.locator('#lake-board').boundingBox();
         await p.mouse.move(r.x+x*r.width/900, r.y+y*r.height/600);
@@ -27,6 +28,7 @@ async page => {
         await move(870,505);
         await locked();
         check(await button('ball1').getAttribute('aria-pressed')==='true','Aim stays on ball 1 without firing');
+        check(await green()==='','No false positive on the packed rack');
         await move(800,165);
         await p.mouse.down();
         await p.mouse.up();
@@ -49,11 +51,18 @@ async page => {
         await p.locator('#dock h2').filter({hasText:'Joueur 2'}).waitFor();
         check(await button('aided').getAttribute('aria-pressed')==='true','Other player keeps assisted aiming');
         await button('ball1').click();
+        check(await green()==='CD','Both confirmed pockets light up before a pocket is selected');
+        check((await button('pocket2').getAttribute('aria-label')).includes('possible'),'Accessible pocket hint');
+        await button('ball4').click();
+        check(await green()==='','No stale hints when switching balls');
+        await button('ball1').click();
         await button('pocket2').click();
         check(await p.locator('.aim-info').getAttribute('data-uncertain')==='false','A bank shot is possible after the break');
         await button('power15').click();
+        check(await green()==='D','An unconfirmed manual setting is not green');
         check(await p.locator('.aim-info').getAttribute('data-uncertain')==='true','Manual adjustments update the prediction');
         await button('guide').click();
+        check(await green()==='CD','Realigning restores the green cue');
         check(await p.locator('.aim-info').getAttribute('data-uncertain')==='false','Realign for the chosen pocket');
 
         await p.reload();
@@ -82,6 +91,7 @@ async page => {
         check(await button('shoot').isDisabled(),'No automatic second shot');
         await button('ball1').hover();
         await locked();
+        check(await green()==='CD','Click-free selection gives the same hints');
         await button('pocket2').hover();
         await p.locator('[data-act=pocket2][aria-pressed=true]').waitFor();
         check(await p.locator('.aim-info').getAttribute('data-uncertain')==='false','Same bank shot without clicking');
@@ -89,6 +99,7 @@ async page => {
         await p.locator('#dock h2').filter({hasText:'Tir en cours'}).waitFor();
         await button('guide').waitFor();
         check(await button('ball1').isDisabled() && await button('pocket2').isDisabled(),'Chosen ball potted, ready for another selection');
+        check(await green()==='','Hints clear after the shot');
         check(!errors.length, errors.join('\n'));
         return 'Billiards: click, jitter, local duo, assisted targeting and click-free shot passed';
     } finally {

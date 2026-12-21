@@ -81,6 +81,10 @@ body:not([data-playing]) .display{align-self:center}
 #lake .pool-pockets .lk{color:var(--hot);background:#091827;border:2px solid #cda369;padding:3px 0;min-height:44px;border-radius:18px;font-size:1.05rem}
 #lake .pool-pockets .lk[aria-pressed=true]{background:var(--pop);color:#162434;border-color:#fff1c4}
 #lake .pool-pockets .lk:enabled:hover{box-shadow:0 0 0 2px var(--hot)}
+#lake .pool-pockets .lk[data-possible=true]{position:relative;background:#60fa95;border-color:#bcffcf;color:#09251d;box-shadow:0 0 12px #31ff7755}
+#lake .pool-pockets .lk[data-possible=true]::after{content:"✓";position:absolute;right:-3px;top:-5px;width:16px;height:16px;background:#093325;border:1px solid #76ffa7;border-radius:50%;color:#bfffd3;font:900 12px/16px system-ui;pointer-events:none}
+#lake .pool-pockets .lk[data-possible=true][aria-pressed=true]{border-color:white;box-shadow:inset 0 0 0 3px #145137}
+#lake .pool-pockets .lk[data-possible=true]:hover{outline:2px solid white;outline-offset:1px}
 #lake #dock:has(.pool-pockets){gap:9px}
 #lake .orbs .lk{padding:3px 0;min-height:47px;border-radius:12px}
 .orbs b{border-radius:50%;display:grid;place-items:center;box-shadow:inset -3px -4px 8px #050f2461,inset 3px 3px 6px #ffffff60;width:32px;height:32px;font:900 .83rem Nunito}
