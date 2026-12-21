@@ -123,7 +123,7 @@
     }
     .overlay-card h2 { margin: 0 0 7px; font-size: clamp(20px, 4vw, 28px); letter-spacing: -.04em; }
     .overlay-card p { margin: 0; color: #c0c9c1; font-size: 13px; line-height: 1.4; }
-    #action {
+    #action, #duo-ready {
       min-height: 45px;
       margin-top: 15px;
       padding-inline: 19px;
@@ -132,7 +132,37 @@
       color: #152112;
       font-weight: 800;
     }
-    #action:hover { background: #e2ffaf; border-color: #edffce; }
+    #action:hover, #duo-ready:hover { background: #e2ffaf; border-color: #edffce; }
+    .match-actions { display: flex; justify-content: center; gap: 8px; margin-top: 15px; }
+    .match-actions #action { margin: 0; }
+    #duo { gap: 6px; border-color: #86cfff; color: #bfe7ff; background: #163041; }
+    #duo:hover { background: #214661; }
+    .overlay-card:has(#duo:not([hidden])), #duo-panel .overlay-card { width: min(387px, calc(100% - 22px)); }
+    body[data-duo] :is(#broadcast, .setup label, #start-level, #restart, #record, .game-player-tools, [data-game-icon="leaderboard"]) { display: none; }
+    body[data-duo] .scoreboard { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 6px; }
+    body[data-duo] .score-label {
+      display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font: 700 clamp(12px, 2vw, 16px)/1.2 var(--mono); text-transform: none; letter-spacing: 0;
+    }
+    body[data-duo] :is(.score-label.left, #player-score), #my-side { color: var(--lime); }
+    body[data-duo] :is(.score-label.right, #computer-score), body[data-duo="1"] #my-side { color: #86cfff; }
+    #my-side { display: flex; align-items: center; gap: 8px; font: 700 14px var(--mono); }
+    #my-side::before { content: ""; width: 5px; height: 22px; background: currentColor; border-radius: 3px; }
+    #duo-quit { margin-inline-start: auto; }
+    #duo-panel .overlay-card { overflow-wrap: anywhere; }
+    #duo-count {
+      position: absolute; top: 17%; left: 50%; transform: translateX(-50%);
+      color: var(--lime); font: 800 clamp(26px, 7vw, 60px)/1 var(--mono);
+      pointer-events: none; text-shadow: 0 2px 9px #000;
+    }
+    @media (max-width: 510px), (max-height: 500px) {
+      .match-actions { margin-top: 8px; gap: 5px; }
+      .match-actions button, .match-actions #action, #duo-ready { min-height: 40px; padding: 7px 9px; font-size: 12px; }
+      #duo-ready { margin-top: 7px; }
+      #my-side { font-size: 12px; }
+      body[data-duo] .setup { gap: 6px; }
+      #duo-quit { padding-inline: 8px; font-size: 13px; }
+    }
     .game-status {
       display: flex;
       justify-content: space-between;
@@ -156,7 +186,6 @@
       #total, .game-status { font-size: 10px; }
       .overlay-card { padding: 11px; }
       .overlay-card p { font-size: 11px; }
-      #action { min-height: 40px; margin-top: 9px; font-size: 12px; }
     }
   </style>
   <link rel="stylesheet" href="/jeux/back-to-games.css?v=2">
@@ -169,7 +198,25 @@
     body[data-live-view] :is(.topbar, .setup, .game-status, .help, .overlay) { display: none; }
     body[data-live-view] main.shell { width: min(100%, calc((100dvh - 78px) * 16 / 9)); padding: 0; }
     body[data-live-view] .scoreboard { min-height: 0; padding-block: 6px; }
-    @media (any-pointer:coarse) and (orientation:landscape) and (max-height:540px) {
+    body[data-duo] .topbar-inner { width: min(1080px, 100% - 24px); display: flex; justify-content: space-between; }
+    body[data-duo] .game-top-actions { justify-content: flex-end; }
+    body[data-duo] main.shell {
+      width: min(1080px, 100% - 20px, max(450px, (100dvh - 246px) * 16 / 9));
+      padding-block: 10px;
+    }
+    body[data-duo][data-standalone-expanded] main.shell {
+      width: min(1160px, 100% - 20px, max(450px, (100dvh - 210px) * 16 / 9));
+      padding-block: 6px;
+    }
+    body[data-duo][data-standalone-expanded] .game-status { display: none; }
+    @media (max-width: 650px) {
+      body[data-duo] .topbar-inner { flex-wrap: wrap; padding-block: 5px; }
+      body[data-duo] .game-top-actions { flex: 1 0 100%; justify-content: space-between; gap: 4px; }
+      body[data-duo] #ik-fav-open, body[data-duo] #ik-refresh { display: none; }
+      body[data-duo] .setup { justify-content: space-between; }
+      #duo-quit { margin-inline-start: 0; }
+    }
+    @media (orientation:landscape) and (max-height:540px) {
       body:not([data-live-view]) .shell { width:calc(100% - 16px); }
       .topbar-inner { display:flex; justify-content:space-between; min-height:50px; }
       body:not([data-live-view]) main.shell { display:grid; grid-template-columns:145px minmax(0,1fr); gap:8px; align-items:center; padding:5px 0; }
@@ -184,7 +231,15 @@
       .game-status,.help { display:none; }
       .overlay-card { padding:7px; }
       .overlay-card h2 { font-size:18px; margin-bottom:3px; }
-      #action { margin-top:5px; }
+      #duo-quit { width:100%; }
+      body[data-duo] .topbar-inner, body[data-duo] .game-top-actions { flex-wrap: nowrap; flex: 0 1 auto; padding-block: 0; }
+      body[data-duo] main.shell, body[data-duo][data-standalone-expanded] main.shell { width: min(100% - 16px, (100dvh - 120px) * 16 / 9 + 153px); }
+      body[data-duo] .game { width:min(100%,calc((100dvh - 120px) * 16 / 9)); }
+      body[data-duo] .scoreboard > div:not(:nth-child(2)) { display:flex; align-items:center; justify-content:center; min-width:0; }
+      body[data-duo] .score-label { font-size:12px; }
+    }
+    @media (orientation:landscape) and (max-height:540px) and (max-width:550px) {
+      body[data-duo] h1 { display: none; }
     }
   </style>
   <script src="/jeux/profil-jeu.php?jeu=rebond"></script>
@@ -210,13 +265,15 @@
       <label for="start-level">Niveau de départ</label>
       <select id="start-level"></select>
       <button id="restart" type="button" disabled>Recommencer</button>
+      <span id="my-side" hidden></span>
+      <button type="button" id="duo-quit" hidden>Quitter le duo</button>
       <button type="button" data-fullscreen-toggle hidden>Agrandir</button>
     </div>
     <section class="game" aria-label="Partie de Rebond">
       <div class="scoreboard" aria-label="Score de la manche">
-        <div><span class="score-label">Joueur</span><strong class="score-value" id="player-score">0</strong></div>
+        <div><span class="score-label left">Joueur</span><strong class="score-value" id="player-score">0</strong></div>
         <div><span id="level">Niveau 1 / 5</span><span id="total">Total 0</span></div>
-        <div><span class="score-label">Ordinateur</span><strong class="score-value" id="computer-score">0</strong></div>
+        <div><span class="score-label right">Ordinateur</span><strong class="score-value" id="computer-score">0</strong></div>
       </div>
       <div class="arena">
         <canvas id="court" width="960" height="540" tabindex="-1" aria-label="Terrain de Rebond" aria-describedby="mouse-help" data-game-touch="direct">
@@ -225,8 +282,22 @@
         <div class="overlay" id="overlay">
           <div class="overlay-card">
             <h2 id="overlay-title">À toi de jouer</h2>
-            <p id="overlay-detail">Marque cinq points avant l’ordinateur pour passer au niveau suivant.</p>
-            <button id="action" type="button">Jouer</button>
+            <p id="overlay-detail">Affronte l’ordinateur ou invite un joueur en ligne. Le premier à 5 points gagne la manche.</p>
+            <div class="match-actions">
+              <button id="action" type="button">Jouer en solo</button>
+              <button id="duo" type="button" aria-haspopup="dialog" hidden>
+                <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 4a4 4 0 0 1 0 8m2 3q4 1 4 6"/></svg>
+                Duo en ligne
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="duo-count" hidden></div>
+        <div class="overlay" id="duo-panel" hidden>
+          <div class="overlay-card">
+            <h2 id="duo-title"></h2>
+            <p id="duo-detail" role="status"></p>
+            <button type="button" id="duo-ready">Je suis prêt</button>
           </div>
         </div>
       </div>
@@ -360,6 +431,7 @@
     }
 
     function updateControls() {
+      $("duo").hidden = !window.IKPair || !["ready", "victory", "defeat", "paused"].includes(phase);
       $("pause").disabled = !["serve", "playing", "paused"].includes(phase);
       $("pause").textContent = phase === "paused" ? "Reprendre" : "Pause";
       $("restart").disabled = phase === "ready";
@@ -556,8 +628,9 @@
       context.arc(WIDTH / 2, HEIGHT / 2, 63, 0, Math.PI * 2);
       context.stroke();
       const height = LEVELS[level].paddle;
-      context.fillStyle = "#f2f6f2";
+      context.fillStyle = phase === "duo" ? "#ccf879" : "#f2f6f2";
       context.fillRect(PLAYER_X, player.y - height / 2, PADDLE_WIDTH, height);
+      if (phase === "duo") context.fillStyle = "#86cfff";
       context.fillRect(COMPUTER_X, computer.y - height / 2, PADDLE_WIDTH, height);
       if (Math.abs(ball.spin) > 15 && phase === "playing") {
         for (const [distance, radius, opacity] of [[.03, 6, .44], [.057, 4, .25], [.082, 3, .13]]) {
@@ -662,5 +735,6 @@
       requestAnimationFrame(frame);
     }
   </script>
+  <script src="duo.js?v=1"></script>
 </body>
 </html>

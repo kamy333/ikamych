@@ -62,6 +62,10 @@ function pairOpen(array &$p,int $id,string $name,string $key): void {
     $p['names'][1]=$name;
     $p['seen']=[time(),time()];
     $p['version']=1;
+    if ($p['mode']==='rebond') {
+        require_once dirname(__DIR__).'/rebond/RebondMatch.php';
+        $p['board']=RebondMatch::create((int)round(microtime(true)*1000));
+    }
     if ($p['mode']==='vallee') $p['board']=Vallee::init();
     if ($p['mode']==='amical') $p['board']=['scores'=>[],'pace'=>null];
     if ($p['mode']==='course') {
@@ -103,7 +107,7 @@ try {
     $key=hash('sha256',$_SESSION['riviera_driver']);
     $tableKey=isset($_SESSION['atelier_session']) ? hash('sha256',$_SESSION['atelier_session']) : null;
     session_write_close();
-    pairTables();
+    if ($action!=='rally') pairTables();
     if ($personal && ($action==='pulse'||$action==='list'||$action==='invite')) {
         $database->execute_prepared('INSERT INTO game_pair_presence(id,seen) VALUES(?,UTC_TIMESTAMP())
           ON DUPLICATE KEY UPDATE seen=UTC_TIMESTAMP()',[$id]);
@@ -149,9 +153,9 @@ try {
                 && !in_array($target,array_column($table['players'],'id'),true),'closed',409);
         }
         guardPair(($mode==='vallee' && $game==='demain-a-deux') || ($mode==='course' && $game==='riviera-rush')
-            || $mode==='table'
+            || ($mode==='rebond' && $game==='rebond') || $mode==='table'
             || (in_array($mode,['duel','amical'],true) && in_array($game,$duels,true)));
-        guardPair(is_int($target) && ($action==='invite'?$target>0 && $target!==$id && $mode!=='amical':$target===0 && in_array($mode,['amical','vallee'],true)));
+        guardPair(is_int($target) && ($action==='invite'?$target>0 && $target!==$id && $mode!=='amical':$target===0 && in_array($mode,['amical','vallee','rebond'],true)));
         guardPair($group===null || $mode==='duel' || $mode==='table');
         if ($target) {
             guardPair((bool)$personal && ($d['sender']??0)===$id,'login',403);
@@ -174,7 +178,7 @@ try {
         pairReply(['code'=>$code,'state'=>'pending','seconds'=>$ttl,'names'=>$p['names']]);
     }
     guardPair(is_string($code) && preg_match('/^[0-9a-f]{32}$/D',$code)===1);
-    guardPair(in_array($action,['accept','decline','join','sync','move','leave','preview','cancel','rematch'],true));
+    guardPair(in_array($action,['accept','decline','join','sync','move','leave','preview','cancel','rematch','rally'],true));
     // DDL must never run inside the row lock.
     if ($action==='accept') {
         guardPair((bool)$personal,'login',403);
@@ -200,6 +204,7 @@ try {
     guardPair((bool)$row,'expired',404);
     $p=json_decode($row['payload'],true,16,JSON_THROW_ON_ERROR);
     $state=$row['state'];
+    guardPair($action!=='rally' || $p['mode']==='rebond');
     $seat=array_search($key,$p['keys'],true);
     $target=(int)$row['target'];
     $ttl=(int)$row['seconds'];
@@ -241,6 +246,13 @@ try {
         } elseif ($state==='active' && !isset($p['native'])) {
             if ($action==='leave') {
                 $state='closed';$ttl=60;$change=true;
+            } elseif ($p['mode']==='rebond') {
+                guardPair(!in_array($action,['move','rematch'],true));
+                if ($action==='rally') {
+                    require_once dirname(__DIR__).'/rebond/RebondMatch.php';
+                    RebondMatch::apply($p['board'],$seat,$d,(int)round(microtime(true)*1000));
+                    $change=true;
+                }
             } elseif ($action==='move') {
                 $move=$d['move']??null;
                 // Both screens can vote at the same time. Only merge a choice for
@@ -288,6 +300,9 @@ try {
     if ($change) $database->execute_prepared('UPDATE game_pair_rooms SET state=?,payload=?,expires=DATE_ADD(UTC_TIMESTAMP(),INTERVAL ? SECOND) WHERE code=?',
         [$state,json_encode($p,JSON_THROW_ON_ERROR),$ttl,$code]);
     $database->query('COMMIT');$locked=false;
+    if ($action==='rally' && $state==='active') {
+        pairReply(['state'=>$state,'now'=>(int)round(microtime(true)*1000),'board'=>$p['board']]);
+    }
     $out=['code'=>$code,'seat'=>$seat,'game'=>$p['game'],'mode'=>$p['mode'],'names'=>$p['names'],
         'version'=>$p['version'],'state'=>$state,'seconds'=>$ttl,'group'=>$p['group']];
     if ($state==='active') {

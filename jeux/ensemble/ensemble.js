@@ -5,13 +5,13 @@ if(window.IKPair)return
 const game=window.ikamyGameConfig?.game
 const tables={'sprint-calcul':'Sprint calcul','port-des-divisions':'Le Port des divisions','cible-exacte':'Cible exacte','petite-caisse':'La Petite Caisse','roue-des-lucioles':'La Roue des lucioles'}
 const lake={'echos-du-leman':'Échos du Léman','canaux-des-alpes':'Les Canaux des Alpes','chrono-des-cols':'Chrono des cols','billard-des-cantons':'Billard des cantons','lac-aux-miroirs':'Le Lac aux miroirs','regate-des-lanternes':'Régate des lanternes'}
-const games={'demain-a-deux':'Demain à deux','riviera-rush':'Riviera Rush','port-azur':'Port Azur',pacman:'Pacman',...tables,...lake}
+const games={'demain-a-deux':'Demain à deux','riviera-rush':'Riviera Rush','port-azur':'Port Azur',pacman:'Pacman',rebond:'Rebond',...tables,...lake}
 const errors={login:'Connecte ton profil joueur personnel.',invalid:'Demande invalide.',offline:'Le joueur vient de se déconnecter.',denied:'Invitation réservée à un autre profil.',group:'Les deux joueurs doivent appartenir au groupe.',slow:'Patiente avant une nouvelle demande.',pending:'Une invitation est déjà en attente.',expired:'Invitation expirée.',closed:'Partie fermée ou déjà complète.',same:'Il faut deux pseudos et deux appareils différents.',name:'Utilise un pseudo de 2 à 28 caractères sans symbole spécial.',pace:'Rejoue ce tour au même rythme que ton adversaire.',turn:'C’est le tour de ton partenaire.',stale:'La partie a avancé. Le plateau a été actualisé.'}
 const error=e=>errors[e.reason]||'Connexion interrompue. Réessaie dans un instant.'
-async function api(action,data={}){
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),9000)
+async function api(action,data={},options={}){
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),options.timeout??9000)
  try{
-  const res=await fetch('/jeux/ensemble/api.php',{method:'POST',headers:{'X-Ikamy-Pair':'1','Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({...data,action}),cache:'no-store'})
+  const res=await fetch('/jeux/ensemble/api.php',{method:'POST',headers:{'X-Ikamy-Pair':'1','Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({...data,action}),cache:'no-store',keepalive:!!options.keepalive})
   const value=await res.json()
   if(!res.ok)throw Object.assign(Error(value.error),{reason:value.error})
   return value
@@ -230,6 +230,7 @@ function chooseGame(player,sender){
  const t=localize
  const group=catalogue.group
  const modes=[
+  ['rebond','rebond',t('Duel en direct · 5 points','Live match · 5 points','Duelo ao vivo · 5 pontos')],
   ...Object.keys(lake).map(slug=>[slug,'table',['lac-aux-miroirs','echos-du-leman'].includes(slug)?t('Coopération','Cooperation','Cooperação'):t('Duel','Duel','Duelo')]),
   ['demain-a-deux','vallee',t('Aventure coopérative','Cooperative adventure','Aventura cooperativa')],
   ['riviera-rush','course',t('Course en simultané','Simultaneous race','Corrida simultânea')],
@@ -376,7 +377,7 @@ function promptInvite(r){
  inbox.dataset.code=r.code
  inbox.innerHTML=`<div class="kicker">INVITATION · ${esc(games[r.game])}</div>
  <h2 id="pair-prompt">${esc(r.name)} te propose de jouer !</h2>
- <p>${r.mode==='table'?'Partie en ligne':r.mode==='course'?'Course en simultané':r.mode==='duel'?'Défi classé · 4 tours':'Une vallée à construire ensemble'} sur <b>${esc(games[r.game])}</b>.</p>
+ <p>${r.mode==='rebond'?'Duel en direct en 5 points':r.mode==='table'?'Partie en ligne':r.mode==='course'?'Course en simultané':r.mode==='duel'?'Défi classé · 4 tours':'Une vallée à construire ensemble'} sur <b>${esc(games[r.game])}</b>.</p>
  <small>Accepter ouvrira le jeu dans cet onglet. Ta partie en cours pourrait être interrompue.</small>
  <div class="row">${btn('no','Refuser')}${btn('yes','Accepter','main')}</div><div role="status"></div>`
  const respond=async yes=>{
@@ -400,7 +401,7 @@ async function pulse(){
  if(catalogue?.profile&&!catalogue.section.isConnected)catalogue=null
  pulsing=true
  try{
-  const busy=!!room||waiting||/^#(course|table|rejoindre)=/.test(location.hash)
+  const busy=!!room||waiting||/^#(course|table|rejoindre)=/.test(location.hash)||(game==='rebond'&&location.hash.startsWith('#ensemble='))
   const list=!busy&&catalogue
   const r=await api(list?'list':'pulse',{busy,group:list?.group??null})
   me=r.player
@@ -417,7 +418,7 @@ const linkFor=code=>location.origin+'/jeux/'+game+'/#ensemble='+code
 function external(mode,preview=null){
  const join=!!preview
  panel(join?'Rejoindre '+esc(preview.names[0])+' ?':'Créer un lien privé',
- `<p>${mode==='vallee'?'Chacun joue sur son appareil. Les missions, les votes et les étoiles sont synchronisés.':'Défi amical en quatre tours, sans classement. Le premier score fixe le rythme.'}</p>
+ `<p>${mode==='rebond'?'Chacun contrôle sa raquette en direct sur son appareil. Le premier à 5 points gagne.':mode==='vallee'?'Chacun joue sur son appareil. Les missions, les votes et les étoiles sont synchronisés.':'Défi amical en quatre tours, sans classement. Le premier score fixe le rythme.'}</p>
  <label for="pair-name">Ton pseudo</label><input id="pair-name" maxlength="28" value="${esc((preview?.player||me)?.name||'')}" placeholder="Ton pseudo" autocomplete="off" ${(preview?.player||me)?'readonly':''}>
  ${btn('go',join?'Rejoindre la partie':'Créer le lien','main')}${btn('return',join?'Décliner':'Retour')}`,join?exit:close)
  const input=box.querySelector('input')
@@ -476,7 +477,10 @@ function state(r,force=false){
  if(r.state!=='active')return dead('Ton partenaire a quitté la partie.')
  const changed=force||!room||r.version!==room.version
  room=r
- if(r.mode==='vallee'){
+ if(r.mode==='rebond'){
+  // Rebond drives its own low-latency input loop once the invitation is accepted.
+  remoteUpdate?.(r)
+ }else if(r.mode==='vallee'){
   if(changed)remoteUpdate?.(r)
   const dot=document.getElementById('duo-connected')
   if(dot){dot.textContent=r.connected?'En ligne':'En attente de reconnexion…';dot.classList.toggle('absent',!r.connected)}
@@ -504,7 +508,7 @@ async function sync(action='sync',extra={}){
  }finally{
   if(id===requestId){
    locked=false
-   if(room)syncTimer=setTimeout(()=>sync(),document.hidden?5000:room.mode==='vallee'?1100:2400)
+   if(room&&room.mode!=='rebond')syncTimer=setTimeout(()=>sync(),document.hidden?5000:room.mode==='vallee'?1100:2400)
   }
  }
 }
@@ -553,7 +557,7 @@ async function resume(code){
    if(r.seat===null){r.code=code;external(r.mode,r)}
    else share(code)
   }else{
-   close();state(r);if(room)syncTimer=setTimeout(()=>sync(),1000)
+   close();state(r);if(room&&room.mode!=='rebond')syncTimer=setTimeout(()=>sync(),1000)
   }
  }catch(e){
   if(e.reason)dead(error(e))
@@ -602,7 +606,7 @@ function init(){
   }catch{}
  }
  pulse()
- document.addEventListener('visibilitychange',()=>{pulse();if(!document.hidden&&room&&!locked)sync()})
+ document.addEventListener('visibilitychange',()=>{pulse();if(!document.hidden&&room&&room.mode!=='rebond'&&!locked)sync()})
  document.addEventListener('game-player-changed',()=>{if(room)exit();else{close();pulse()}})
  window.addEventListener('pageshow',e=>{if(e.persisted)pulse()})
 }

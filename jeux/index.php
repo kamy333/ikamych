@@ -113,10 +113,11 @@ $games = [
     ],
     'rebond' => [
         'title' => ikamy_game_tr('Paddle', 'Rebond'),
-        'description' => ikamy_game_tr(
-            'Play a mouse-controlled paddle match against the computer. Choose your starting level and take on five increasingly fast rounds.',
-            'Affronte l’ordinateur à la souris. Choisis ton niveau de départ et relève le défi de cinq manches de plus en plus rapides.'
-        ),
+        'description' => [
+            'Invite un joueur en ligne pour un duel en 5 points ou affronte l’ordinateur sur cinq niveaux.',
+            'Invite a player to a live match to 5 points or take on the computer across five levels.',
+            'Convide alguém para uma partida on-line de 5 pontos ou enfrente o computador em cinco níveis.',
+        ][espritLanguage()],
     ],
     'aiguillages' => [
         'title' => ikamy_game_tr('Rail Switches', 'Aiguillages'),
@@ -181,7 +182,7 @@ $themes = [
     'strategie' => ['flag', ['Stratégie', 'Strategy', 'Estratégia'], [
         Lac::CANAL, Lac::POOL, Lac::LIGHT, 'conquete-des-iles', 'solitaire', 'demain-a-deux', 'aiguillages', 'magasinier', 'les-ponts']],
     'ensemble' => ['users', ['À plusieurs', 'Multiplayer', 'Multijogador'], [
-        ...array_keys($lakeGames), ...array_keys($newGames), 'demain-a-deux', 'port-azur', 'riviera-rush', 'pacman']],
+        ...array_keys($lakeGames), ...array_keys($newGames), 'demain-a-deux', 'port-azur', 'riviera-rush', 'pacman', 'rebond']],
 ];
 $tags = [];
 foreach ($themes as $theme => [, $labels, $slugs]) {
@@ -272,7 +273,7 @@ include NAVPUBLIC;
                         </span>
                     </div>
                 </a>
-                <?php if (isset($newGames[$slug]) || isset($lakeGames[$slug])): ?>
+                <?php if (isset($newGames[$slug]) || isset($lakeGames[$slug]) || $slug === 'rebond'): ?>
                     <div class="games-duo">
                         <a class="ikamy-button ikamy-button--primary" href="<?= h($game_url) ?>#duo" data-ik-duel
                            aria-label="<?= h($themes['ensemble'][1][espritLanguage()].' · '.$game['title']) ?>">

@@ -137,6 +137,8 @@ window.ikamyPhrases.push(
   ["{0} te propose de jouer !","{0} wants to play with you!","{0} quer jogar com você!"],
   ["Partie en ligne sur","Online game of","Partida on-line de"],
   ["Course en simultané sur","Simultaneous race in","Corrida simultânea em"],
+  ["Duel en direct en 5 points sur","Live match to 5 points in","Duelo ao vivo de 5 pontos em"],
+  ["Chacun contrôle sa raquette en direct sur son appareil. Le premier à 5 points gagne.","Control your own paddle live on your device. First to 5 wins.","Cada pessoa controla a própria raquete ao vivo no seu aparelho. Quem fizer 5 pontos primeiro vence."],
   ["Défi classé · 4 tours sur","Ranked challenge · 4 turns in","Desafio com classificação · 4 turnos em"],
   ["Une vallée à construire ensemble sur","Build a valley together in","Construam um vale juntos em"],
   ["Accepter ouvrira le jeu dans cet onglet. Ta partie en cours pourrait être interrompue.","Accepting opens the game in this tab and may interrupt your current game.","Ao aceitar, o jogo abre nesta aba e pode interromper sua partida atual."],
