@@ -30,7 +30,7 @@ $title = ['fr'=>'Le Jardin des tables','en'=>'Times Table Garden','pt-BR'=>'Jard
 </head>
 <body data-player="<?= $playerId ?>">
 <header>
- <a class="back" href="/jeux/?theme=calcul"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span></span></a>
+ <a class="back" href="/jeux/"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span></span></a>
  <h1 translate="no"><img src="pomme.svg" alt=""><?= $title ?></h1>
  <div class="game-language-slot" data-game-language></div>
 </header>

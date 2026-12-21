@@ -710,7 +710,11 @@
         grid-template-areas: "pause restart . leaderboard reduce";
         grid-template-columns: 44px 44px 1fr 44px auto;
       }
-      [data-steering-mode="arrows"] .expanded-actions .back-to-games { display: none; }
+      [data-steering-mode="arrows"] .expanded-actions .back-to-games {
+        position: absolute;
+        left: max(8px, env(safe-area-inset-left));
+        top: calc(100% + 4px);
+      }
       [data-steering-mode="arrows"] .expanded-actions .compact-action-icon { display: inline-block; }
       [data-steering-mode="arrows"] .expanded-actions .action-label {
         position: absolute;
@@ -1297,7 +1301,7 @@
     </div>
   </main>
 
-  <script src="/jeux/fullscreen-exit.js?v=2"></script>
+  <script src="/jeux/fullscreen-exit.js?v=3"></script>
   <dialog class="start-view-choice" id="start-view-choice" aria-labelledby="start-view-title">
     <h2 id="start-view-title">Agrandir la zone de jeu ?</h2>
     <label id="start-broadcast" translate="no" hidden>

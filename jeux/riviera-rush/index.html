@@ -269,8 +269,8 @@ body[data-cinema] #drive{display:none}
 </style>
 <link rel="stylesheet" href="/jeux/game-language.css?v=3">
 <link rel="stylesheet" href="/jeux/esprit/legacy.css?v=2">
-<link rel="stylesheet" href="duo.css?v=7">
-<script defer src="duo.js?v=8"></script>
+<link rel="stylesheet" href="duo.css?v=8">
+<script defer src="duo.js?v=9"></script>
 <script defer src="/jeux/game-translations.js?v=18"></script>
 <script defer src="/jeux/game-language.js?v=21"></script>
 </head>
@@ -319,7 +319,7 @@ body[data-cinema] #drive{display:none}
  <section id="split" translate="no" hidden>
   <div class="rr-view" data-seat="0"></div>
   <div class="rr-view" data-seat="1"></div>
-  <div id="rr-line"><time></time><span></span><button id="rr-break" data-no-hover></button></div>
+  <div id="rr-line"><a class="back rr-games" href="/jeux/" aria-label="Retour aux jeux" title="Retour aux jeux">←</a><time></time><span></span><button id="rr-break" data-no-hover></button></div>
   <div id="rr-count" role="status"></div>
  </section>
 </main>
@@ -393,6 +393,7 @@ body[data-cinema] #drive{display:none}
  <div class="actions"><button id="primary" class="play"></button><button id="review" hidden>Revoir ma course</button><button id="ranking" hidden>Voir le classement</button><button id="signIn" hidden>Me connecter</button><button id="again">Recommencer</button><button id="home">Accueil</button></div>
  <div class="actions" id="rr-tools" translate="no" hidden>
   <button id="rr-solo-stop"></button><button id="rr-solo-duo"></button><button id="rr-reload"></button>
+  <a class="back rr-games" href="/jeux/"></a>
  </div>
 </dialog>
 <script>

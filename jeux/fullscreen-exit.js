@@ -15,23 +15,37 @@
     close.addEventListener('click', reduce);
     zone.append(close);
     root.append(zone);
+    const catalogLinks = root.querySelectorAll('a.back-to-games');
 
     function reveal(event) {
       if (zone.hidden) return;
       const rect = zone.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
-      if (x < 0 || x > rect.width || y < 0 || y > rect.height) {
+      if (x < 0 || x > rect.width || y < 0 || y > rect.height ||
+          event.target.closest?.('a[href], button:not(.expanded-close), input, select, textarea')) {
         zone.removeAttribute('data-revealed');
         return;
       }
 
       // Follow the pointer along the top edge and hold still as it moves toward the button.
-      const buttonTop = close.getBoundingClientRect().top - rect.top;
+      const closeBox = close.getBoundingClientRect();
+      const buttonTop = closeBox.top - rect.top;
       const moveToPointer = !close.contains(event.target) && (event.type === 'pointerdown' || y < buttonTop - 3);
       if (!zone.hasAttribute('data-revealed') || moveToPointer) {
         const radius = close.offsetWidth / 2;
         const position = Math.max(radius, Math.min(rect.width - radius, x));
+        // Keep the floating fullscreen control out of the catalog link's hit area,
+        // including when approaching the link from the top of the screen.
+        const center = rect.left + position;
+        for (const link of catalogLinks) {
+          const box = link.getBoundingClientRect();
+          if (box.width && closeBox.bottom > box.top && closeBox.top < box.bottom &&
+              center + radius > box.left && center - radius < box.right) {
+            zone.removeAttribute('data-revealed');
+            return;
+          }
+        }
         zone.style.setProperty('--expanded-close-x', `${position}px`);
       }
       zone.setAttribute('data-revealed', '');

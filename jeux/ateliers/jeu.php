@@ -35,7 +35,7 @@ $config = [
 <body data-game="<?= $atelier ?>">
 <div id="atelier">
     <header class="bar">
-        <a class="back" href="/jeux/?theme=<?= $atelier===Ateliers::WHEEL?'lettres':'calcul' ?>">
+        <a class="back" href="/jeux/" aria-label="Retour aux jeux" title="Retour aux jeux">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5l-7 7 7 7M4 12h16"/></svg> Jeux
         </a>
         <strong class="brand"><?= htmlspecialchars($config['title']) ?></strong>

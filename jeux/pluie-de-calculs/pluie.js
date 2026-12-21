@@ -1,6 +1,10 @@
 (() => {
   'use strict';
 
+  // The guest microphone page uses a separate loopback origin on this installation.
+  if (location.hostname === 'ikamy.localhost') {
+    for (const link of document.querySelectorAll('a.back-to-games')) link.href = 'http://ikamy.local/jeux/';
+  }
   if (new URLSearchParams(location.search).has('replay')) return;
   const page = document.querySelector('.page');
   const viewToggle = document.querySelector('#expand-game');

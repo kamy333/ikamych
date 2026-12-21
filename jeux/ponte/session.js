@@ -22,9 +22,10 @@
   }
   const title=()=>s.lesson>=0?label(lessons[s.lesson].title):modes()[s.mode]
   function frame(){
-    return `<header class="lesson-head">${button('exit',i('close',26),'quiet',t('Quitter','Sair'))}
+    return `<header class="lesson-head">${P.gamesLink()}
       <div><div class="row"><b>${title()}</b><small>${s.pos+1} / ${s.steps.length}</small></div>${progress(s.pos+(step.result?1:0),s.steps.length)}</div>
-      ${studio?'':'<span class="line">'+i('energy',22)+s.xp+' XP</span>'}</header>`
+      ${studio?'':'<span class="line">'+i('energy',22)+s.xp+' XP</span>'}
+      ${button('exit',i('close',26),'quiet',studio?t('Fermer le studio','Fechar o estúdio'):t('Revenir à Ponte','Voltar ao Ponte'))}</header>`
   }
   const tag=(title,ic='book')=>`<div class="step-type">${i(ic,18)}${title}</div>`
   const question=title=>`<h1 tabindex="-1">${title}</h1>`
@@ -364,7 +365,7 @@
     const go=lesson?lessons.find(x=>x.id>lesson.id&&!st.done[x.id])||lessons.find(x=>!st.done[x.id]):null
     const summary=s.tries?t('Réussites au premier essai','Acertos de primeira')+' · '+s.hits+' / '+s.tries:t('Répétitions','Repetições')+' · '+s.spoken
     const learned=lesson?lesson.ids:s.missed
-    app.innerHTML=`<main class="summary wrap"><div class="congrats">${art(6)}
+    app.innerHTML=`<header class="wrap summary-top">${P.gamesLink()}</header><main class="summary wrap"><div class="congrats">${art(6)}
     <h1>${lesson?t('Leçon terminée !','Lição concluída!'):t('Séance terminée !','Prática concluída!')}</h1>
     <p>${title()}</p><div class="line"><b>${i('energy',23)}+${s.xp} XP</b><span>${summary}</span></div></div>
     <div class="summary-btns">${go?button('lesson:'+go.id,t('Leçon suivante','Próxima lição')+i('arrow',20),'primary'):''}
@@ -388,7 +389,7 @@
     s=null;step=null
     if(studio){
       window.close()
-      app.innerHTML='<main class="wrap session">'+t('Studio fermé. Reviens à ta leçon.','Estúdio fechado. Volte à sua lição.')+'</main>'
+      app.innerHTML='<header class="wrap summary-top">'+P.gamesLink()+'</header><main class="wrap session">'+t('Studio fermé. Reviens à ta leçon.','Estúdio fechado. Volte à sua lição.')+'</main>'
       return
     }
     returnPage()

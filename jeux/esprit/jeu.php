@@ -26,7 +26,7 @@ $names=array_map(static fn($info)=>array_slice($info,0,4),espritTitles());
 </head>
 <body>
 <div id="suite">
-<header><a href="/jeux/" class="back" aria-label="Retour aux jeux">←</a><h1 translate="no"></h1>
+<header><a href="/jeux/" class="back" aria-label="Retour aux jeux" title="Retour aux jeux">←</a><h1 translate="no"></h1>
 <div class="club"><div data-game-player-slot></div><div class="game-language-slot" data-game-language></div></div>
 <button class="gear" aria-label="Réglages" id="setup">⚙︎</button></header>
 <main translate="no">

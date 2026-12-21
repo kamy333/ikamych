@@ -4,6 +4,17 @@
 if(spectator)return;
 const ui=$('#rr-menu'),entry=$('#two'),split=$('#split'),bar=$('#rr-line'),stop=$('#rr-break');
 const t=(fr,en,pt)=>({en,'pt-BR':pt})[window.gameLanguage?.current||document.documentElement.lang]||fr;
+const gamesText=()=>t('Retour aux jeux','Back to Games','Voltar aos jogos');
+function toCatalog(event){
+ if(!room||room.phase==='done'||room.phase==='closed'||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ event.preventDefault();
+ const url=event.currentTarget.href;
+ confirmAction(gamesText()+' ?',splitRace?
+  t('Si tu quittes la course, ton adversaire gagne.','Leaving gives your opponent the win.','Se você sair, o outro piloto vence.'):
+  t('Tu vas quitter le salon.','You will leave the room.','Você vai sair da sala.'),
+  gamesText(),()=>{exit();location.assign(url)});
+}
+bar.querySelector('.rr-games').addEventListener('click',toCatalog);
 const invitation=()=>/^#course=([a-f0-9]{32})$/.exec(location.hash)?.[1];
 const label=i=>t('Joueur ','Player ','Jogador ')+(i+1);
 const set=(el,str)=>{if(el.textContent!==str)el.textContent=str};
@@ -119,6 +130,10 @@ function show(id,title){
  el(ui,'small','Riviera Rush'+(id==='pause'||id==='done'?'  /  '+lapSummary(race.laps):''));
  el(ui,'h2',title).id='rr-title';
  if(!ui.open)ui.showModal();
+ const back=el(ui,'a','← '+gamesText(),'back rr-games');
+ back.href='/jeux/';
+ back.addEventListener('click',toCatalog);
+ ui.prepend(back);
  ui.scrollTop=0;
 }
 function lapPicker(editable){
@@ -272,7 +287,7 @@ function errorText(code){
 async function post(payload){
  const controller=new AbortController(),abort=setTimeout(()=>controller.abort(),4300);
  try{
-  const r=await fetch('course.php',{method:'POST',cache:'no-store',credentials:'same-origin',
+  const r=await fetch('course.php',{method:'POST',cache:'no-store',credentials:'same-origin',keepalive:payload.action==='leave',
    headers:{'Content-Type':'application/json','X-Riviera-Race':'1'},body:JSON.stringify(payload),signal:controller.signal});
   const data=await r.json();
   if(!r.ok||data.error)throw Error(data.error||'server');
@@ -643,6 +658,7 @@ shortcut.onclick=()=>{
 };
 function translate(){
  set(entry,two());
+ set($('#rr-tools .rr-games'),'← '+gamesText());
  set($('#rr-reload'),refreshText());
  set($('#rr-solo-stop'),stopText());
  set($('#rr-solo-duo'),two());

@@ -33,6 +33,14 @@ nav{display:grid;gap:clamp(7px,1.25vh,14px);width:clamp(285px,26vw,410px)}
 #world{touch-action:none}
 #scene{background:#0a2635}
 #dash{position:absolute;inset:3vh 2vw auto;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+#app a.back{align-self:flex-start;pointer-events:auto;flex:none;min-height:44px;padding:0 12px;font:700 15px system-ui;letter-spacing:normal;color:var(--gold)}
+#app:has(#veil:not([hidden])) #dash a.back,body[data-live-view] #app #dash a.back,body[data-replay-embed] #app #dash a.back{display:none}
+#dash #job{min-width:0;overflow-wrap:anywhere;margin-right:auto}
+@media(max-width:680px){
+ #app #dash a.back{width:42px;padding:0;gap:0;font-size:0}
+ #app #dash a.back::before{content:'←';font-size:21px}
+ #card .tag i{display:none}
+}
 .panel,#mapbox,#message,#film{padding:14px 20px;border:1px solid #fff4;border-radius:13px;background:#05182ce8;box-shadow:0 5px 25px #06152938}
 .panel small,#mapbox small{font-size:13px}
 #task,#score{display:block;font-size:clamp(20px,2vw,32px);line-height:1.18}

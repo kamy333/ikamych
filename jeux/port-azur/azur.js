@@ -85,6 +85,7 @@ function cardView(tag,title,copy,buttons){
  $('veil').hidden=false;$('welcome').hidden=true;$('top').hidden=true;$('broadcast').style.display='none';
  $('actions').hidden=true;keys={};motor?.gain.setTargetAtTime(0,noise.currentTime,.04);
  card.innerHTML='<div class="tag"><i></i>'+tag+'</div><h2>'+title+'</h2>'+copy;
+ if(profile)card.querySelector('.tag').prepend($('dash').querySelector('a.back').cloneNode(true));
  for(const row of buttons){
   const el=document.createElement('div');el.className='row';
   for(const [text,action,primary] of row){

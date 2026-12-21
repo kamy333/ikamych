@@ -306,6 +306,11 @@ html:not([lang=fr]) .logo .foreign{display:block}
  .ik-games{gap:5px}
 }
 body:not(.home) .ik-games{display:none}
+header a.back{display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink);text-decoration:none;font-weight:900;flex:none}
+@media(min-width:641px){header a.back{width:auto;min-width:92px;padding-inline:12px;font-size:17px}}
+@media(max-width:640px){header a.back span{display:none}}
+@media(max-width:425px){#game header,#game header .tools{gap:4px}#game header .total{padding-inline:6px;gap:3px}}
+@media(max-width:365px){#game header .total svg{display:none}#game header,#game header .tools{gap:3px}}
 @media(max-width:1050px),(max-height:520px){
 .ik-games{gap:5px}
 .ik-games a{min-height:39px;width:40px;justify-content:center;padding:0 0 2px}
@@ -608,7 +613,8 @@ function library(){
  openDialog('Carnet de la vallée',`<p>Retrouvez les découvertes de chaque saison et les sources pour aller plus loin.</p>${seasons.map((c,i)=>`<details><summary>${icon(c.icon)}${c.theme}</summary>${chapter(i)}</details>`).join('')}<small>Les points de carbone, les unités électriques et les effets des projets sont des règles simplifiées du jeu. Les chiffres réels sont signalés avec leur source. Le tri s’inspire des consignes genevoises.</small>`)
 }
 function top(){
- return `<header>${round(view==='play'&&s.phase!=='map'&&s.phase!=='end'?'back':'home',s.phase==='map'||s.phase==='end'?'house':'map',s.phase==='map'||s.phase==='end'?'Accueil':'Voir la carte')}
+ return `<header><a class="back round" href="/jeux/" title="Retour aux jeux" aria-label="Retour aux jeux"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Jeux</span></a>
+ ${round(view==='play'&&s.phase!=='map'&&s.phase!=='end'?'back':'home',s.phase==='map'||s.phase==='end'?'house':'map',s.phase==='map'||s.phase==='end'?'Accueil':'Voir la carte')}
  <div class="total">${icon('star')}${s.results.reduce((a,r)=>a+r.stars,0)+(['learn','quiz','vote','agree','reflect'].includes(s.paused||s.phase)?s.stars:0)} / 12</div>
  <div class="space"></div>${round('library','book-open','Carnet')}${round('help','circle-help','Comment jouer ?')}${tools()}</header>`
 }

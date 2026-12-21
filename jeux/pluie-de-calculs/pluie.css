@@ -252,6 +252,8 @@ body {
   box-shadow: 0 8px 24px #08141c48;
 }
 .dashboard { grid-area: dashboard; }
+.dashboard a.play-exit { display:none; }
+.page[data-expanded] .dashboard a.play-exit { display:inline-flex; float:left; margin-inline-end:8px; }
 .answers {
   --answer-padding: 16px;
   --keypad-width: 276px;
@@ -631,6 +633,8 @@ body[data-live-view] .scores dd { font-size: clamp(14px, 4vw, 22px); }
     & :is(.heading,.round-preset,#timed-options,.dashboard-extra-actions,.checkpoint-records,.expanded-drop-settings,
       .voice-controls,#voice-guide,#voice-status,#voice-input,#replay-notice,#options-toggle,#game-options,#restart,#expand-game,[data-game-expanded-player]) { display:none; }
     & .dashboard { display:flex; align-items:center; gap:5px; padding:5px; }
+    & .dashboard a.play-exit { display:inline-flex; margin-inline-end:0; --game-hit-size:38px; min-height:38px; }
+    & .dashboard .scores { min-width:0; }
     & .continuous-summary { margin:0; padding:0; border:none; }
     & .scores { flex:auto; margin:0; }
     & .scores > div { padding:0 4px; }

@@ -95,9 +95,14 @@
     review:t('Révisions','Revisão'),stars:t('Favoris','Favoritos'),errors:t('Mes erreurs','Meus erros'),
     daily:t('Le mot du jour','Palavra do dia'),again:t('Deuxième chance','Segunda chance')
   })
+  const gamesURL=profile.back || (location.protocol==='file:'?'http://ikamy.local/jeux/':'/jeux/')
+  function gamesLink(){
+    const title=t('Retour aux jeux','Voltar aos jogos')
+    return `<a class="games-link" href="${esc(gamesURL)}" aria-label="${title}" title="${title}">${i('back',19)}${t('Jeux','Jogos')}</a>`
+  }
   function top(){
     return `<header class="header"><div class="wrap header-in">
-      ${action('nav:home','<img src="art/ponte.svg" alt="">Ponte','brand','Ponte')}
+      <div class="brand-group">${gamesLink()}${action('nav:home','<img src="art/ponte.svg" alt=""><span>Ponte</span>','brand','Ponte')}</div>
       <nav aria-label="${t('Navigation principale','Navegação principal')}">${nav().map(([p,ic,title])=>action('nav:'+p,i(ic,21)+'<span>'+title+'</span>',p===page?'active':'','',p===page?'aria-current="page"':'')).join('')}</nav>
       <div class="tools">${action('languages',i(db.target,26)+'<span>'+courseName()+'</span>'+i('down',16),'lang-btn',t('Changer de langue • Mudar de idioma','Mudar de idioma • Changer de langue'))}
       ${action('nav:stats',i('flame',23)+'<b>'+streak()+'</b>','stat',t('Série de jours','Sequência de dias'))}
@@ -397,7 +402,7 @@
   }
   window.addEventListener('focus',refreshDate)
   setInterval(refreshDate,45000)
-  Object.assign(P,{app,$,esc,action,sound,bookmark,modal,toast,progress,play,stopAudio,ding,saveNow,modes,
+  Object.assign(P,{app,$,esc,action,sound,bookmark,modal,toast,progress,play,stopAudio,ding,saveNow,modes,gamesLink,
     render,navigate,unitText,lessonNum,getPage:()=>page,returnPage:()=>{if(page==='home')unit=current().unit;render()}})
   if(!params.has('studio'))saveNow()
   render()

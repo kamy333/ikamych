@@ -15,7 +15,7 @@ $localMic = ($_SERVER['SERVER_NAME'] ?? '') === 'ikamy.local'
 $context = [
     'id' => $playerId,
     'language' => ikamy_game_language(),
-    'back' => '/jeux/?theme=lettres',
+    'back' => ($_SERVER['SERVER_NAME'] ?? '') === 'ikamy.localhost' ? 'http://ikamy.local/jeux/' : '/jeux/',
     'micHost' => $localMic ? 'http://ikamy.localhost/jeux/ponte/' : null,
 ];
 ?>

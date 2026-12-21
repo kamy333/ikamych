@@ -4,17 +4,17 @@
 <title>Port Azur · Fréquence pirate</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='20' r='20' fill='%23ff854d'/%3E%3Cpath fill='%23042639' d='M0 23h40v3H0zm0 6h40v4H0z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/jeux/game-profile.css?v=15">
-<link rel="stylesheet" href="azur.css?v=6">
+<link rel="stylesheet" href="azur.css?v=7">
 <script src="/jeux/profil-jeu.php?jeu=port-azur"></script>
 <link rel="stylesheet" href="/jeux/game-language.css?v=3">
 <script src="/jeux/game-translations.js?v=18" defer></script>
 <script src="/jeux/game-language.js?v=21" defer></script>
-<script type="module" src="azur.js?v=4"></script>
+<script type="module" src="azur.js?v=5"></script>
 </head>
 <body>
 <main id="app">
 <header id="top">
-<a href="/jeux/" id="back">← &nbsp;Jeux</a>
+<a href="/jeux/" id="back" aria-label="Retour aux jeux" title="Retour aux jeux">← &nbsp;Jeux</a>
 <div id="club"><div data-game-player-slot></div><div class="game-language-slot" data-game-language></div></div>
 <button id="audio">Son désactivé</button><button id="screen" aria-label="Plein écran" title="Plein écran">⛶</button>
 </header>
@@ -33,6 +33,7 @@
 <section id="scene" hidden>
 <canvas id="world" aria-label="Port Azur, vue de la voiture"></canvas>
 <div id="dash">
+<a class="back" href="/jeux/" aria-label="Retour aux jeux" title="Retour aux jeux">← Jeux</a>
 <div class="panel" id="job"><small id="part"></small><strong id="task"></strong><div id="tip"></div></div>
 <div class="panel" id="stats"><strong id="score"></strong><label>Bouclier <meter min="0" max="100" id="life"></meter></label><div id="speed"></div></div>
 </div>
