@@ -216,6 +216,7 @@ include NAVPUBLIC;
         </div>
     </header>
 
+    <section id="ik-progress-list" hidden translate="no"></section>
     <?php if ($canWatch): ?>
         <section class="game-live ikamy-games__live" data-game-live="all" data-token="<?= h($liveToken) ?>"
                  aria-labelledby="games-live-title" translate="no" hidden></section>
@@ -369,7 +370,8 @@ include NAVPUBLIC;
  filter();
 })();
 </script>
-<script src="/jeux/game-access.js?v=6" defer></script>
+<script src="/jeux/parties.js" data-catalog data-owner="<?= (int)($catalogPlayer['id'] ?? 0) ?>" defer></script>
+<script src="/jeux/game-access.js?v=7" defer></script>
 <script src="/jeux/favoris.js?v=4" defer></script>
 <script src="/jeux/game-phrases.js?v=2" defer></script>
 <script src="/jeux/game-translations.js?v=14" defer></script>

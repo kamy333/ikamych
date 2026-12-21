@@ -594,6 +594,22 @@ function setupRailway() {
   }
   document.addEventListener("game-player-changed", loadPlayerSettings);
   loadPlayerSettings();
+  window.GameSave?.bind(()=>['playing','paused'].includes(phase)?[{
+    level,clock,nextDeparture,correct,mistakes,railAttempt,railChallenge,speed:speedPicker.value,pace:pacePicker.value,
+    switches:board.switches.map(j=>j.selected),queue:queue.map(s=>board.stations.indexOf(s)),
+    journeys:journeys.map(j=>({number:j.number,destination:board.stations.indexOf(j.destination),arrival:board.stations.indexOf(j.arrival),
+      decisions:j.decisions.map(d=>({...d,junction:board.switches.indexOf(d.junction)}))})),
+    trains:trains.map(t=>[t.journey.number,board.tracks.indexOf(t.edge),t.distance])
+  },GameSave.level(level+1)+' · '+correct+' / '+LEVELS[level].trains]:null,s=>{
+    pacePicker.value=s.pace;speedPicker.value=s.speed;prepareLevel(s.level);
+    ({clock,nextDeparture,correct,mistakes,railAttempt,railChallenge}=s);
+    board.switches.forEach((j,i)=>j.selected=s.switches[i]);
+    queue=s.queue.map(i=>board.stations[i]);
+    journeys=s.journeys.map(j=>({...j,destination:board.stations[j.destination],arrival:board.stations[j.arrival],
+      decisions:j.decisions.map(d=>({...d,junction:board.switches[d.junction]}))}));
+    trains=s.trains.map(([number,edge,distance])=>({destination:journeys[number-1].destination,journey:journeys[number-1],edge:board.tracks[edge],distance}));
+    phase='playing';togglePause();updateReadouts();resize();
+  });
   new ResizeObserver(resize).observe(canvas);
   requestAnimationFrame(frame);
 

@@ -682,7 +682,7 @@ async function sync(action='sync',extra={}){
  try{
   const r=await api(action,{code,version,season:room.board?.season,...extra})
   if(id!==requestId)return
-  if(action==='leave'){exit();return}
+  if(action==='leave'){room.state='closed';window.GameSave?.checkpoint();exit();return}
   state(r)
  }catch(e){
   if(id!==requestId)return

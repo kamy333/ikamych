@@ -264,4 +264,9 @@
   });
   document.addEventListener('game-language-change',render);
   if(data.round){prepare();render()}else start(2,0);
+  window.GameSave?.bind(()=>!completed()&&(data.round.index||data.round.correct||entry||hint||data.table!==2||data.stage||data.round.review)?
+    [{table:data.table,stage:data.stage,round:data.round,choices,hint,entry,counted},t('Table de ','Table of ','Tabuada do ')+data.table+' · '+data.round.index+' / '+data.round.size]:null,s=>{
+      data.table=s.table;data.stage=s.stage;data.round=s.round;
+      ({choices,hint,entry,counted}=s);save();render();
+    },s=>start(s.table,0));
 })();

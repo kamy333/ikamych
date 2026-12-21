@@ -863,7 +863,19 @@ const tape=(()=>{
     return '1:'+btoa(frames.map(f=>String.fromCharCode(...f.data)).join(''));
   }
   function reset(){saved=[];recent=[];interval=100;bytes=0}
-  return {reset,capture,recording:()=>encode(saved),snapshot:()=>({frames:encode(recent)})};
+  function restore(recording){
+    reset();
+    const raw=atob(recording.slice(2));
+    for(let i=0;i<raw.length;){
+      const size=18+3*raw.charCodeAt(i+17);
+      const data=Uint8Array.from(raw.slice(i,i+size),x=>x.charCodeAt(0));
+      const v=new DataView(data.buffer);
+      saved.push({data,time:v.getUint32(0,true),lives:data[14]&3,points:v.getUint16(10,true)*100});
+      i+=size;
+    }
+    bytes=raw.length;recent=saved.slice(-18);
+  }
+  return {reset,capture,restore,recording:()=>encode(saved),snapshot:()=>({frames:encode(recent)})};
 })();
 
 function unpackRace(str){
@@ -1627,6 +1639,17 @@ updateHUD();
 new ResizeObserver(resize).observe($('main'));
 resize();
 installCinema();
+if(!spectator)window.GameSave?.bind(()=>{
+  if(splitRace)return splitRace.save?.();
+  if(location.hash.startsWith('#course='))return;
+  if(!['run','pause'].includes(mode)&&!(mode==='help'&&returnMode==='run'))return null;
+  return [{state,target,priorBest,recording:tape.recording()},GameSave.score(state.points)+' · '+state.lives+' ♥'];
+},data=>{
+  if(data.duo)return window.resumeRivieraDuo(data.duo);
+  state=data.state;priorBest=data.priorBest;
+  tape.restore(data.recording);$('#pace').value=state.board;
+  panel('pause');target=data.target;
+});
 if(!spectator)requestAnimationFrame(frame);
 
 </script>

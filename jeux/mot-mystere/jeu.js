@@ -630,6 +630,12 @@ if(live){
 }else if(replayId!==null)loadReplay();
 else{
   loadPrefs();reset();
+  window.GameSave?.bind(()=>film?undefined:phase==='playing'||first&&phase==='idle'?
+    [{round,draft,attempt,preferred,first,play,wordLang,elapsed:elapsed+(runningSince===null?0:performance.now()-runningSince)},round.rows.length+' / 6']:null,s=>{
+      play=s.play;preferred=s.preferred;reset(s.first);
+      ({round,draft,attempt,wordLang,elapsed}=s);owner=profile?.liveProfile()??null;
+      phase=attempt?'playing':'idle';document.body.classList.add('started');paint();guide();if(attempt)clock(true);
+    });
   document.addEventListener('keydown',keyboard);
   document.addEventListener('pointerover',dwellOn);
   document.addEventListener('pointerout',e=>{if(hover&&!hover.el.contains(e.relatedTarget))stopHover()});

@@ -49,7 +49,7 @@ export class Room {
       headers:{'Content-Type':'application/json','X-Ikamy-Lake':'1','X-Game-Csrf':profile?.token||''},
       body:JSON.stringify({action,game:this.g.slug,player:profile?.player||0,group:this.group,
         level:this.g.level,code:this.code,round:this.round,after:this.after,x:v?.x,y:v?.y,assist:v?.assist,...extra}),
-      signal:AbortSignal.timeout(6400),keepalive:action==='leave'
+      signal:AbortSignal.timeout(6400),keepalive:action==='leave'||action==='pause'
     })
     if(!res.ok)throw Object.assign(Error('room'),{status:res.status})
     return res.json()

@@ -7,8 +7,10 @@
   const studio=params.get('studio')
   const coach=P.coach
   let s=null,step,chosen,locked=false,recorder,recordURL,stream,stopTimer,generation=0
+  let savedLesson=null
   function persist(){
     if(studio)return
+    if(s)savedLesson={target:db.target,session:s}
     if(s?.mode==='lesson'){
       state().drafts[s.lesson]=s
       state().last=s.lesson
@@ -353,6 +355,7 @@
   }
   function finish(){
     cleanup()
+    savedLesson=null
     const st=state(), lesson=lessons[s.lesson]
     if(lesson){
       st.done[lesson.id]=true
@@ -539,5 +542,19 @@
     if(document.hidden&&recorder?.state==='recording') recorder.stop()
   })
   Object.assign(P,{start,handle,busy:()=>!!s})
+  if(!studio)window.GameSave?.bind(()=>{
+    const current=savedLesson?.session
+    if(!current)return null
+    const name=current.mode==='lesson'?t('Leçon ','Lição ')+(current.lesson+1)+' · ':''
+    return [savedLesson,name+(current.pos+1)+' / '+current.steps.length+' · '+current.xp+' XP']
+  },data=>{
+    if(!['pt','fr'].includes(data.target)||!data.session?.steps[data.session.pos])return false
+    db.target=data.target;s=data.session;show(false)
+  },data=>{
+    db.target=data.target
+    const lesson=lessons[data.session.lesson]
+    if(lesson){delete state().drafts[lesson.id];saveNow();start('lesson',lesson,lesson.ids);savedLesson=null}
+    else returnPage()
+  })
   if(studio&&Object.hasOwn(all,studio))start('speak',null,[studio])
 })()

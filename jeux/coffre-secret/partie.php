@@ -40,6 +40,11 @@ if ($action === 'guess' && !CoffreReplays::code($guess, $n)) rejectCode(422, 'di
 $_SESSION['coffre_games'] ??= [];
 $games =& $_SESSION['coffre_games'];
 $context = [$owner, $group, $n, $revision, $player['played_with'] ?? null];
+if ($owner) {
+    require_once dirname(__DIR__,2).'/includes/GameUnfinished.php';
+    GameUnfinished::prepare();
+    $games[$id] ??= GameUnfinished::load($owner,'coffre-secret',$id);
+}
 if (!isset($games[$id])) {
     if ($turn || !empty($data['withHint'])) rejectCode(409, 'session');
     do {
@@ -78,5 +83,6 @@ if ($done) {
     $recording = json_encode($state, JSON_THROW_ON_ERROR);
     $round['receipt'] = [$owner, $group, 'code-'.$n, $score, $revision, hash('sha256',$recording)];
 }
+if ($owner) GameUnfinished::store($owner,'coffre-secret',$id,$done ? null : $round);
 session_write_close();
 echo json_encode(['state'=>$state,'score'=>$score,'replay'=>$recording], JSON_THROW_ON_ERROR);

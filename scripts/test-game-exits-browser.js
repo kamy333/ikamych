@@ -51,7 +51,7 @@ async page => {
             const step = await p.locator('.lesson-head small').textContent();
             await back(p,touch);
             await p.goto(root+'ponte/');
-            await p.locator('.start').click();
+            await p.locator('.ik-save-dialog .ik-continue').click();
             if (await p.locator('.lesson-head small').textContent()!==step) throw Error('Lost Ponte progress');
             await p.locator('[data-act="exit"]').click();
             await p.locator('[data-act="nav:library"]').click();

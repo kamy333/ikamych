@@ -10,10 +10,13 @@ function toCatalog(event){
  event.preventDefault();
  const url=event.currentTarget.href;
  confirmAction(gamesText()+' ?',splitRace?
-  t('Si tu quittes la course, ton adversaire gagne.','Leaving gives your opponent the win.','Se você sair, o outro piloto vence.'):
+  t('La course sera en pause. Reviens dans la minute pour éviter le forfait.','The race will pause. Return within a minute to avoid forfeiting.','A corrida será pausada. Volte em até um minuto para não perder.'):
   t('Tu vas quitter le salon.','You will leave the room.','Você vai sair da sala.'),
-  gamesText(),()=>{exit();location.assign(url)});
+  gamesText(),()=>{if(!splitRace)exit();location.assign(url)});
 }
+window.addEventListener('pagehide',()=>{
+ if(online&&splitRace&&room?.phase==='race')post({code:room.code,round:room.round,action:'pause'}).catch(()=>{});
+});
 bar.querySelector('.rr-games').addEventListener('click',toCatalog);
 const invitation=()=>/^#course=([a-f0-9]{32})$/.exec(location.hash)?.[1];
 const label=i=>t('Joueur ','Player ','Jogador ')+(i+1);
@@ -287,7 +290,7 @@ function errorText(code){
 async function post(payload){
  const controller=new AbortController(),abort=setTimeout(()=>controller.abort(),4300);
  try{
-  const r=await fetch('course.php',{method:'POST',cache:'no-store',credentials:'same-origin',keepalive:payload.action==='leave',
+  const r=await fetch('course.php',{method:'POST',cache:'no-store',credentials:'same-origin',keepalive:payload.action==='leave'||payload.action==='pause',
    headers:{'Content-Type':'application/json','X-Riviera-Race':'1'},body:JSON.stringify(payload),signal:controller.signal});
   const data=await r.json();
   if(!r.ok||data.error)throw Error(data.error||'server');
@@ -482,7 +485,10 @@ function begin(data){
  drivers=pads.map(createView);
  stop.textContent='Ⅱ Pause';
  stop.removeAttribute('data-no-hover');
- splitRace={frame:raceFrame,draw:drawRace,mouseGesture,sideBySide,togglePause};
+ splitRace={frame:raceFrame,draw:drawRace,mouseGesture,sideBySide,togglePause,save(){
+   if(race.phase!=='race'&&race.phase!=='paused')return null;
+   return [{duo:online?{code:room.code}:{race}},'Duo · '+Math.round(race.elapsed/1000)+' s'];
+ }};
  lastCount=null;applyLayout();startPointer();
 }
 function exit(){
@@ -696,4 +702,13 @@ async function invited(){
 }
 window.addEventListener('hashchange',invited);
 window.addEventListener('load',invited);
+window.resumeRivieraDuo=data=>{
+ if(data.code){
+  if(!/^[a-f0-9]{32}$/.test(data.code))return false;
+  history.replaceState({riviera:true},'','#course='+data.code);
+  invited();return;
+ }
+ online=false;seat=0;started=performance.now()-data.race.elapsed;
+ begin(data.race);pause();
+};
 })();

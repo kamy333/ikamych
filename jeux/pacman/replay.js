@@ -23,6 +23,24 @@ const PacmanReplay = (() => {
       this.clock += milliseconds;
     }
 
+    checkpoint() {
+      return {data:this.encode(),clock:this.clock,last:this.last,interval:this.interval};
+    }
+
+    static resume(saved) {
+      const recorder=new Recorder();
+      if (!saved?.data) { recorder.complete=false; return recorder; }
+      const raw=atob(saved.data.slice(2));
+      if (!raw.length || raw.length%FRAME_BYTES || raw.length>MAX_FRAMES*FRAME_BYTES) throw Error('Invalid replay');
+      recorder.bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
+      recorder.frames=new DataView(recorder.bytes.buffer);
+      recorder.count=raw.length/FRAME_BYTES;
+      recorder.clock=saved.clock;
+      recorder.last=saved.last;
+      recorder.interval=saved.interval;
+      return recorder;
+    }
+
     compact() {
       let kept = 1;
       let previousLevel = 1;

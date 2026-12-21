@@ -402,6 +402,12 @@ if(live){
 }else if(replayId!==null)loadReplay();
 else{
   buildKeys();loadPrefs();reset();
+  window.GameSave?.bind(()=>film?undefined:phase==='playing'?
+    [{round,draft,attempt,preferred},round.rows.length+' / 8']:null,s=>{
+      preferred=s.preferred;reset();
+      ({round,draft,attempt}=s);owner=profile?.liveProfile()??null;phase='playing';
+      document.body.classList.add('started');paint();guide();
+    });
   document.addEventListener('keydown',keyboard);
   document.addEventListener('pointerover',dwellOn);
   document.addEventListener('pointerout',e=>{if(hover&&!hover.el.contains(e.relatedTarget))stopHover()});

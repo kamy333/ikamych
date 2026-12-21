@@ -3543,6 +3543,25 @@
       document.addEventListener("game-player-changed", loadPlayerPreferences);
       loadPlayerPreferences();
       importSettingsLink();
+      window.GameSave?.bind(()=>{
+        if (!competitionStarted || phase==="lost" || phase==="ready") return null;
+        if (window.IKPair?.friendly) return;
+        return [{score,lives,level,dots:[...dots],runner,sentries,elapsed,poweredUntil,sentryReleaseStart,
+          phase,competitionAttempt,competitionBoard,replayRoundBreak,replay:competitionReplay?.checkpoint()},
+          [GameSave.level(level),GameSave.score(score),lives+' ♥'].join(' · ')];
+      },s=>{
+        if (!Array.isArray(s.dots)||!s.runner||!s.lives||!s.level) return false;
+        ({level,score,lives}=s);
+        newLevel();
+        dots=new Map(s.dots);
+        ({runner,sentries,elapsed,poweredUntil,sentryReleaseStart,competitionAttempt,competitionBoard,replayRoundBreak}=s);
+        competitionStarted=true;
+        competitionReplay=competitionAttempt?PacmanReplay.Recorder.resume(s.replay):null;
+        // Wait for a direction before moving. Never replay a lost life or level transition.
+        phase=['retry','cleared'].includes(s.phase)?s.phase:'armed';
+        lastFrame=performance.now();
+        updateScoreboard();updateOverlay();updateControls();refreshSteering();draw();
+      });
     } else {
       document.body.dataset.pacmanReplay = "";
       if (embeddedReplay) document.body.dataset.replayEmbed = "";

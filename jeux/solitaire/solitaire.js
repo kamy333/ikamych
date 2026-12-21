@@ -3,7 +3,7 @@
 
   const rules = window.solitaireRules;
   const language = window.gameLanguage;
-  const storageKey = 'ikamy.solitaire.v1';
+  const storageKey = 'ikamy.solitaire.v1'+(window.GameSave?.owner?'.'+GameSave.owner:'');
   const drawPreference = 'ikamy.solitaire.draw-count';
   const deviceStorage = window.ikamyGame?.deviceStorage;
   const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'V', 'D', 'R'];
@@ -110,9 +110,9 @@
     } catch { /* The current game still works if browser storage is unavailable. */ }
   }
 
-  function restore() {
+  function restore(saved) {
     try {
-      const data = JSON.parse(localStorage.getItem(storageKey));
+      const data = saved??JSON.parse(localStorage.getItem(storageKey));
       if (data?.deck?.length !== 52 || new Set(data.deck).size !== 52 ||
           !data.deck.every(card => Number.isInteger(card) && card >= 0 && card < 52) ||
           ![1, 3].includes(data.drawCount) || !Array.isArray(data.actions)) return false;
@@ -891,4 +891,7 @@
   }
   window.addEventListener('resize', scheduleBoardFit);
   setInterval(updateTime, 500);
+  window.GameSave?.bind(()=>actions.length&&!rules.won(state())?
+    [{deck,drawCount,actions,elapsed:seconds()},GameSave.score(state().score)+' · '+GameSave.moves(actions.length)]:null,
+    saved=>{if(!restore(saved))return false;save();render()},()=>reset(true));
 })();

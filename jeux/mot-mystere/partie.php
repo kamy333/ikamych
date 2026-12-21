@@ -53,6 +53,12 @@ if ($action === 'guess') {
 $_SESSION['mystere_games'] ??= [];
 $games =& $_SESSION['mystere_games'];
 $context = [$owner, $group, $n, $revision, $lang, $player['played_with'] ?? null, $mode, 'first'=>$first];
+if ($owner) {
+    require_once dirname(__DIR__,2).'/includes/GameUnfinished.php';
+    GameUnfinished::prepare();
+    $games[$id] ??= GameUnfinished::load($owner,'mot-mystere',$id);
+    if ($first && !isset($games[$id])) $games[$first] ??= GameUnfinished::load($owner,'mot-mystere',$first);
+}
 if (!isset($games[$id])) {
     if ($turn || $hintCount) rejectWord(409,'session');
     if ($first !== null) {
@@ -109,6 +115,10 @@ $recording=null;
 if ($done && $ranked) {
     $recording=json_encode($lang==='fr'?$state:$state+['lang'=>$lang],JSON_THROW_ON_ERROR);
     $round['receipt']=[$owner,$group,'mot-'.$n,$score,$revision,hash('sha256',$recording)];
+}
+if ($owner) {
+    $keep = !$done || ($mode==='duo' && !$first);
+    GameUnfinished::store($owner,'mot-mystere',$id,$keep ? $round : null);
 }
 session_write_close();
 echo json_encode(['state'=>$state,'score'=>$score,'replay'=>$recording],JSON_THROW_ON_ERROR);

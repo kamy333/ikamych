@@ -1,6 +1,6 @@
 import {config, game, wheel, $, esc, btn, num, me, scene, sheet, popup, toast, get, save, wake, play} from './ui.js'
 import {home, lobby, inviteScreen, past, end, rules, guestRanking} from './panels.js'
-import {showMath, mathTick, mathInput, mathKeyboard, liveMath, progress, resetMath, practice} from './calculs.js'
+import {showMath, mathTick, mathInput, mathKeyboard, liveMath, progress, resetMath, currentMath, practice} from './calculs.js'
 import {showWheel, stopWheel, propose, liveWheel, showLiveWheel, wheelKey} from './lucioles.js'
 
 const errors={
@@ -24,6 +24,7 @@ if(location.hash==='#duo'||chosen){pref.mode='duo';pref.local=false}
 let room=null,code='',invite=null,epoch=0,delta=0,refreshTimer,rosterTimer,fetching=false,live
 const sent=new Map()
 let drill=null,recorded=[]
+let savedInput=null
 const busy=new Set()
 const now=()=>Date.now()+delta
 const hash=s=>history.replaceState(history.state,'',location.pathname+location.search+(s?'#'+s:''))
@@ -165,7 +166,7 @@ function update(body) {
   const before=room
   const changed=JSON.stringify(before)!==JSON.stringify(r)
   const newGame=r.attempt!==before?.attempt
-  if(newGame)resetMath(r.seat)
+  if(newGame){resetMath(r.seat,savedInput);savedInput=null}
   const transition=before?.phase!==r.phase||newGame
   if(before?.phase==='lobby'&&r.phase!=='lobby')cancelInvites()
   code=body.code
@@ -350,6 +351,12 @@ function init(){
     if(found[1]==='rejoindre'&&me())send('join',{name:me().nickname})
     else sync()
   } else home(pref,chosen)
+  window.GameSave?.bind(()=>playing()?
+    [{code,input:wheel?null:currentMath()},wheel?GameSave.t('Manche ','Round ','Rodada ')+room.wheel.round:room.players[room.seat].done+' / 10']:
+    code&&!room?undefined:null,s=>{
+      if(!/^[a-f0-9]{32}$/.test(s.code))return false
+      code=s.code;savedInput=s.input;sync()
+    })
 }
 function spectator(s) {
   if(wheel)return showLiveWheel(s)

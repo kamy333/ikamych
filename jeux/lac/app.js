@@ -69,6 +69,7 @@ const ui={
     this.render()
   },
   start(attempt=null){
+    this.actions=[]
     this.screen='play';this.seat=this.net?this.seat:0;this.remotePause=false
     if(panel.open)panel.close()
     this.seed=attempt?parseInt(attempt.slice(0,8),16):4101+Math.floor(Math.random()*200000)
@@ -89,7 +90,7 @@ const ui={
   send(move){
     if(!this.can(this.engine.turn))return
     if(this.net)this.room.post('play',{move:{...move,seq:this.engine.seq}})
-    else{this.engine.apply(move,false);this.render()}
+    else{this.actions.push(move);this.engine.apply(move,false);this.render()}
   },
   welcome(){
     const l=texts()
@@ -318,5 +319,37 @@ function loop(now){
   requestAnimationFrame(loop)
 }
 init()
+// Rebuild turn-based tables from their original seed and confirmed moves.
+// Timed games store their moving objects, never canvas buffers or input handles.
+window.GameSave?.bind(()=>{
+  if(!ui.running)return ui.screen==='connect'?undefined:null
+  const e=ui.engine
+  if(ui.net)return [{code:ui.room.code},ui.stage()+' · '+texts().net]
+  const extra={}
+  const fields=kind===2?['heat','final','boats','lamps','cool','time','between']:
+    kind===5?['heat','times','records','car','trace','accum','count','between','aid']:['turn']
+  for(const key of fields)extra[key]=e[key]
+  const progress=kind===2?Math.ceil(Math.min(90,e.time))+' s':kind===5?Math.floor(e.car.time/1000)+' s':
+    kind===3?e.found.length+' / 5':GameSave.moves(ui.actions.length)
+  return [{mode:ui.mode,level:ui.level,seed:ui.seed,attempt:ui.attempt,actions:ui.actions,extra},
+    [ui.stage(),ui.duo?texts().duo:texts().solo,progress].join(' · ')]
+},s=>{
+  if(s.code){
+    if(!/^[a-f0-9]{32}$/.test(s.code))return false
+    ui.mode='net';ui.room=new Room(ui,s.code);ui.screen='connect';ui.render();ui.room.post('sync');return
+  }
+  if(!['solo','local'].includes(s.mode)||!stages[0][s.level])return false
+  Object.assign(ui,{level:s.level,mode:s.mode,seed:s.seed,attempt:s.attempt,actions:s.actions,screen:'play'})
+  const e=ui.engine=new Engine(ui)
+  const audio=ui.audio;ui.audio=false
+  try{for(const a of s.actions)e.apply(a,true)}finally{ui.audio=audio}
+  for(const [k,v] of Object.entries(s.extra))if(Object.hasOwn(e,k)||k==='between')e[k]=v
+  if(kind===5&&e.heat)e.ghost=e.records[0]
+  prev=performance.now();ui.render()
+  if((kind===2||kind===5)&&!e.between)ui.sheet('pause')
+})
+window.addEventListener('pagehide',()=>{
+  if(ui.running&&ui.net&&ui.room?.entered&&!ui.remotePause&&(kind===2||kind===5))ui.room.fetch('pause').catch(()=>{})
+})
 new ResizeObserver(resize).observe(canvas);resize()
 requestAnimationFrame(loop)

@@ -1,7 +1,8 @@
 import {scene, btn, esc, port, target, shop, money, online, num, light, boardName, play, $} from './ui.js'
 
 let drafts=[], active=0
-export function resetMath(seat) { drafts=[];active=seat }
+export function resetMath(seat,saved) { drafts=saved?.drafts||[];active=saved?.active??seat }
+export function currentMath() {return {drafts,active}}
 function draft(r,i) {
   const p=r.players[i]
   if(!drafts[i] || drafts[i].done!==p.done || drafts[i].wrong!==p.wrong)

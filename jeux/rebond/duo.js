@@ -109,6 +109,8 @@ window.gameLocalText = [
     }
 
     function end(message) {
+      room.state='closed'
+      window.GameSave?.checkpoint()
       stopped = true;
       clearTimeout(timer);
       $('pause').disabled = true;
@@ -200,8 +202,9 @@ window.gameLocalText = [
     document.addEventListener('game-window-open', pause);
     document.querySelector('.back').addEventListener('click', e => {
       if (stopped || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      // Going back to the catalogue pauses the match. Explicit quit still closes it.
+      background();
       stopped = true;
-      pair.api('leave', {code}, {keepalive:true}).catch(() => {});
     });
     function background() {
       direction = 0;

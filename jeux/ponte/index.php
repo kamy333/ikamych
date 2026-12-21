@@ -38,6 +38,7 @@ $context = [
 <div id="message" role="status" aria-live="polite"></div>
 <noscript>Active JavaScript pour commencer. Ative o JavaScript para começar.</noscript>
 <script src="course.js"></script>
+<script src="/jeux/parties.js" data-game="ponte" data-owner="<?= $playerId ?>"></script>
 <script src="engine.js"></script>
 <script src="icons.js"></script>
 <script src="app.js"></script>

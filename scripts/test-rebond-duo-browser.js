@@ -84,6 +84,11 @@ async page => {
     check((await scores()).flat().every(x=>x==='0'),'Reset on rematch');
     await left.locator('.back').click();
     await left.waitForURL(root);
+    await right.locator('#duo-title').filter({hasText:'En pause'}).waitFor();
+    await left.locator('#ik-progress-list .ik-continue').click();
+    await left.locator('#duo-title').filter({hasText:'En pause'}).waitFor();
+    await left.locator('#duo-quit').click();
+    await left.locator('#pair-flow [data-btn=leave]').click();
     await right.locator('#duo-ready').filter({hasText:'Retour au jeu'}).tap();
     await right.locator('#action').tap();
     await right.locator('#pause').tap();

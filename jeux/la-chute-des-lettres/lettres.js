@@ -374,9 +374,9 @@ async function loadReplay(){
   }catch{$('who').textContent='Replay indisponible.'}
 }
 document.addEventListener('game-language-change',()=>{if(!viewer&&phase==='ready'&&wordLang!==gameLanguage.current)loadWords()});
-async function loadWords(){
+async function loadWords(language){
   const no=++requestNo;
-  dict=null;go.disabled=true;wordLang=window.gameLanguage?.current??'fr';
+  dict=null;go.disabled=true;wordLang=language||window.gameLanguage?.current||'fr';
   try{
     const response=await fetch(wordLang==='fr'?'lexique.txt?v=1':'/jeux/esprit/'+wordLang+'.txt');
     if(!response.ok)throw Error();
@@ -397,6 +397,12 @@ if(live){
 }else if(replay!==null)loadReplay();
 else{
   preferences();reset();loadWords();
+  window.GameSave?.bind(()=>film?undefined:log&&!s.done&&['play','pause','help','options'].includes(phase)?
+    [{s,mode,attempt,log,previousBest,found,wordLang},GameSave.score(s.score)]:null,data=>{
+      ({s,mode,attempt,log,previousBest,found}=data);first=false;player=profile?.player?.id;
+      if(wordLang!==data.wordLang)loadWords(data.wordLang);
+      phase='play';document.body.classList.add('playing');render();pause();
+    });
   window.addEventListener('keydown',keyboard);
   window.addEventListener('blur',()=>{clearHover();pause()});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});

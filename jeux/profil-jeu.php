@@ -63,6 +63,7 @@ readfile(__DIR__ . '/game-replays.js');
 readfile(__DIR__ . '/game-live.js');
 readfile(__DIR__ . '/game-preferences.js');
 readfile(__DIR__ . '/game-profile.js');
+readfile(__DIR__ . '/parties.js');
 readfile(__DIR__ . '/game-access.js');
 readfile(dirname(__DIR__) . '/app-refresh.js');
 readfile(__DIR__ . '/game-phrases.js');

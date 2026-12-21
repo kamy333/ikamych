@@ -727,6 +727,25 @@
       }
       document.addEventListener("game-player-changed", loadPlayerSettings);
       loadPlayerSettings();
+      window.GameSave?.bind(()=>{
+        if(phase==="duo"){
+          const room=window.IKPair?.room;
+          return room&&room.state==='active'&&room.board.phase!=='done'?
+            [{room:room.code},'Duo · '+room.board.points.join(' – ')]:null;
+        }
+        if(!["serve","playing","paused","round-won"].includes(phase))return null;
+        return [{phase:phase==="paused"?resumePhase:phase,player,computer,ball,score,level,total,attempt,
+          startingLevel,returns,serveCount,serveDelay,serveAngle},GameSave.level(level+1)+" · "+score.player+" – "+score.computer];
+      },s=>{
+        if(s.room)return GameSave.rejoin('ensemble',s.room);
+        if(!LEVELS[s.level]||!s.ball)return false;
+        ({level,total,attempt,startingLevel,returns,serveCount,serveDelay,serveAngle}=s);
+        for(const [target,data] of [[player,s.player],[computer,s.computer],[ball,s.ball],[score,s.score]])Object.assign(target,data);
+        startLevel.value=String(startingLevel);
+        updateScores();
+        if(s.phase==="round-won")present("round-won","Manche gagnée","Niveau "+(level+2),"Niveau suivant");
+        else{phase=s.phase;togglePause()}
+      });
       startLevel.addEventListener("change", () => {
         try { (profile?.deviceStorage ?? localStorage).setItem(LEVEL_KEY, startLevel.value); } catch {}
       });

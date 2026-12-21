@@ -30,6 +30,7 @@ GamePlayers::secureSessionCookies();
 require_once $lib.'initialize.php';
 require_once $lib.'GameScores.php';
 require_once $lib.'GameGroups.php';
+require_once $lib.'GameUnfinished.php';
 
 $locked = false;
 try {
@@ -48,6 +49,7 @@ try {
     session_write_close();
     Stockage::prepare();
     if ($action==='history') atelierReply(['reports'=>$id ? Stockage::history($game,$id,$group) : []]);
+    if ($id) GameUnfinished::prepare();
     if ($action==='create' || $action==='join') {
         $name = $profile['nickname']??(is_string($d['name']??null) ? trim($d['name']) : '');
         if (!GamePlayers::validNickname($name)) throw new DomainException('name');
@@ -64,17 +66,37 @@ try {
         if ($game===Ateliers::WHEEL) $d['language']=ikamy_game_language();
         $r = Partie::create($d,$player,$now);
         Stockage::save($code,$r,true);
+        if ($id && $r['local']) GameUnfinished::store($id,$game,$code,$r);
         atelierReply(['code'=>$code,'room'=>Partie::view($r,0,$now)]);
     }
     $code = $d['code']??'';
     if (!is_string($code)) throw new DomainException('invalid');
     $database->query('START TRANSACTION');
     $locked = true;
-    $r = Stockage::room($code,true);
+    $restored = false;
+    try {
+        $r = Stockage::room($code,true);
+    } catch (DomainException $e) {
+        if (!$id || $action!=='sync' || !preg_match('/^[a-f0-9]{32}$/D',$code)) throw $e;
+        $r = GameUnfinished::load($id,$game,$code);
+        if (empty($r['local'])) throw $e;
+        $restored = true;
+    }
     $now = (int)round(microtime(true)*1000);
     if ($game!==$r['game'] || $group!==$r['group']) throw new DomainException('denied');
     $seat = array_search($key,array_column($r['players'],'key'),true);
     $changed = false;
+    if ($id && $r['local'] && ($restored || $seat===false) && $action==='sync') {
+        $host = $r['players'][0];
+        if ($host['id']!==$id || $host['origin']!==($profile['played_with']??null)
+            || $host['revision']!==GameScores::revision($id,$game)
+            || $host['credential']!==(int)$database->query_prepared('SELECT credential_version FROM game_players WHERE id=?',[$id])->fetch_row()[0]) {
+            throw new DomainException('login');
+        }
+        $r['players'][0]['key']=$key;
+        $seat=0;
+        $changed=true;
+    }
     if ($seat===false) {
         if ($r['local'] || $r['phase']!=='lobby' || count($r['players'])>=$r['size']) throw new DomainException('full');
         if ($action==='sync') {
@@ -101,7 +123,12 @@ try {
     $typing = $action==='sync' && Partie::preview($r,$seat,$d);
     if ($changed || $typing || $now-$r['players'][$seat]['seen']>=4000) {
         if (isset($r['players'][$seat]) && $action!=='leave') $r['players'][$seat]['seen']=$now;
-        Stockage::save($code,$r);
+        // An expired room can still exist until the next cleanup batch.
+        $insert=$restored && !$database->query_prepared('SELECT code FROM game_atelier_rooms WHERE code=? FOR UPDATE',[$code])->fetch_row();
+        Stockage::save($code,$r,$insert);
+        if ($id && $r['local'] && $changed) {
+            GameUnfinished::store($id,$game,$code,in_array($r['phase'],['play','between'],true)?$r:null);
+        }
     }
     $database->query('COMMIT');
     $locked = false;

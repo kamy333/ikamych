@@ -24,6 +24,7 @@ $title = ['fr'=>'Le Jardin des tables','en'=>'Times Table Garden','pt-BR'=>'Jard
 <link rel="stylesheet" href="jardin.css">
 <link rel="stylesheet" href="/jeux/game-language.css?v=3">
 <script>window.ikamyGameConfig={game:'jardin-des-tables'}</script>
+<script src="/jeux/parties.js" data-owner="<?= $playerId ?>"></script>
 <script defer src="/jeux/game-language.js?v=21"></script>
 <script defer src="/jeux/game-access.js?v=3"></script>
 <script defer src="jardin.js"></script>

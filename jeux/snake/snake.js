@@ -290,6 +290,14 @@
   board.addEventListener('lostpointercapture', () => { swipe = undefined; });
 
   document.addEventListener('game-window-open', pause);
+  window.GameSave?.bind(()=>['running','paused'].includes(state)
+    ? [{snake,apple,score,attempt,heading:Object.keys(directions).find(k=>directions[k]===direction)},GameSave.score(score)] : null,
+    s=>{
+      if(!directions[s.heading]||!s.snake?.length||!s.apple)return false;
+      ({snake,apple,score,attempt}=s);
+      direction=directions[s.heading];turns.length=0;
+      showScores();draw();showState('paused');
+    });
   document.addEventListener('game-player-changed', () => {
     window.clearTimeout(timer);
     turns.length = 0;

@@ -894,6 +894,17 @@
   });
 
   new ResizeObserver(measureBoard).observe(layer);
+  window.GameSave?.bind(()=>roundInProgress()?
+    [{preset:roundPreset.value,minutes:minutes.value,attempt,recorder,elapsed,nextDropAt,successful,resolved,lives,fallSpeed,input:answer.value,
+      drops:drops.map(({label,result,lane,height,replayId})=>({label,result,lane,height,replayId}))},
+     successful+' / '+resolved+' · '+lives+' ♥']:null,s=>{
+      if(!presets.has(s.preset))return false;
+      roundPreset.value=s.preset;minutes.value=s.minutes;resetRound();
+      ({attempt,elapsed,nextDropAt,successful,resolved,lives,fallSpeed}=s);
+      recorder=Object.assign(new window.RainLog.Recorder(),s.recorder);
+      drops=s.drops.map(d=>({...d,element:addDrop(d.label,d.lane,d.height),historyEntry:calculationHistory.recordDrop(d.label,d.result)}));
+      answer.value=s.input;displayScores();showPhase('paused');report('Partie en pause.');
+    });
   window.addEventListener('hashchange', loadSettingsLink);
   prepare();
   loadSettingsLink();

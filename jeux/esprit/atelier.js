@@ -7,6 +7,8 @@ const total=puzzles?1:5;
 const box=$('field'),foot=$('foot'),note=$('feedback'),panel=$('drawer');
 let lang=0,seed=0,base=0,stage=0,log=[],points=0,round=0,attempt,playing=false,practice=false,resetTimer,answerLocked=false,sequence=[],cancelTimer=()=>{},reviewIndex=0,past=[],duration=0,hover;
 let current,task,hardness,missed,again,choices,renderNext;
+let snapshot=()=>null,restoring=null,touched=false;
+for(const part of [box,foot])part.addEventListener('click',()=>{touched=true},true);
 const t=s=>String(s).split('|')[lang]??String(s).split('|')[0];
 const title=k=>titles[keys[k]][lang];
 const num=n=>n.toLocaleString(['fr-CH','en-GB','pt-BR'][lang]);
@@ -94,6 +96,7 @@ function actions(){
 }
 const dayNumber=()=>Number(day.replaceAll('-',''));
 function start(retry=false){
+ touched=false;
  if(daily&&new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zurich'}).format(new Date())!==day){
    const date=new Date(); // Avoid a reload loop on devices with an incorrect clock.
    if(date.getTime()-Date.parse(day)>0 && date.getTime()-Date.parse(day)<2*86400000 && !sessionStorage.getItem('esprit.refreshed.'+day)){
@@ -118,6 +121,7 @@ function start(retry=false){
  actions();nextRound();
 }
 function nextRound(){
+ snapshot=()=>null;
  cancel();answerLocked=false;
  current=sequence[round];seed=(base+Math.imul(36671,round+1)+current*5131)>>>0;
  hardness=puzzles?stage:round;
@@ -210,16 +214,18 @@ function memory(){
  const pos=x=>icons.indexOf(x)+1;
  const fill=()=>{grid.replaceChildren();for(const icon of order)div(grid,'object',icon)};
  fill();
- button(foot,t('Je suis prêt|I’m ready|Estou pronto'),()=>{
+ let revealed=false,chosen=[];
+ snapshot=()=>({revealed,chosen});
+ const study=button(foot,t('Je suis prêt|I’m ready|Estou pronto'),()=>{
    foot.replaceChildren();title.textContent=t('Observe bien…|Look closely…|Observe bem…');
    const reveal=()=>{
-     cancelTimer();foot.replaceChildren();
+     revealed=true;cancelTimer();foot.replaceChildren();
      const q=swap?t('Quels objets ont échangé leur place ?|Which objects swapped places?|Quais objetos trocaram de lugar?'):t('Quel objet manque ?|What is missing?|Qual objeto sumiu?');
      title.textContent=q;
      order[pos(a)-1]=swap?b:'?';if(swap)order[pos(b)-1]=a;fill();
      const why=icons.map((x,i)=>(i+1)+' '+x).join(' · ');
      if(swap){
-       let chosen=[];
+       chosen=restoring?.chosen||[];
        const render=()=>{
          grid.replaceChildren();
          for(const icon of order){
@@ -239,7 +245,9 @@ function memory(){
    };
    const timer=setTimeout(reveal,4000);cancelTimer=()=>clearTimeout(timer);
    button(foot,t('Masquer maintenant|Hide now|Ocultar agora'),reveal);
+   if(restoring?.revealed)reveal();
  },'primary');
+ if(restoring?.revealed)study.click();
 }
 function series(){
  setRule('Cherche une règle qui fonctionne à chaque étape.|Find a pattern that fits every step.|Procure uma regra que funcione em cada etapa.');
@@ -329,7 +337,8 @@ function scramble(){
  setRule('Touche les lettres dans l’ordre. Touche le mot pour retirer la dernière lettre.|Select the letters in order. Tap the word to undo a letter.|Toque nas letras em ordem. Toque na palavra para apagar a última letra.');
  heading(clue);let letters;
  do{letters=mix([...target])}while(letters.join('')===target);
- const used=[];
+ const used=restoring?.used||[];
+ snapshot=()=>({used});
  const guess=label(button(box,'',()=>{used.pop();paint()},'spelling'),undoName());
  const grid=div(box,'tiles');
  const btns=letters.map((letter,i)=>button(grid,letter,()=>{used.push(i);paint()},'tile'));
@@ -347,7 +356,9 @@ function ladder(){
  heading(q);
  const route=div(box,'trail'),grid=div(box,'answers');
  const diff=(a,b)=>[...a].reduce((n,c,i)=>n+Number(c!==b[i]),0);
- let mistakes=0;
+ let mistakes=restoring?.mistakes||0;
+ if(restoring?.chosen)chosen.splice(0,chosen.length,...restoring.chosen);
+ snapshot=()=>({chosen,mistakes});
  function paint(){
    route.textContent=chosen.join(' → ');grid.replaceChildren();
    for(const w of options){
@@ -389,6 +400,8 @@ function tree(n){
 }
 function puzzle(init,draw,solved,solution,why,opts={}){
  let history=[init],moves=[],cost=0;
+ if(restoring)({history,moves,cost}=restoring);
+ snapshot=()=>({history,moves,cost});
  const desc=levelText(),stats=div(foot,'steps');
  const current=()=>history.at(-1);
  function refresh(){
@@ -404,6 +417,7 @@ function puzzle(init,draw,solved,solution,why,opts={}){
  }
  function commit(next,move){
    if(answerLocked||next==null)return;
+   touched=true;
    history.push(next);moves.push(move);cost++;say('');refresh();if(solved(next))end(true);
  }
  const back=button(foot,undoName(),()=>{if(history.length>1){history.pop();moves.pop();say('');refresh()}});
@@ -596,6 +610,12 @@ function islands(){
  const counts=side=>fleet.filter(v=>v[side]>v[1-side]).length;
  const trace=[],turns=8;
  let reserve=12,opponent=12,amount=1,result='';
+ if(restoring){
+   fleet.splice(0,fleet.length,...restoring.fleet);
+   trace.push(...restoring.trace);
+   ({reserve,opponent,amount,result,seed}=restoring);
+ }
+ snapshot=()=>({fleet,trace,reserve,opponent,amount,result,seed});
  function render(){
    box.replaceChildren();
    const turn=trace.length+1;
@@ -653,4 +673,16 @@ document.addEventListener('DOMContentLoaded',()=>{
  const cup=document.querySelector('.club [data-game-icon="leaderboard"]');if(cup)el('span',cup,'Classement');
 });
 boot();
+window.GameSave?.bind(()=>{
+ if(!playing||!touched&&!stage)return null;
+ const index=round+Number(answerLocked);
+ return [{stage,base,sequence,choices,log,points,round:index,attempt,practice,missed,past,day,lang,part:answerLocked?null:snapshot()},
+  (puzzles?levelText():t('Manche|Round|Rodada')+' '+(index+1)+' / '+total)+' · '+GameSave.score(points)];
+},s=>{
+ if(daily&&s.day!==day||s.round>=total)return false;
+ ({stage,base,sequence,choices,log,points,round,attempt,practice,missed,past}=s);
+ playing=touched=true;
+ restoring=s.lang===lang?s.part:null;
+ try{actions();nextRound()}finally{restoring=null}
+},()=>{stage=0;start()});
 })();

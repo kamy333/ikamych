@@ -382,4 +382,10 @@ if(watching){
   }
  });
  home();
+ window.GameSave?.bind(()=>['run','pause','brief','quit'].includes(mode)?
+   [{s,mode,film,attempt,interval,boostReady},(s.free?'':GameSave.level(s.chapter+1)+' · ')+GameSave.score(s.score)]:null,data=>{
+    ({s,film,attempt,interval,boostReady}=data);initView();recent=[];
+    if(data.mode==='brief')briefing();
+    else{$('welcome').hidden=true;$('scene').hidden=false;render(true);pause()}
+ });
 }

@@ -498,6 +498,14 @@ async function init(){
     }else{
       document.querySelector('.route span').innerHTML=window.parkingCar(0,{vertical:false,len:2}).replaceAll('car0','mini-car');
       settings();reset(+read('level',1));
+      window.GameSave?.bind(()=>film?undefined:started&&!done?
+        [{level,pos,selected,tape,history,turns,hints,attempt},GameSave.level(level)+' · '+GameSave.moves(turns)]:null,
+        s=>{
+          reset(s.level);
+          ({pos,selected,tape,history,turns,hints,attempt}=s);
+          started=true;owner=profile?.player?.id;
+          document.body.classList.add('playing');paint();
+        });
     }
   }catch(error){
     note(replay!==null?'Replay indisponible. Vérifie ta connexion au profil joueur.':'Impossible de charger ce parking. Recharge la page.',true);

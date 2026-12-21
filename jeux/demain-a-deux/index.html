@@ -2,6 +2,7 @@
 <html lang="fr">
 <head><link rel="stylesheet" href="/jeux/game-profile.css?v=15"><script>window.ikamyGameConfig={game:"demain-a-deux"}</script><script src="/jeux/ensemble/ensemble.js?v=4"></script>
 <meta charset="utf-8">
+<script src="/jeux/parties-profil.php"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#114a3d">
 <title>Demain à deux • L’aventure écologique</title>
@@ -477,8 +478,9 @@ const face=i=>`<span aria-hidden="true" class="face f${i}"></span>`
 const name=i=>esc(s.names[i%s.names.length])
 const turn=i=>`<span class="turn">${face(i%s.names.length)}${remote&&remote.seat!==i?'Au tour de':'À toi,'} ${name(i)} !</span>`
 const stars=n=>`<span class="stars" aria-label="${n} étoiles sur 3">${[0,1,2].map(i=>`<i class="${i<n?'gold':''}">${icon('star')}</i>`).join('')}</span>`
-function read(k){try{return JSON.parse(localStorage.getItem('demain-v1-'+k))}catch{return null}}
-function write(k,x){try{localStorage.setItem('demain-v1-'+k,JSON.stringify(x));return true}catch{return false}}
+const saveKey=k=>'demain-v1-'+k+(k==='save'&&window.GameSave?.owner?'.'+GameSave.owner:'')
+function read(k){try{return JSON.parse(localStorage.getItem(saveKey(k)))}catch{return null}}
+function write(k,x){try{localStorage.setItem(saveKey(k),JSON.stringify(x));return true}catch{return false}}
 let s=read('save'),sound=read('sound')!==false,audio,view='home',timer,reading=false,held=null
 
 let remote=null
@@ -864,6 +866,13 @@ for(const ev of ['pointerup','pointercancel','lostpointercapture'])document.addE
 $('air').innerHTML=Array.from({length:22},(_,i)=>`<i style="left:${choose(100)}%;animation-delay:-${choose(200)/10}s;animation-duration:${9+choose(13)}s;--drift:${choose(20)-10}vw"></i>`).join('')
 render()
 
+window.GameSave?.bind(()=>{
+ if(remote)return remote.state==='closed'||remote.board?.phase==='end'?null:[{room:remote.code},'Duo']
+ return s&&s.phase!=='end'?[{s},GameSave.t('Saison ','Season ','Estação ')+(s.season+1)+' / 4']:null
+},data=>{
+ if(data.room)return GameSave.rejoin('ensemble',data.room)
+ s=data.s;view='play';render()
+},()=>{s=null;write('save',null);view='home';render()})
 
 })()</script>
 <!--baloo-2-LICENSE.txt
