@@ -49,6 +49,7 @@ function revive(balls,stage){
 // Fixed steps and a recorded path keep remote players and the shot preview in sync.
 export function simulate(stage,start,angle,power,animate=true){
   const table=tables[stage],balls=start.map(b=>({...b})),frames=[],events=[],sunk=[]
+  let first=null
   balls[0].vx=power*11*Math.cos(angle);balls[0].vy=power*11*Math.sin(angle)
   for(let k=0;k<1000;k++){
     let motion=false
@@ -69,6 +70,7 @@ export function simulate(stage,start,angle,power,animate=true){
       a.x-=nx*shift;a.y-=ny*shift;b.x+=nx*shift;b.y+=ny*shift
       const v=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny
       if(v>0){
+        if(i===0&&first===null)first=j
         if(v>55)events.push([k,205+v*.12])
         a.vx-=nx*v*.987;a.vy-=ny*v*.987;b.vx+=nx*v*.987;b.vy+=ny*v*.987
         motion=true
@@ -81,16 +83,17 @@ export function simulate(stage,start,angle,power,animate=true){
   const fault=sunk.includes(0),black=sunk.includes(6)
   const win=black&&!fault&&balls.every(b=>!b.i||b.out)&&sunk.at(-1)===6
   if(fault)revive(balls,stage)
-  return {balls,sunk,fault,black,win,keep:black?win:!fault&&sunk.length>0,frames,events}
+  return {balls,sunk,first,fault,black,win,keep:black?win:!fault&&sunk.length>0,frames,events}
 }
 
 // Aim for the contact point behind a colour. Verify the line against the cushions
 // before offering it, but let the player choose the final power and take the shot.
-export function suggest(stage,balls){
+export function suggest(stage,balls,wanted=null){
   const targets=balls.filter(b=>!b.out&&b.i&&b.i!==6),cue=balls[0]
   if(!targets.length)targets.push(balls[6])
   const shots=[]
   for(const b of targets)for(const h of tables[stage].pockets){
+    if(wanted!==null&&wanted!==b.i)continue
     const d=dist(b,h),x=(h.x-b.x)/d,y=(h.y-b.y)/d
     const ghost={x:b.x-x*R*2,y:b.y-y*R*2}
     const a=Math.atan2(ghost.y-cue.y,ghost.x-cue.x)
@@ -100,10 +103,28 @@ export function suggest(stage,balls){
   for(const {a} of shots.sort((a,b)=>a.cost-b.cost)){
     for(const p of [50,70,85,100]){
       const r=simulate(stage,balls,a,p,false)
-      if(r.keep&&!r.fault&&!r.sunk.includes(0))return {a,p}
+      if(r.keep&&!r.fault&&(wanted===null||r.first===wanted&&r.sunk.includes(wanted)))return {a,p}
     }
   }
   return null
+}
+
+// A legal contact is useful even when there is no direct pot, especially at the break.
+export function assistShot(stage,balls,wanted=null){
+  const pot=suggest(stage,balls,wanted)
+  if(pot)return pot
+  const cue=balls[0],colors=balls.filter(b=>b.i&&b.i!==6&&!b.out)
+  const targets=colors.length?colors:[balls[6]]
+  const choices=wanted===null?targets.sort((a,b)=>dist(a,cue)-dist(b,cue)):[balls[wanted]]
+  for(const b of choices){
+    const a=Math.atan2(b.y-cue.y,b.x-cue.x)
+    for(const p of [70,85,100,50]){
+      const result=simulate(stage,balls,a,p,false)
+      if(result.first===b.i&&!result.fault&&(!result.black||result.win))return {a,p}
+    }
+  }
+  const b=choices[0]
+  return {a:Math.atan2(b.y-cue.y,b.x-cue.x),p:70}
 }
 function cloth(c,id){
   const table=tables[id],rnd=random(5758+id)
@@ -162,7 +183,7 @@ function ball(c,b){
   }
   ellipse(c,x-6,y-10,5,2.4,'#fffc',null,1,-.4)
 }
-function guide(c,table,balls,a,power){
+function guide(c,table,balls,a,power,locked){
   const b=balls[0],ux=Math.cos(a),uy=Math.sin(a)
   const probe={x:b.x,y:b.y,vx:ux,vy:uy}
   const line=[[b.x,b.y]]
@@ -171,7 +192,13 @@ function guide(c,table,balls,a,power){
     probe.x+=probe.vx*2;probe.y+=probe.vy*2
     const hit=balls.find(o=>o.i&&!o.out&&dist(probe,o)<R*2)
     if(hit){
-      path(c,[[hit.x,hit.y],[hit.x+(hit.x-probe.x)*2.2,hit.y+(hit.y-probe.y)*2.2]],null,'#fcd577ae',3)
+      const angle=Math.atan2(hit.y-probe.y,hit.x-probe.x)
+      c.save();c.translate(hit.x,hit.y);c.rotate(angle)
+      path(c,[[20,0],[90,0]],null,'#233328',7)
+      path(c,[[20,0],[90,0]],null,'#ffda72',4)
+      path(c,[[100,0],[84,-9],[84,9]],'#ffda72','#233328',1.5)
+      c.restore()
+      dot(c,hit.x,hit.y,R+5,null,'#ffda72',3)
       break
     }
     const oldX=probe.vx,oldY=probe.vy
@@ -182,8 +209,9 @@ function guide(c,table,balls,a,power){
     }
   }
   line.push([probe.x,probe.y])
-  c.save();c.setLineDash([3,8]);path(c,line,null,'#ffffffe0',2.2);c.restore()
-  dot(c,probe.x,probe.y,R,'#ffffff26','#ffffffe6',1.7)
+  const ink=locked?'#78ffda':'#fff'
+  c.save();c.setLineDash([8,7]);path(c,line,null,'#06282c99',6);path(c,line,null,ink,3.5);c.restore()
+  dot(c,probe.x,probe.y,R,'#ffffff26',ink,2.5)
   c.save();c.translate(b.x,b.y);c.rotate(a);c.translate(-27-power*.35,0)
   c.shadowColor='#000a';c.shadowBlur=7;c.shadowOffsetY=4
   path(c,[[-350,-7],[-7,-3],[-7,3],[-350,7]],vertical(c,-6,6,'#996334','#ffebb2','#cd894a','#56301e'),'#472a13')
@@ -195,30 +223,53 @@ export class Pool {
   constructor(g){
     this.g=g;this.bg=layer(c=>cloth(c,g.level));this.balls=rack(g.level)
     this.turn=0;this.wins=[0,0];this.shots=[0,0];this.hits=[0,0]
+    this.free=[false,false]
     this.aim();this.power=70;this.note=''
   }
+  get aided(){return !this.free[this.turn]}
+  get ready(){return this.g.can(this.turn)&&!this.anim}
+  get blackReady(){return this.balls.slice(1,6).every(b=>b.out)}
   aim(){
     const b=this.balls[0],o=this.balls.find(x=>x.i&&!x.out)
     this.angle=o?Math.atan2(o.y-b.y,o.x-b.x):0
-    this.locked=false;this.drag=this.hover=null
+    this.unlock()
   }
-  get ready(){return this.g.can(this.turn)&&!this.anim}
+  unlock(){
+    this.locked=false;this.drag=this.hover=this.snap=this.preview=null
+  }
+  lock(wanted=null){
+    this.locked=true;this.hover=this.drag=this.snap=null
+    const {first,fault,black,win}=simulate(this.g.level,this.balls,this.angle,this.power,false)
+    this.preview={first,fault,black,win,wanted}
+  }
   handle(k){
     if(!this.ready)return
     if(k==='shoot'){
+      if(this.aided&&!this.locked)return
       const result=simulate(this.g.level,this.balls,this.angle,this.power,false)
       this.g.send({k:'shoot',a:this.angle,p:this.power,keep:result.keep})
+      return
     }
-    if(k==='aim'){this.locked=false;this.hover=null}
-    if(k==='guide'){
-      const shot=suggest(this.g.level,this.balls)
-      if(shot){
-        this.angle=shot.a;this.power=shot.p;this.locked=true;this.hover=null
-        this.g.notice(T('Visée proposée. À toi de tirer !','Aim suggested. Take your shot!','Mira sugerida. Faça sua tacada!'))
-      }else this.g.notice(T('Pas de ligne directe. Essaie un rebond.','No direct shot. Try a bank shot.','Sem linha direta. Tente usar a tabela.'))
+    if(k==='aided'||k==='free'){
+      if(this.aided===(k==='aided'))return
+      this.free[this.turn]=k==='free'
+      this.unlock()
     }
-    if(k==='left'||k==='right'){this.angle=(this.angle+(k==='left'?-1:1)*.012)%TAU;this.locked=true}
-    if(k.startsWith('power'))this.power=+k.slice(5)
+    if(k==='aim')this.unlock()
+    if(k==='guide'||/^ball[1-6]$/.test(k)){
+      const wanted=k==='guide'?null:Number(k.slice(4))
+      if(wanted&&(this.balls[wanted].out||wanted===6&&!this.blackReady))return
+      const shot=assistShot(this.g.level,this.balls,wanted)
+      this.angle=shot.a;this.power=shot.p;this.lock(wanted)
+    }
+    if(k==='left'||k==='right'){
+      this.angle=(this.angle+(k==='left'?-1:1)*(this.aided ? .005 : .012))%TAU
+      this.lock()
+    }
+    if(k.startsWith('power')){
+      this.power=clamp(+k.slice(5),10,100)
+      if(this.locked)this.lock(this.preview.wanted)
+    }
     this.g.render()
   }
   apply(action,fast){
@@ -247,41 +298,71 @@ export class Pool {
       if(s.time*60>=s.frames.length){this.finish();this.g.render()}
     }else if(this.hover&&this.ready&&!this.locked){
       this.hover.age+=dt
-      if(this.hover.age>=this.g.delay){this.locked=true;this.hover=null;this.g.sound(490);this.g.render()}
+      if(this.hover.age>=this.g.delay){
+        this.lock(this.snap?.i)
+        this.g.sound(490);this.g.render()
+      }
     }
   }
+  // The cue points through the white ball towards the pointer. A larger hit area
+  // and hysteresis keep the target steady across small involuntary movements.
+  point(p){
+    const cue=this.balls[0]
+    let target=p
+    if(this.aided){
+      const scale=p.scale||1
+      const radius=clamp(36*scale,32,64)
+      const near=this.balls.filter(b=>b.i&&!b.out&&(b.i!==6||this.blackReady)&&dist(p,b)<=radius)
+        .sort((a,b)=>dist(p,a)-dist(p,b))[0]
+      if(!this.snap||dist(p,this.snap)>radius+10||near&&dist(p,near)+12<dist(p,this.snap))this.snap=near
+      if(this.snap)target=this.snap
+      else if(dist(p,cue)<radius){this.hover=null;return false}
+    }else if(dist(p,cue)<15){this.hover=null;return false}
+    if(this.g.assist&&!p.touch){
+      const old=this.hover
+      if(old&&old.id===this.snap?.i&&(this.snap||dist(old,target)<(this.aided?18*(p.scale||1):8)))return true
+      this.hover={x:target.x,y:target.y,id:this.snap?.i,age:0}
+    }
+    this.angle=Math.atan2(target.y-cue.y,target.x-cue.x)
+    return true
+  }
   pointer(type,p){
-    if(type==='leave'||type==='cancel'){this.hover=this.drag=null;return}
+    if(type==='leave'||type==='cancel'){this.hover=this.drag=this.snap=null;return}
     if(!this.ready)return
-    const b=this.balls[0],a=Math.atan2(p.y-b.y,p.x-b.x)
     if(type==='down'){
-      this.angle=a;this.drag=p;this.hover=null
+      // A press fixes the direction immediately. A shaky release cannot fire.
+      if(this.aided||this.g.assist){
+        if(this.point(p)){this.lock(this.snap?.i);this.g.render()}
+        return
+      }
+      this.drag=p;this.hover=null
+      this.point(p)
     }else if(type==='move'){
-      if(this.drag&&!this.g.assist&&dist(this.drag,p)>10){
+      if(this.drag&&dist(this.drag,p)>10){
         this.angle=Math.atan2(this.drag.y-p.y,this.drag.x-p.x)
         this.power=clamp(Math.round(dist(this.drag,p)/2),10,100)
-      }else if(!this.locked&&dist(b,p)>15){
-        this.angle=a
-        if(this.g.assist&&(!this.hover||dist(p,this.hover)>8))this.hover={...p,age:0}
-      }
+      }else if(!this.locked)this.point(p)
     }else if(type==='up'&&this.drag){
-      const release=dist(this.drag,p)>12&&!this.g.assist
-      this.drag=null;this.locked=true
+      const release=dist(this.drag,p)>12&&!this.g.assist&&!this.aided
+      this.lock()
       if(release)this.handle('shoot')
       else this.g.render()
     }
   }
   key(k){
     if(!this.ready)return
-    if(k==='ArrowUp'||k==='ArrowDown'){this.power=clamp(this.power+(k==='ArrowUp'?5:-5),10,100);this.g.render()}
-    else this.handle(({ArrowLeft:'left',ArrowRight:'right',' ':'shoot',Enter:'shoot',Escape:'aim'})[k]||'')
+    if(k==='ArrowUp'||k==='ArrowDown')this.handle('power'+(this.power+(k==='ArrowUp'?5:-5)))
+    else this.handle(({ArrowLeft:'left',ArrowRight:'right',' ':'shoot',Enter:'shoot',h:'guide'})[k]||'')
   }
   draw(c){
     c.drawImage(this.bg,0,0,900,600)
-    if(!this.anim&&!this.done&&(!this.g.running||this.ready))guide(c,tables[this.g.level],this.balls,this.angle,this.power)
+    if(!this.anim&&!this.done&&(!this.g.running||this.ready))guide(c,tables[this.g.level],this.balls,this.angle,this.power,this.locked)
     const balls=this.anim?.frames[Math.floor(this.anim.time*60)]||this.balls
     for(const b of balls)ball(c,b)
-    if(this.hover&&!this.locked)circleTime(c,this.hover.x,this.hover.y,22,this.hover.age/this.g.delay)
+    if(this.hover&&this.ready&&!this.locked){
+      dot(c,this.hover.x,this.hover.y,28,null,'#102431',7)
+      circleTime(c,this.hover.x,this.hover.y,28,this.hover.age/this.g.delay)
+    }
   }
   score(i){
     return clamp(this.hits[i]*50+this.wins[i]*200+(this.wins[i]?Math.max(0,350-10*this.shots[i]):0),0,1000)
@@ -289,20 +370,60 @@ export class Pool {
   result(){
     return this.g.duo?this.g.name(this.winner)+T(' gagne !',' wins!',' venceu!'):this.winner?T('Noire trop tôt !','Black ball foul!','Falta na preta!'):T('Table nettoyée !','Table cleared!','Mesa limpa!')
   }
+  touchTip(){
+    if(this.g.running&&!this.ready)return this.tip()
+    return this.locked
+      ?T('Visée fixée. Touche « Tirer » ou change de cible.','Aim locked. Tap Shoot or change targets.','Mira fixa. Toque em Tacada ou mude de alvo.')
+      :T('Touche une bille ou son numéro, puis « Tirer ».','Tap a ball or its number, then Shoot.','Toque na bola ou no número e depois em Tacada.')
+  }
   tip(){
-    return this.locked?T('Visée fixée. Ajuste la force et tire.','Aim locked. Set power and shoot.','Mira fixa. Ajuste a força e jogue.'):this.g.assist?T('Survole la cible pour fixer la visée, puis survole « Tirer ».','Rest on a target to aim, then hover over Shoot.','Pare o ponteiro no alvo e depois sobre Tacada.'):T('Clique pour viser ou tire en glissant vers l’arrière.','Click to aim or drag back and release.','Clique para mirar ou arraste para trás e solte.')
+    if(!this.g.running)return this.g.assist
+      ?T('Survole « Jouer », puis « Aide au tir » et enfin « Tirer ».','Rest on Play, then Shot help, then Shoot.','Pare em Jogar, depois em Ajuda e por fim em Tacada.')
+      :T('Pour jouer sans appuyer, laisse la souris sur « Sans clic » pendant 2 secondes.','Rest on No clicks for 2 seconds to play without clicking.','Para jogar sem clicar, pare o mouse em Sem cliques por 2 segundos.')
+    if(this.anim)return T('Les billes roulent…','Balls in motion…','Bolas em movimento…')
+    if(this.g.running&&!this.ready)return this.g.wait()
+    if(this.locked)return this.g.assist
+      ?T('Visée fixée. Survole « Tirer » pour jouer ou « Viser » pour débloquer la canne.','Aim locked. Rest on Shoot to play or Aim to unlock.','Mira fixa. Pare sobre Tacada para jogar ou Mirar para liberar.')
+      :T('Visée fixée. Ajuste avec ↶ ↷ puis choisis « Tirer ». « Viser » libère la canne.','Aim locked. Adjust with ↶ ↷ then select Shoot. Aim unlocks the cue.','Mira fixa. Ajuste com ↶ ↷ e selecione Tacada. Mirar libera o taco.')
+    if(this.g.assist)return T('Laisse la souris sur une bille ou sur « Aide au tir ». Attends la ligne verte.','Rest on a ball or Shot help. Wait for the green line.','Pare o mouse na bola ou em Ajuda. Espere a linha verde.')
+    return this.aided
+      ?T('Pointe la souris vers la cible. Un clic fixe la canne. Tu peux aussi choisir un numéro.','Point at the target and click once to lock. You can also pick a number.','Aponte para o alvo e clique para fixar o taco. Também pode escolher um número.')
+      :T('Clique pour viser ou tire en glissant vers l’arrière.','Click to aim or drag back and release.','Clique para mirar ou arraste para trás e solte.')
+  }
+  feedback(){
+    const shot=this.preview
+    if(!shot)return this.blackReady?T('À toi la noire !','Aim for the black!','Agora a preta!'):T('Choisis un numéro ou « Aide au tir ».','Pick a number or use Shot help.','Escolha um número ou use Ajuda.')
+    if(shot.black&&!shot.win)return T('Attention, tu risques de perdre avec la noire.','Careful, the black could cost you the round.','Cuidado, a preta pode fazer você perder.')
+    if(shot.fault)return T('Attention, la blanche risque de tomber.','Careful, the cue ball may go in.','Cuidado, a branca pode cair.')
+    if(!shot.first)return T('Aucun contact prévu. Ajuste la force ou la visée.','No contact predicted. Adjust power or aim.','Sem contato previsto. Ajuste a força ou a mira.')
+    const n=shot.first===6?8:shot.first
+    if(shot.wanted&&shot.wanted!==shot.first)return T('La bille '+n+' est sur le chemin.','Ball '+n+' is in the way.','A bola '+n+' está no caminho.')
+    return T('Visée fixée · Bille ','Aim locked · Ball ','Mira fixa · Bola ')+n
+  }
+  targets(){
+    return this.balls.slice(1).map(b=>{
+      const n=b.i===6?8:b.i
+      const disabled=!this.ready||b.out||b.i===6&&!this.blackReady
+      const title=T('Viser la bille ','Aim at ball ','Mirar na bola ')+n
+      const orb=`<b style="background:${colors[b.i]}"><i>${n}</i></b>`
+      return btn('ball'+b.i,orb,b.out?'gone':'',`aria-label="${title}" aria-pressed="${this.preview?.first===b.i}" ${disabled?'disabled':''}`)
+    }).join('')
   }
   hud(){
     const g=this.g
     const stats=this.shots.slice(0,g.duo?2:1).map((n,i)=>stat(g.duo?g.name(i):T('Coups','Shots','Tacadas'),g.duo?this.wins[i]+' / 2':n,i===this.turn)).join('')
     const note=({fault:T('Faute, la blanche revient.','Foul, cue ball replaced.','Falta, a branca voltou.'),again:T('Bien joué ! Continue.','Nice shot! Shoot again.','Boa! Jogue outra vez.'),round:T('Manche gagnée !','Round won!','Rodada vencida!'),early:T('Faute sur la noire.','Black ball foul.','Falta na preta.')})[this.note]
     const heading=this.anim?T('Tir en cours…','Rolling…','Em movimento…'):g.duo?g.name(this.turn):T('À toi de jouer','Your shot','Sua vez')
-    return `${tag(g.stage())}<h2 class="names">${heading}</h2><div class="line">${stats}${g.duo?'':stat(T('Empochées','Pocketed','Encaçapadas'),this.hits[0]+' / 5')}</div>
-    <div class="orbs">${this.balls.slice(1).map(b=>`<b class="${b.out?'gone':''}" style="background:${colors[b.i]}"><i>${b.i===6?'8':b.i}</i></b>`).join('')}</div>
-    <p class="tiny">${note||T('Empoche les cinq couleurs, puis la noire.','Pocket the five colours, then the black.','Encaçape as cinco coloridas e depois a preta.')}</p>
-    ${this.ready?`<div class="help-aim">${btn('left','↶','nudge','aria-label="'+T('Tourner à gauche','Turn left','Girar à esquerda')+'"')}${btn('aim',T('Viser','Aim','Mirar'))}${btn('guide',T('Indice','Hint','Dica'))}${btn('right','↷','nudge','aria-label="'+T('Tourner à droite','Turn right','Girar à direita')+'"')}</div>
+    return `${tag(g.stage())}<h2 class="names">${heading}</h2><div class="line">${stats}${g.duo?'':stat(T('Billes','Balls','Bolas'),this.hits[0]+' / 5')}</div>
+    ${this.ready?`<div class="rail" role="group" aria-label="${T('Visée','Aim','Mira')}">
+      ${btn('aided',T('Visée aidée','Assisted aim','Mira assistida'),'','aria-pressed="'+this.aided+'"')}
+      ${btn('free',T('Visée libre','Free aim','Mira livre'),'','aria-pressed="'+!this.aided+'"')}
+    </div>`:''}
+    <div class="orbs">${this.targets()}</div>
+    ${this.ready?`<p class="aim-info" role="status" data-locked="${this.locked}">${this.locked?this.feedback():note||this.feedback()}</p>
+    <div class="help-aim">${btn('left','↶','nudge','aria-label="'+T('Tourner à gauche','Turn left','Girar à esquerda')+'"')}${btn('aim',T('Viser','Aim','Mirar'))}${btn('right','↷','nudge','aria-label="'+T('Tourner à droite','Turn right','Girar à direita')+'"')}</div>
     <div class="between"><strong>${T('Force','Power','Força')}</strong><b>${this.power} %</b></div>
     <div class="power">${[15,30,50,70,85,100].map(v=>btn('power'+v,v,v===this.power?'on':'')).join('')}</div>
-    ${btn('shoot',T('Tirer','Shoot','Tacada'),'main big')}`:`<p>${this.anim?T('Les billes roulent…','Balls in motion…','Bolas em movimento…'):g.wait()}</p>`}`
+    <div class="pool-actions">${btn('guide',T('Aide au tir','Shot help','Ajuda'),'pool-help')}${btn('shoot',T('Tirer','Shoot','Tacada'),'main big',this.aided&&!this.locked?'disabled':'')}</div>`:`<p>${this.anim?T('Les billes roulent…','Balls in motion…','Bolas em movimento…'):g.wait()}</p>`}`
   }
 }

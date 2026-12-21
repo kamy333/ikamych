@@ -18,7 +18,7 @@
   'echos-du-leman':['Survole un point pour sonder, puis le site à explorer.','Hover to scan, then hover over the dive site.','Passe o mouse sobre um ponto para sondar e depois sobre o destino.'],
   'canaux-des-alpes':['Survole une vanne pour inverser le courant.','Hover over a gate to reverse the water flow.','Pare o mouse sobre a comporta para inverter a corrente.'],
   'chrono-des-cols':['Déplace le pointeur pour tourner, descends pour freiner.','Move sideways to steer and down to brake.','Mova para os lados para dirigir e para baixo para frear.'],
-  'billard-des-cantons':['Survole la cible pour viser, puis la force et le bouton Tirer.','Hover over the target, then power and Shoot.','Passe sobre o alvo, a força e o botão Tacada.'],
+  'billard-des-cantons':['Survole un numéro ou « Aide au tir ». Quand la ligne devient verte, survole « Tirer ».','Rest on a number or Shot help. When the line turns green, rest on Shoot.','Pare em um número ou em Ajuda. Quando a linha ficar verde, pare sobre Tacada.'],
   'lac-aux-miroirs':['Survole un miroir pour le tourner.','Rest on a mirror to turn it.','Pare sobre o espelho para girar.'],
   'regate-des-lanternes':['Pointe la destination pour piloter. Reviens sur le bateau pour ralentir.','Point to steer. Move back over the boat to slow down.','Aponte para pilotar. Volte ao barco para desacelerar.'],
   'port-azur':['Survole « Aller au repère » à chaque étape. Le tir auto se règle dans Commandes et aides.','Hover over “Drive to marker” at each stop. Set automatic fire in Controls and assistance.','Passe o mouse sobre “Ir até o marcador” a cada etapa. Ajuste o disparo automático em Controles e assistência.'],
@@ -215,7 +215,7 @@
     if(!item||item.matches(':disabled,[aria-disabled=true]')||item.closest('[inert],[hidden],#broadcast,#start-broadcast,form:not([method=dialog]):not(#answer-form):not(#drill-form):not(.game-history-filter),.game-live,.game-player-tools'))return;
     if(item.closest('.game-window')&&!item.matches('.game-dialog-close,[data-ik-safe]'))return;
     if(item.matches('[data-game-icon=account],[data-fullscreen-toggle],#full,#screen,#voice,#voice-toggle,#voice-devices,#voice-device,#history-clear,#history-confirm-clear,#history-download,#export-settings,#import-settings,#replay-video-export,#copy-settings,[data-no-hover]'))return;
-    if(!game&&!item.closest('#ik-mouse,.ik-access,[data-game-language],.ikamy-games__grid,.games-themes,.games-view,#ik-fav-open,#ik-fav-content'))return;
+    if(!game&&!item.closest('#ik-mouse,.ik-access,[data-game-language],.ikamy-games__grid,.games-themes,.games-view,.games-favorites,#ik-fav-content'))return;
     if(game==='port-azur'&&!item.closest('#app,.ik-access,.game-window,#ik-fav-open,#ik-fav-content'))return;
     return item;
   }

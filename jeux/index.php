@@ -184,7 +184,7 @@ include HEADERPUBLIC;
 include NAVPUBLIC;
 ?>
 
-<link rel="stylesheet" href="/jeux/favoris.css?v=2">
+<link rel="stylesheet" href="/jeux/favoris.css?v=3">
 <div class="games-shelf">
 <main class="ikamy-home ikamy-games" aria-labelledby="games-title" lang="<?= h(ikamy_game_language()); ?>" data-game-language-page>
     <header class="ikamy-games__header">
@@ -234,7 +234,12 @@ include NAVPUBLIC;
         <i class="fa fa-search" aria-hidden="true"></i>
         <input type="search" id="games-find" maxlength="60" autocomplete="off" aria-controls="games-grid"
                placeholder="<?= h(['Rechercher un jeu','Find a game','Buscar um jogo'][espritLanguage()]) ?>">
-        <button type="button" id="ik-fav-open" hidden aria-haspopup="dialog"></button>
+        <div class="games-favorites">
+            <button type="button" id="ik-fav-filter" aria-pressed="false" aria-controls="games-grid" disabled translate="no">
+                <?= h(['Favoris','Favorites','Favoritos'][espritLanguage()]) ?>
+            </button>
+            <button type="button" id="ik-fav-open" hidden aria-haspopup="dialog"></button>
+        </div>
         <div class="games-view" role="group" aria-label="<?= h(['Affichage','View','Visualização'][espritLanguage()]) ?>">
             <?php foreach (['grid' => ['Grille','Grid','Grade'], 'list' => ['Liste','List','Lista']] as $view => $labels): ?>
                 <button type="button" data-view="<?= $view ?>" aria-controls="games-grid"
@@ -245,7 +250,7 @@ include NAVPUBLIC;
             <?php endforeach; ?>
         </div>
     </div>
-    <p id="games-empty" hidden><?= h(['Aucun jeu trouvé. Essaie un autre titre.', 'No games found. Try another title.', 'Nenhum jogo encontrado. Tente outro título.'][espritLanguage()]) ?></p>
+    <p id="games-empty" role="status" hidden><?= h(['Aucun jeu trouvé. Essaie un autre titre.', 'No games found. Try another title.', 'Nenhum jogo encontrado. Tente outro título.'][espritLanguage()]) ?></p>
     <div class="ikamy-games__grid" id="games-grid"<?= $catalogPlayer ? '' : ' data-guest' ?>>
         <?php foreach ($catalogOrder as $slug) {
             $game = $games[$slug];
@@ -311,19 +316,47 @@ include NAVPUBLIC;
  };
  const normal=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const themes=[...document.querySelectorAll('.games-themes button')];
+ const favoriteButton=document.getElementById('ik-fav-filter');
+ const empty=document.getElementById('games-empty'), noMatches=empty.textContent;
+ const noFavorites=<?= json_encode([
+    'Tu n’as pas encore de favori. Désactive « Favoris », puis sélectionne l’étoile d’un jeu pour l’ajouter.',
+    'No favorites yet. Turn off Favorites, then select the star on a game to add it.',
+    'Você ainda não tem favoritos. Desative Favoritos e selecione a estrela de um jogo para adicioná-lo.',
+ ][espritLanguage()]) ?>;
+ const noFavoriteMatch=<?= json_encode([
+    'Aucun favori ne correspond. Modifie ta recherche, change de thème ou désactive « Favoris ».',
+    'No matching favorites. Change your search or theme, or turn off Favorites.',
+    'Nenhum favorito encontrado. Mude a busca ou o tema, ou desative Favoritos.',
+ ][espritLanguage()]) ?>;
+ let onlyFavorites=false, favorites=new Set();
  const url=new URL(location.href);
  let theme=themes.find(b=>b.dataset.theme===url.searchParams.get('theme'))?.dataset.theme||'tous';
  function filter(){
    const term=normal(input.value.trim());
+   favoriteButton.setAttribute('aria-pressed',String(onlyFavorites));
    for(const button of themes)button.setAttribute('aria-pressed',String(button.dataset.theme===theme));
    let n=0;
    for(const card of cards) {
-     card.hidden=!card.dataset.themes.split(' ').includes(theme)||!normal(card.querySelector('h2').textContent).includes(term);
+     card.hidden=(onlyFavorites&&!favorites.has(card.dataset.gameSlug))||
+       !card.dataset.themes.split(' ').includes(theme)||!normal(card.querySelector('h2').textContent).includes(term);
      if(!card.hidden)n++;
    }
-   document.getElementById('games-count').textContent=term||theme!=='tous'?n+' / '+cards.length:String(n);
-   document.getElementById('games-empty').hidden=n>0;
+   document.getElementById('games-count').textContent=onlyFavorites||term||theme!=='tous'?n+' / '+cards.length:String(n);
+   empty.hidden=n>0;
+   if(!n)empty.textContent=onlyFavorites?(favorites.size?noFavoriteMatch:noFavorites):noMatches;
  }
+ favoriteButton.onclick=()=>{
+   onlyFavorites=!onlyFavorites;
+   filter();
+ };
+ document.addEventListener('game-favorites-change',event=>{
+   favorites=new Set(event.detail);
+   favoriteButton.disabled=!event.detail;
+   if(favoriteButton.disabled)onlyFavorites=false;
+   const activeCard=document.activeElement?.closest('[data-game-slug]');
+   filter();
+   if(activeCard?.hidden)favoriteButton.focus();
+ });
  for(const button of themes) button.onclick=()=>{
    theme=button.dataset.theme;
    if(theme==='tous') url.searchParams.delete('theme');
@@ -336,8 +369,8 @@ include NAVPUBLIC;
  filter();
 })();
 </script>
-<script src="/jeux/game-access.js?v=5" defer></script>
-<script src="/jeux/favoris.js?v=3" defer></script>
+<script src="/jeux/game-access.js?v=6" defer></script>
+<script src="/jeux/favoris.js?v=4" defer></script>
 <script src="/jeux/game-phrases.js?v=2" defer></script>
 <script src="/jeux/game-translations.js?v=14" defer></script>
 <script src="/jeux/game-language.js?v=21" defer></script>

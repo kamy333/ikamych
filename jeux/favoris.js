@@ -14,6 +14,9 @@
     const words = () => ({
         title:tr('Mes favoris','My favorites','Meus favoritos'),
         chip:tr('Favoris','Favorites','Favoritos'),
+        filter:tr('Afficher uniquement mes favoris','Show only my favorites','Mostrar apenas meus favoritos'),
+        manage:tr('Gérer mes favoris','Manage my favorites','Gerenciar meus favoritos'),
+        manageLabel:tr('Gérer','Manage','Gerenciar'),
         add:tr('Ajouter aux favoris','Add to favorites','Adicionar aos favoritos'),
         remove:tr('Retirer des favoris','Remove from favorites','Remover dos favoritos'),
         added:tr('Ajouté aux favoris','Added to favorites','Adicionado aos favoritos'),
@@ -90,6 +93,7 @@
     status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
     status.translate=false;
     const open=catalog?document.getElementById('ik-fav-open'):node('button','');
+    const filter=document.getElementById('ik-fav-filter');
     open.id='ik-fav-open'; open.type='button'; open.translate=false;
     open.setAttribute('aria-haspopup','dialog');
     open.setAttribute('aria-controls',drawer.id);
@@ -194,9 +198,13 @@
         const scroll=oldList?.scrollTop||0;
         const count=items.length;
         if(!count)editing=false;
-        open.replaceChildren(symbol('star'));
-        if(catalog)open.append(node('span','gf-label',w.chip),node('span','gf-count',count));
-        describe(open,w.title+' · '+count);
+        open.replaceChildren(symbol(filter?'edit':'star'));
+        if(filter){
+            filter.replaceChildren(symbol('star'),node('span','gf-label',w.chip),node('span','gf-count',count));
+            describe(filter,profile?w.filter:failure?w.failed:w.loading);
+            open.append(node('span','gf-label',w.manageLabel));
+            describe(open,w.manage);
+        }else describe(open,w.title+' · '+count);
         open.classList.toggle('gf-selected',items.includes(game));
         for(const [slug,b] of stars)mark(b,slug,w);
         if(catalog && profile)orderCatalog(items);
@@ -240,7 +248,7 @@
         }
         panel.replaceChildren(...children);
         panel.setAttribute('aria-busy',String(saving));
-        document.dispatchEvent(new Event('game-favorites-change'));
+        document.dispatchEvent(new CustomEvent('game-favorites-change',{detail:catalog&&profile?items.slice():null}));
         const list=panel.querySelector('.gf-list');
         if(list)list.scrollTop=scroll;
         if(focus){

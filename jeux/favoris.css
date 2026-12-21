@@ -24,7 +24,7 @@
 #ik-fav-rail[hidden],#ik-fav-open[hidden],#ik-fav-drawer:not([open]),.gf-status[hidden]{display:none!important}
 #games-grid>article{position:relative}
 #games-grid .ikamy-games__card img {display:block}
-#games-grid .gf-btn.gf-star,body #ik-fav-open,#ik-fav-content .gf-btn,#ik-fav-content .gf-all {
+#games-grid .gf-btn.gf-star,body #ik-fav-open,body #ik-fav-filter,#ik-fav-content .gf-btn,#ik-fav-content .gf-all {
   appearance:none;
   box-sizing:border-box;
   margin:0;
@@ -53,7 +53,7 @@
   touch-action:manipulation;
   transition:color .15s, background-color .15s, border-color .15s;
 }
-#games-grid .gf-btn .gf-icon,#ik-fav-open svg.gf-icon,#ik-fav-content .gf-icon {
+#games-grid .gf-btn .gf-icon,#ik-fav-open svg.gf-icon,#ik-fav-filter svg.gf-icon,#ik-fav-content .gf-icon {
   display:block;
   position:static;
   width:21px;
@@ -72,16 +72,23 @@
 #games-grid .gf-btn.gf-star:disabled {cursor:wait;opacity:.5}
 #games-grid .gf-btn.gf-star[aria-pressed=true]{background:#fff4cf;border-color:#ffe28b}
 #games-grid .gf-btn.gf-star[aria-pressed=true] svg,#ik-fav-content .gf-toggle[aria-pressed=true] svg,
-#ik-fav-open.gf-selected .gf-icon, #ik-fav-content .gf-header .gf-symbol-star, .games-shelf #ik-fav-open .gf-symbol-star {fill:#ffc842;stroke:#aa6406}
+#ik-fav-open.gf-selected .gf-icon, #ik-fav-content .gf-header .gf-symbol-star, #ik-fav-filter[aria-pressed=true] .gf-symbol-star {fill:#ffc842;stroke:#aa6406}
 #games-grid[data-view=list] .gf-btn.gf-star {position:static;order:2;margin:0 5px 0 0;box-shadow:none;border:0}
 #games-grid .gf-btn.gf-star:hover {background:#fff5d4;color:#904f00;outline:2px solid #ffcd58}
 body #ik-fav-open {width:44px;height:44px;min-width:44px;min-height:44px;background:#172c45;color:#fff0bd;border:1px solid #748ba5;position:relative}
 body #ik-fav-open.gf-selected{border-color:#e4b556;background:#3c3223}
 body #ik-fav-open.gf-selected .gf-symbol-star{stroke:#ffd370}
 body #ik-fav-open:hover {outline:2px solid #ffcd58;outline-offset:1px}
-body .games-shelf #ik-fav-open {min-height:46px;width:auto;background:#fff;color:#123570;border-color:#b8ccec;padding:6px 12px;gap:7px}
-#ik-fav-open .gf-count,#ik-fav-content .gf-count {display:inline-flex;align-items:center;justify-content:center;min-width:25px;padding:3px 7px;border-radius:20px;font:750 13px/1.3 system-ui;color:#0e45a9;background:#eaf2ff}
-#ik-fav-open:focus-visible,#games-grid .gf-btn:focus-visible,#ik-fav-content :is(a,button):focus-visible {outline:3px solid #db8317;outline-offset:2px}
+.games-favorites {display:flex;align-items:center;gap:6px}
+body .games-shelf #ik-fav-open,body #ik-fav-filter {min-height:46px;background:#fff;color:#123570;border-color:#b8ccec;border-radius:12px}
+body .games-shelf #ik-fav-open{width:auto;padding-inline:10px}
+body #ik-fav-filter {padding:6px 12px;gap:7px}
+body #ik-fav-filter:disabled {opacity:.65;cursor:default}
+body #ik-fav-filter:enabled:hover {border-color:#bc800f;background:#fff9e7}
+body #ik-fav-filter[aria-pressed=true],body #ik-fav-filter[aria-pressed=true]:hover {background:#fff1bf;border-color:#aa6406;color:#694000;box-shadow:inset 0 0 0 1px #aa6406}
+#ik-fav-filter .gf-count,#ik-fav-content .gf-count {display:inline-flex;align-items:center;justify-content:center;min-width:25px;padding:3px 7px;border-radius:20px;font:750 13px/1.3 system-ui;color:#0e45a9;background:#eaf2ff}
+#ik-fav-filter[aria-pressed=true] .gf-count {color:#694000;background:#ffdb77}
+#ik-fav-open:focus-visible,#ik-fav-filter:focus-visible,#games-grid .gf-btn:focus-visible,#ik-fav-content :is(a,button):focus-visible {outline:3px solid #db8317;outline-offset:2px}
 
 /* Let the game use the whole window until the drawer is opened. */
 body dialog#ik-fav-drawer[open] {
@@ -141,7 +148,7 @@ body dialog#ik-fav-drawer[open] {
 #ik-fav-content .gf-unstar .gf-symbol-star{fill:#ffc842;stroke:#a96200}
 #ik-fav-content .gf-unstar:is(:hover,:focus-visible){background:#fff4cf;border-color:#f4cd6e}
 #ik-fav-content .gf-unstar:is(:hover,:focus-visible) .gf-symbol-star{fill:none;stroke:#875209}
-#ik-fav-content .gf-btn:before,#ik-fav-content .gf-btn:after,#ik-fav-open:before,#ik-fav-open:after{content:none}
+#ik-fav-content .gf-btn:before,#ik-fav-content .gf-btn:after,#ik-fav-open:before,#ik-fav-open:after,#ik-fav-filter:before,#ik-fav-filter:after{content:none}
 body .gf-status:not([hidden]){display:block;position:fixed;inset:auto 50% 48px auto;transform:translateX(50%);z-index:99998;border-radius:12px;box-shadow:0 4px 18px #03143c42;padding:11px 17px;background:#112f61;color:white;font:650 14px/1.3 system-ui;letter-spacing:0;white-space:normal;text-align:center;text-transform:none;max-width:min(85vw,500px);width:max-content;pointer-events:none}
 @media(max-height:510px){
   #ik-fav-drawer #ik-fav-content {overflow:auto;overscroll-behavior:contain}
@@ -149,7 +156,7 @@ body .gf-status:not([hidden]){display:block;position:fixed;inset:auto 50% 48px a
   #ik-fav-drawer #ik-fav-content .gf-header {position:sticky;top:0;z-index:20;min-height:52px;padding:5px 10px}
 }
 @media(max-width:900px){
-  body .games-shelf #ik-fav-open{padding:6px 8px;gap:4px}
+  body #ik-fav-filter{padding:6px 8px;gap:4px}
   #games-grid .gf-btn.gf-star{width:37px;height:37px;min-width:37px;min-height:37px;right:6px;top:6px}
 }
 @media(max-width:600px){
@@ -157,13 +164,23 @@ body .gf-status:not([hidden]){display:block;position:fixed;inset:auto 50% 48px a
   .games-shelf .esprit-filter #games-find{grid-column:1/-1;width:100%}
   .games-shelf .esprit-filter .fa-search{top:15px}
   .games-shelf .games-view{grid-column:2}
-  body .games-shelf #ik-fav-open{justify-content:flex-start;padding-inline:12px;gap:7px}
-  body .games-shelf #ik-fav-open .gf-count{margin-left:auto}
+  body #ik-fav-filter{flex:auto;min-width:0}
+  body .games-shelf #ik-fav-open{font-size:13px;padding-inline:7px}
   #games-grid[data-view=list] .ikamy-games__card-body{padding-inline:6px 0}
   #games-grid[data-view=list] .games-duo{flex-wrap:wrap;max-width:34%}
   #games-grid[data-view=list] .games-duo a{flex:1 1 70px}
 }
+@media(max-width:429px){
+  .games-shelf #ik-fav-open svg.gf-icon{display:none}
+}
+@media(max-width:374px){
+  .games-shelf #ik-fav-open svg.gf-icon{display:block}
+  .games-shelf #ik-fav-open .gf-label{display:none}
+}
 @media(max-width:359px){
+  body #ik-fav-filter{padding-inline:4px;font-size:13px}
+  #ik-fav-filter svg.gf-icon{width:17px}
+  .games-favorites{gap:4px}
   #games-grid[data-view=list] .ikamy-games__card img{display:none}
   #app #top #club:has(#ik-fav-open){gap:2px}
   #app #top #club:has(#ik-fav-open) [data-game-language]{gap:2px}

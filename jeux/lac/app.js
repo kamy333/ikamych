@@ -133,7 +133,7 @@ const ui={
     let content,tip='',action=''
     if(this.screen==='home'){
       content=this.welcome()
-      tip=this.assist?T('Sans clic · Immobilise la souris sur un bouton pour le choisir.','No clicks · Rest on a button to select it.','Sem cliques · Pare o mouse sobre um botão para selecionar.'):e.tip()
+      tip=this.assist&&kind!==0?T('Sans clic · Immobilise la souris sur un bouton pour le choisir.','No clicks · Rest on a button to select it.','Sem cliques · Pare o mouse sobre um botão para selecionar.'):e.tip()
       action=btn('rules',T('Comment jouer','How to play','Como jogar'),'sub')
     }else if(this.screen==='lobby')content=this.room.lobby()
     else if(this.screen==='join'){
@@ -166,7 +166,7 @@ const ui={
     }
     if(tip&&!this.assist&&matchMedia('(pointer: coarse)').matches){
       tip=[
-        T('Touche la cible, règle la force puis tire.','Tap a target, choose power and shoot.','Toque no alvo, ajuste a força e jogue.'),
+        null,
         T('Touche un miroir pour le tourner.','Tap a mirror to turn it.','Toque em um espelho para girar.'),
         T('Touche le lac ou glisse le doigt pour piloter.','Tap the lake or drag to steer.','Toque no lago ou arraste para pilotar.')
       ][kind]||e.touchTip()
@@ -281,7 +281,7 @@ for(const type of ['down','move','up','leave','cancel']){
       canvas.setPointerCapture(event.pointerId)
     }
     const r=canvas.getBoundingClientRect()
-    ui.engine.pointer(type,{x:(event.clientX-r.left)*900/r.width,y:(event.clientY-r.top)*600/r.height,buttons:event.buttons,touch:event.pointerType==='touch'})
+    ui.engine.pointer(type,{x:(event.clientX-r.left)*900/r.width,y:(event.clientY-r.top)*600/r.height,scale:900/r.width,buttons:event.buttons,touch:event.pointerType==='touch'})
   })
 }
 document.addEventListener('pointerdown',()=>ui.keyboard=false)

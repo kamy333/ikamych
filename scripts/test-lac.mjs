@@ -1,6 +1,6 @@
 // node scripts/test-lac.mjs
 import assert from 'node:assert/strict'
-import {rack, simulate, suggest, tables} from '../jeux/lac/billiard.js'
+import {rack, simulate, suggest, assistShot, tables, Pool} from '../jeux/lac/billiard.js'
 import {puzzle, trace, Mirrors} from '../jeux/lac/mirrors.js'
 import {Regatta} from '../jeux/lac/regatta.js'
 import {random} from '../jeux/lac/tools.js'
@@ -11,6 +11,48 @@ import {network,shortest,blocked,supply,valleys,complete} from '../jeux/lac/wate
 import {drive,newCar,traceAt,curve} from '../jeux/lac/driving.js'
 
 const rnd=random(6332)
+// A tremor during a click must not fire a shot or redirect the cue.
+const sent=[]
+const pool=Object.assign(Object.create(Pool.prototype),{
+    g:{can:()=>true,level:0,delay:.75,assist:false,render(){},sound(){},send:move=>sent.push(move)},
+    balls:rack(0),turn:0,power:70,free:[false,false]
+})
+pool.aim()
+pool.handle('shoot')
+pool.pointer('down',{x:548,y:258})
+const locked=pool.angle
+assert.equal(locked,Math.atan2(-10,288))
+pool.pointer('move',{x:610,y:300})
+pool.pointer('up',{x:610,y:300})
+pool.pointer('move',{x:880,y:510})
+assert.equal(pool.angle,locked)
+assert.equal(sent.length,0)
+pool.handle('right')
+assert.ok(pool.angle>locked&&pool.angle-locked<.01)
+pool.handle('left')
+pool.handle('power85')
+pool.handle('shoot')
+assert.deepEqual(sent,[{k:'shoot',a:locked,p:85,keep:false}])
+pool.g.assist=true
+pool.handle('aim')
+for(let i=0;i<10;i++){
+    pool.pointer('move',{x:i%2?577:555,y:270})
+    pool.step(.09)
+}
+assert.equal(pool.locked,true)
+assert.equal(pool.angle,locked)
+pool.handle('aim')
+pool.pointer('move',{x:380,y:136})
+pool.pointer('leave')
+pool.step(1)
+assert.equal(pool.locked,false)
+pool.handle('ball4')
+assert.equal(pool.preview.first,1)
+pool.handle('free')
+pool.turn=1
+assert.equal(pool.aided,true,'The other seat keeps assisted aim')
+assert.equal(sent.length,1,'No automatic shot')
+
 for(let level=0;level<3;level++){
     const start=rack(level)
     assert.equal(start.length,7)
@@ -25,6 +67,15 @@ for(let level=0;level<3;level++){
         if(full.black){won=full.win;break}
     }
     assert(won,'Unfinished table '+level)
+    let assisted=start,cleared=false
+    for(let i=0;i<30;i++){
+        const {a,p}=assistShot(level,assisted)
+        const result=simulate(level,assisted,a,p,false)
+        assert(!result.fault && result.first,'Help should find a playable shot')
+        assisted=result.balls
+        if(result.black){cleared=result.win;break}
+    }
+    assert(cleared,'Shot help could not finish table '+level)
     assert.deepEqual(start,rack(level))
     for(let j=0;j<60;j++){
         const shot=simulate(level,start,rnd()*Math.PI*2,15+Math.floor(rnd()*86))
