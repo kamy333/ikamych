@@ -872,7 +872,7 @@ window.GameSave?.bind(()=>{
 },data=>{
  if(data.room)return GameSave.rejoin('ensemble',data.room)
  s=data.s;view='play';render()
-},()=>{s=null;write('save',null);view='home';render()})
+},()=>{s=null;write('save',null);view='home';render()},()=>{s=null;write('save',null);view='home';render()})
 
 })()</script>
 <!--baloo-2-LICENSE.txt

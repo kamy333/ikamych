@@ -370,7 +370,7 @@ include NAVPUBLIC;
  filter();
 })();
 </script>
-<script src="/jeux/parties.js" data-catalog data-owner="<?= (int)($catalogPlayer['id'] ?? 0) ?>" defer></script>
+<script src="/jeux/parties.js" data-catalog data-owner="<?= (int)($catalogPlayer['id'] ?? 0) ?>"<?= isset($catalogPlayer['played_with'])?' data-shared':'' ?> defer></script>
 <script src="/jeux/game-access.js?v=7" defer></script>
 <script src="/jeux/favoris.js?v=4" defer></script>
 <script src="/jeux/game-phrases.js?v=2" defer></script>

@@ -7,7 +7,8 @@ $playerId = 0;
 if (GamePlayers::hasGameSession()) {
     GamePlayers::secureSessionCookies();
     require_once dirname(__DIR__,2).'/includes/initialize.php';
-    $playerId = (int)(GamePlayers::player()['id'] ?? 0);
+    $player = GamePlayers::player();
+    $playerId = (int)($player['id'] ?? 0);
     session_write_close();
 }
 $localMic = ($_SERVER['SERVER_NAME'] ?? '') === 'ikamy.local'
@@ -38,7 +39,7 @@ $context = [
 <div id="message" role="status" aria-live="polite"></div>
 <noscript>Active JavaScript pour commencer. Ative o JavaScript para começar.</noscript>
 <script src="course.js"></script>
-<script src="/jeux/parties.js" data-game="ponte" data-owner="<?= $playerId ?>"></script>
+<script src="/jeux/parties.js" data-game="ponte" data-owner="<?= $playerId ?>"<?= isset($player['played_with'])?' data-shared':'' ?>></script>
 <script src="engine.js"></script>
 <script src="icons.js"></script>
 <script src="app.js"></script>

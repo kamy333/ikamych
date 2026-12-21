@@ -893,5 +893,5 @@
   setInterval(updateTime, 500);
   window.GameSave?.bind(()=>actions.length&&!rules.won(state())?
     [{deck,drawCount,actions,elapsed:seconds()},GameSave.score(state().score)+' · '+GameSave.moves(actions.length)]:null,
-    saved=>{if(!restore(saved))return false;save();render()},()=>reset(true));
+    saved=>{if(!restore(saved))return false;save();render()},()=>reset(true),()=>reset(true));
 })();

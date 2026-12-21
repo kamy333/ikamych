@@ -352,7 +352,7 @@ function init(){
     else sync()
   } else home(pref,chosen)
   window.GameSave?.bind(()=>playing()?
-    [{code,input:wheel?null:currentMath()},wheel?GameSave.t('Manche ','Round ','Rodada ')+room.wheel.round:room.players[room.seat].done+' / 10']:
+    [{code,local:room.local,input:wheel?null:currentMath()},wheel?GameSave.t('Manche ','Round ','Rodada ')+room.wheel.round:room.players[room.seat].done+' / 10']:
     code&&!room?undefined:null,s=>{
       if(!/^[a-f0-9]{32}$/.test(s.code))return false
       code=s.code;savedInput=s.input;sync()

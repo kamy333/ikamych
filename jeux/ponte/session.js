@@ -555,6 +555,9 @@
     const lesson=lessons[data.session.lesson]
     if(lesson){delete state().drafts[lesson.id];saveNow();start('lesson',lesson,lesson.ids);savedLesson=null}
     else returnPage()
+  },data=>{
+    delete db[data.target].drafts[data.session.lesson]
+    saveNow();returnPage()
   })
   if(studio&&Object.hasOwn(all,studio))start('speak',null,[studio])
 })()

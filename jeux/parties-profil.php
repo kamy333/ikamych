@@ -9,8 +9,10 @@ $id = 0;
 if (GamePlayers::hasGameSession()) {
     GamePlayers::secureSessionCookies();
     require_once dirname(__DIR__).'/includes/initialize.php';
-    $id = (int)(GamePlayers::player()['id'] ?? 0);
+    $player = GamePlayers::player();
+    $id = (int)($player['id'] ?? 0);
     session_write_close();
 }
 echo 'document.currentScript.dataset.owner = '.$id.";\n";
+if (isset($player['played_with'])) echo 'document.currentScript.dataset.shared = "true";'."\n";
 readfile(__DIR__.'/parties.js');

@@ -1,0 +1,87 @@
+// playwright-cli run-code --filename=scripts/test-game-sync-browser.js
+// Two isolated browsers and a simulated profile service. No real identities or saves.
+async page => {
+    const root='http://ikamy.local/jeux/'
+    const browser=page.context().browser()
+    const desktop=await browser.newContext({viewport:{width:1280,height:780}})
+    const mobile=await browser.newContext({hasTouch:true,viewport:{width:390,height:844}})
+    const slots={},errors=[]
+    const key='ikamy.games.continue.1.42.pacman'
+    const check=(condition,message)=>{if(!condition)throw Error(message)}
+    async function device(ctx){
+        const p=await ctx.newPage()
+        p.setDefaultTimeout(9000)
+        p.on('pageerror',e=>errors.push(e.message))
+        // Only the checkpoint script receives the simulated identity.
+        await p.route(/\/jeux\/(parties\.js|profil-jeu\.php)(\?|$)/,async route=>{
+            const response=await route.fetch()
+            await route.fulfill({response,body:'document.currentScript.dataset.owner="42";'+await response.text()})
+        })
+        await p.route('**/sauvegardes.php*',async route=>{
+            const req=route.request(),url=new URL(req.url()),game=url.searchParams.get('game')
+            if(url.searchParams.get('player')!=='42')return route.fulfill({status:403,json:{error:'login'}})
+            if(req.method()==='GET'){
+                const data={}
+                for(const [name,entry] of Object.entries(slots)){
+                    if(game&&name!==game)continue
+                    data[name]={...entry}
+                    if(!game)delete data[name].state
+                }
+                return route.fulfill({json:{token:'test',slots:data}})
+            }
+            check(req.headers()['x-game-csrf']==='test','Missing session token')
+            const {base,version,info,state,group}=req.postDataJSON()
+            if(base!==(slots[game]?.version||''))return route.fulfill({status:409,json:{error:'conflict'}})
+            const time=Date.now()
+            slots[game]={time,version,info,state,group,v:1,deleted:!state}
+            return route.fulfill({json:{time,version}})
+        })
+        return p
+    }
+    const stored=(p,k)=>p.waitForFunction(k=>{const data=JSON.parse(localStorage.getItem(k));return data?.version&&!data.dirty},k)
+    const row=p=>p.locator('#ik-progress-list article').filter({has:p.locator('a[href*="/pacman/"]')})
+    try{
+        const pc=await device(desktop),phone=await device(mobile)
+        await pc.goto(root)
+        // A pre-sync save must migrate even if the player only opens the catalogue.
+        await pc.evaluate(k=>localStorage.setItem(k,JSON.stringify({state:{score:10},v:1,group:'',info:'10 pts',time:Date.now()})),key)
+        await pc.reload()
+        await stored(pc,key)
+        check(slots.pacman.state.score===10,'Existing save did not migrate')
+        await row(pc).locator('button').click()
+        await pc.locator('dialog.ik-save-dialog button').last().click()
+        await pc.waitForURL(root+'pacman/')
+        await pc.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.deleted,key)
+        await stored(pc,key)
+        await pc.keyboard.down('ArrowRight')
+        await pc.waitForFunction(()=>score>0)
+        await pc.keyboard.up('ArrowRight')
+        await pc.evaluate(()=>{if(phase==='running')togglePause();GameSave.checkpoint()})
+        await stored(pc,key)
+        const state=await pc.evaluate(()=>JSON.stringify([score,lives,level,runner,sentries,[...dots]]))
+        await phone.goto(root)
+        await row(phone).waitFor()
+        check(!await phone.evaluate(k=>localStorage.getItem(k),key),'The catalogue should only download summaries')
+        await row(phone).locator('a').tap()
+        await phone.waitForURL(u=>u.pathname==='/jeux/pacman/')
+        await stored(phone,key)
+        check(await phone.evaluate(()=>JSON.stringify([score,lives,level,runner,sentries,[...dots]]))===state,'Pacman position changed')
+        const version=slots.pacman.version
+        await pc.evaluate(()=>{setPhase('armed');GameSave.checkpoint()})
+        await pc.locator('dialog.ik-save-dialog').waitFor()
+        check(slots.pacman.version===version,'Older device overwrote new checkpoint')
+        await phone.goto(root)
+        await row(phone).locator('button').tap()
+        await phone.locator('dialog.ik-save-dialog button').last().tap()
+        await phone.waitForURL(root+'pacman/')
+        await phone.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.deleted,key)
+        await stored(phone,key)
+        await pc.goto(root)
+        await row(pc).waitFor({state:'detached'})
+        check(slots.pacman.deleted,'Restart did not sync')
+        check(!errors.length,errors.join('\n'))
+        return 'Checkpoint migration, transfer, stale-device conflict and reset passed'
+    }finally{
+        await Promise.all([desktop.close(),mobile.close()])
+    }
+}

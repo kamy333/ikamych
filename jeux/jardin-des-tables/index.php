@@ -7,7 +7,8 @@ $playerId = 0;
 if (GamePlayers::hasGameSession()) {
     GamePlayers::secureSessionCookies();
     require_once dirname(__DIR__,2).'/includes/initialize.php';
-    $playerId = (int)(GamePlayers::player()['id'] ?? 0);
+    $player = GamePlayers::player();
+    $playerId = (int)($player['id'] ?? 0);
     session_write_close();
 }
 $lang = ikamy_game_language();
@@ -24,7 +25,7 @@ $title = ['fr'=>'Le Jardin des tables','en'=>'Times Table Garden','pt-BR'=>'Jard
 <link rel="stylesheet" href="jardin.css">
 <link rel="stylesheet" href="/jeux/game-language.css?v=3">
 <script>window.ikamyGameConfig={game:'jardin-des-tables'}</script>
-<script src="/jeux/parties.js" data-owner="<?= $playerId ?>"></script>
+<script src="/jeux/parties.js" data-owner="<?= $playerId ?>"<?= isset($player['played_with'])?' data-shared':'' ?>></script>
 <script defer src="/jeux/game-language.js?v=21"></script>
 <script defer src="/jeux/game-access.js?v=3"></script>
 <script defer src="jardin.js"></script>
