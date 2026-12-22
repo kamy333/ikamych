@@ -64,9 +64,101 @@
 [data-loan-currencies]:not([data-loan-currencies~="CHF"]) .loan-report-CHF,
 [data-loan-currencies]:not([data-loan-currencies~="USD"]) .loan-report-USD,
 [data-loan-currencies]:not([data-loan-currencies~="EUR"]) .loan-report-EUR,
+[data-loan-rates]:not([data-loan-rates~="CHF"]) .loan-rate-CHF,
+[data-loan-rates]:not([data-loan-rates~="USD"]) .loan-rate-USD,
+[data-loan-rates]:not([data-loan-rates~="EUR"]) .loan-rate-EUR,
+[data-loan-rates~="USD"] td.loan-report-USD > small,
+[data-loan-rates~="EUR"] td.loan-report-EUR > small,
+.loan-exp-page:not([data-loan-differences="show"]) .loan-row-differences,
+[data-loan-currencies~="USD"]:not([data-loan-currencies~="EUR"]) .loan-delta-EUR,
+[data-loan-currencies~="EUR"]:not([data-loan-currencies~="USD"]) .loan-delta-USD,
 [data-loan-currencies="CHF"] .loan-fx-balance,
 [data-loan-currencies]:not([data-loan-currencies="CHF"]) .loan-chf-balance {
     display: none !important;
+}
+.loan-conversion {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 12px 0;
+    font-size: 13px;
+    color: #385269;
+}
+.loan-conversion nav {
+    display: inline-flex;
+    padding: 3px;
+    border: 1px solid #cbd8e3;
+    background: #fff;
+    border-radius: 8px;
+}
+.loan-conversion nav a {
+    padding: 9px 15px;
+    border-radius: 5px;
+    color: var(--loan-add-color);
+    font-weight: 700;
+}
+.loan-conversion nav a[aria-current] {
+    color: #fff;
+    background: var(--loan-add-color);
+}
+.loan-conversion .loan-difference-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 12px;
+    margin: 0;
+    border: 1px solid #cbd8e3;
+    border-radius: 7px;
+    background: white;
+    cursor: pointer;
+    font-weight: 700;
+}
+.loan-difference-toggle:has(input:checked) {
+    border-color: var(--loan-add-color);
+    color: var(--loan-add-color);
+}
+.loan-difference-toggle input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--loan-add-color);
+    cursor: pointer;
+}
+td.loan-row-differences > span {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: #52677c;
+    font-size: 13px;
+}
+td.loan-row-differences > span > span { font-size: 11px; }
+td.loan-row-differences > .has-difference {
+    font-weight: 700;
+    color: var(--loan-add-color);
+}
+.loan-comparison {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    gap: 4px;
+    border-top: 1px solid #e2e8f0;
+    padding-top: 8px;
+    margin-top: 10px;
+    color: #385269;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+.loan-comparison > :nth-child(even) { text-align: right; }
+@media (max-width: 767px) {
+    .loan-conversion { margin: 12px 16px; }
+    .loan-comparison { grid-template-columns: 1fr; gap: 1px; }
+    .loan-comparison > :nth-child(even) { text-align: left; overflow-wrap: anywhere; }
+    .loan-comparison > b:first-of-type { margin-top: 4px; }
 }
 .loan-exp-page .loan-exp-summary {
     display: flex;
@@ -75,7 +167,8 @@
     gap: 6px 18px;
 }
 .loan-exp-summary > strong,
-.loan-exp-table td[class*="loan-report-"] {
+.loan-exp-table td[class*="loan-report-"],
+.loan-exp-table td.loan-rate {
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
 }
@@ -91,13 +184,20 @@
     padding-right: 5px;
 }
 .loan-exp-page[data-loan-currencies*=" "] .expense-sort-heading { gap: 2px; }
-.loan-display-currencies {
+.loan-display-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    min-width: 0;
+}
+.loan-display-options fieldset {
+    flex: 1 1 auto;
     min-width: 0;
     padding: 0;
     margin: 0;
     border: 0;
 }
-.loan-display-currencies legend {
+.loan-display-options legend {
     width: auto;
     margin: 0 0 7px;
     padding: 0;
@@ -109,12 +209,12 @@
     line-height: 1.45;
 }
 .loan-display-currencies__options {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
 }
-.loan-exp-toolbar .loan-display-currencies label {
+.loan-exp-toolbar .loan-display-options label {
     display: flex;
-    flex: 1 1 auto;
     justify-content: center;
     align-items: center;
     gap: 7px;
@@ -128,20 +228,20 @@
     cursor: pointer;
     font-size: 13px;
 }
-.loan-display-currencies input[type="checkbox"] {
+.loan-display-options input[type="checkbox"] {
     width: 16px;
     height: 16px;
     margin: 0;
     accent-color: var(--loan-add-color);
     cursor: pointer;
 }
-.loan-display-currencies label:has(input:checked),
-.loan-display-currencies label:hover {
+.loan-display-options label:has(input:checked),
+.loan-display-options label:hover {
     border-color: var(--loan-add-color);
     background: color-mix(in srgb, var(--loan-add-color) 7%, white);
     color: var(--loan-add-color);
 }
-.loan-display-currencies label:focus-within {
+.loan-display-options label:focus-within {
     outline: 2px solid var(--loan-add-color);
     outline-offset: 2px;
 }
@@ -170,11 +270,11 @@
     .loan-exp-page--public .loan-exp-filter--category { flex: 1 1 150px; max-width: 210px; }
     .loan-exp-page--public .loan-exp-filter--documents { flex: 1 1 140px; max-width: 175px; }
     .loan-exp-page--public .loan-exp-filter--per-page { flex: 1 1 90px; max-width: 125px; }
-    .loan-display-currencies { margin-left: auto; }
+    .loan-display-options { margin-left: auto; }
 }
 @media (max-width: 1239px) and (min-width: 768px) {
     .loan-exp-page[data-loan-currencies="CHF USD EUR"] .loan-exp-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .loan-display-currencies { margin-left: 0; }
+    .loan-display-options { margin-left: 0; }
 }
 .loan-exp-page .loan-exp-stat strong {
     font-size: clamp(16px, 1.45vw, 22px);

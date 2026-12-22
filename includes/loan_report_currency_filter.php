@@ -1,18 +1,27 @@
-<fieldset class="loan-display-currencies"
-          data-storage-key="ikamy.loan.currencies.<?php echo (int) $_SESSION['user_id']; ?>">
-    <legend><?php echo ikamy_tr('Display currencies', 'Devises affichées'); ?></legend>
-    <div class="loan-display-currencies__options">
-        <?php foreach (LOAN_REPORT_CURRENCIES as $code) { ?>
-            <label>
-                <input type="checkbox" value="<?php echo $code; ?>" autocomplete="off"<?php echo $code === 'CHF' ? ' checked' : ''; ?>>
-                <?php echo $code; ?>
-            </label>
-        <?php } ?>
-    </div>
-    <span class="loan-display-currencies__hint" role="status" hidden>
-        <?php echo ikamy_tr('Select another currency first.', 'Coche d’abord une autre devise.'); ?>
-    </span>
-</fieldset>
+<div class="loan-display-options">
+    <?php foreach ([
+        'currencies' => ikamy_tr('Display currencies', 'Devises affichées'),
+        'rates' => ikamy_tr('Exchange rates', 'Taux de change'),
+    ] as $group => $legend) { ?>
+        <fieldset class="loan-display-<?php echo $group; ?>"
+                  data-storage-key="ikamy.loan.<?php echo $group; ?>.<?php echo (int) $_SESSION['user_id']; ?>">
+            <legend><?php echo $legend; ?></legend>
+            <div class="loan-display-currencies__options">
+                <?php foreach (LOAN_REPORT_CURRENCIES as $code) { ?>
+                    <label>
+                        <input type="checkbox" value="<?php echo $code; ?>" autocomplete="off"<?php echo $code === 'CHF' ? ' checked' : ''; ?>>
+                        <?php echo $code; ?>
+                    </label>
+                <?php } ?>
+            </div>
+            <?php if ($group === 'currencies') { ?>
+                <span class="loan-display-currencies__hint" role="status" hidden>
+                    <?php echo ikamy_tr('Select another currency first.', 'Coche d’abord une autre devise.'); ?>
+                </span>
+            <?php } ?>
+        </fieldset>
+    <?php } ?>
+</div>
 <?php if (!empty($report_totals['provisional_count'])) { ?>
     <div class="loan-rate-warning" role="status">
         <?php $countPending = (int) $report_totals['provisional_count'];

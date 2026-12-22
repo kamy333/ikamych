@@ -1,50 +1,68 @@
 document.addEventListener('DOMContentLoaded', function () {
-    var currencyPicker = document.querySelector('.loan-display-currencies');
-    if (currencyPicker) {
-        var report = currencyPicker.closest('.loan-exp-page');
-        var boxes = Array.from(currencyPicker.querySelectorAll('input[type="checkbox"]'));
-        var storageKey = currencyPicker.dataset.storageKey;
-        var hint = currencyPicker.querySelector('[role="status"]');
+    var options = document.querySelector('.loan-display-options');
+    if (options) {
+        var report = options.closest('.loan-exp-page');
         var emptyCell = report.querySelector('[data-loan-empty]');
-        var baseColumns = emptyCell ? emptyCell.colSpan - 1 : 0;
+        var headers = report.querySelectorAll('.loan-exp-table thead th');
 
-        function displayCurrencies(selected) {
-            boxes.forEach(function (box) { box.checked = selected.includes(box.value); });
-            report.dataset.loanCurrencies = selected.join(' ');
-            if (emptyCell) emptyCell.colSpan = baseColumns + selected.length;
-        }
-
-        function restoreCurrencies() {
-            var saved = [];
-            try {
-                saved = (localStorage.getItem(storageKey) || '').split(' ');
-            } catch (error) { /* Storage may be disabled in private browsing. */ }
-            var selected = boxes.map(function (box) { return box.value; })
-                .filter(function (code) { return saved.includes(code); });
-            displayCurrencies(selected.length ? selected : ['CHF']);
-            hint.hidden = true;
-        }
-
-        currencyPicker.addEventListener('change', function (event) {
-            var selected = boxes.filter(function (box) { return box.checked; })
-                .map(function (box) { return box.value; });
-            hint.hidden = selected.length !== 0;
-            if (!selected.length) {
-                event.target.checked = true;
-                return;
+        function updateEmptyRow() {
+            if (emptyCell) {
+                emptyCell.colSpan = Array.from(headers).filter(function (header) {
+                    return getComputedStyle(header).display !== 'none';
+                }).length;
             }
-            displayCurrencies(selected);
-            try {
-                localStorage.setItem(storageKey, selected.join(' '));
-            } catch (error) { /* Column toggles still work without storage. */ }
-        });
-        restoreCurrencies();
-        window.addEventListener('pageshow', function (event) {
-            if (event.persisted) restoreCurrencies();
-        });
-        window.addEventListener('storage', function (event) {
-            if (event.key === storageKey) restoreCurrencies();
-        });
+        }
+
+        function bindDisplayPreference(picker, attribute, required) {
+            var boxes = Array.from(picker.querySelectorAll('input[type="checkbox"]'));
+            var storageKey = picker.dataset.storageKey;
+            var hint = picker.querySelector('[role="status"]');
+
+            function display(selected) {
+                boxes.forEach(function (box) { box.checked = selected.includes(box.value); });
+                report.dataset[attribute] = selected.join(' ');
+                updateEmptyRow();
+            }
+
+            function restore() {
+                var saved = null;
+                try {
+                    saved = localStorage.getItem(storageKey);
+                } catch (error) { /* Storage may be disabled in private browsing. */ }
+                // Only use the markup defaults on first visit. Empty is a saved selection.
+                var codes = saved === null ? null : saved.split(' ');
+                var selected = boxes.filter(function (box) {
+                    return codes === null ? box.defaultChecked : codes.includes(box.value);
+                }).map(function (box) { return box.value; });
+                display(required && !selected.length ? ['CHF'] : selected);
+                if (hint) hint.hidden = true;
+            }
+
+            picker.addEventListener('change', function (event) {
+                var selected = boxes.filter(function (box) { return box.checked; })
+                    .map(function (box) { return box.value; });
+                if (hint) hint.hidden = selected.length !== 0;
+                if (required && !selected.length) {
+                    event.target.checked = true;
+                    return;
+                }
+                display(selected);
+                try {
+                    localStorage.setItem(storageKey, selected.join(' '));
+                } catch (error) { /* Column toggles still work without storage. */ }
+            });
+            restore();
+            window.addEventListener('pageshow', function (event) {
+                if (event.persisted) restore();
+            });
+            window.addEventListener('storage', function (event) {
+                if (event.key === storageKey || event.key === null) restore();
+            });
+        }
+
+        bindDisplayPreference(options.querySelector('.loan-display-currencies'), 'loanCurrencies', true);
+        bindDisplayPreference(options.querySelector('.loan-display-rates'), 'loanRates', false);
+        bindDisplayPreference(report.querySelector('.loan-difference-toggle'), 'loanDifferences', false);
     }
 
     var addButton = document.querySelector('.loan-exp-add');

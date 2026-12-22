@@ -521,8 +521,9 @@ if ($search !== "") {
     }
 }
 
+$direct = loan_report_direct_conversion((int) $_SESSION['user_id']);
 [$report_totals, $total_count, $total_pages, $page, $offset, $rows] = loan_report_results(
-    $where, $params, $types, $order_sql, $sort, $page, $per_page
+    $where, $params, $types, $order_sql, $sort, $page, $per_page, direct: $direct
 );
 $editable_rows = $is_admin ? $rows : array_filter($rows, fn($row) =>
     loan_exp_can_manage_own($row, $form_people, (int) $_SESSION['user_id'])
@@ -1757,7 +1758,7 @@ $status_messages = [
 <link rel="stylesheet" href="/public/css/loan_exp_people.css?v=<?php echo filemtime(SITE_ROOT . '/public/css/loan_exp_people.css'); ?>">
 <script src="/public/js/loan_exp_people.js?v=<?php echo filemtime(SITE_ROOT . '/public/js/loan_exp_people.js'); ?>" defer></script>
 
-<main class="loan-exp-page loan-exp-page--public" data-loan-currencies="CHF">
+<main class="loan-exp-page loan-exp-page--public" data-loan-currencies="CHF" data-loan-rates="CHF">
     <?php if (isset($_GET["loan_status"], $status_messages[$_GET["loan_status"]])) {
         [$type, $message] = $status_messages[$_GET["loan_status"]];
         $icon = $type === "success" ? "fa-check-circle" : "fa-exclamation-circle";
@@ -1800,32 +1801,14 @@ $status_messages = [
     <?php include LIB_PATH . '/loan_exp_add_button.php'; ?>
 
     <?php if ($has_list) { ?>
-    <section class="loan-exp-stats" aria-label="<?php echo ikamy_te('Expense overview'); ?>">
-        <?php foreach (LOAN_REPORT_CURRENCIES as $code) { ?>
-            <div class="loan-exp-stat loan-report-<?php echo $code; ?>">
-                <span class="loan-exp-stat__label"><?php echo ikamy_te($total_label); ?></span>
-                <strong class="<?php echo $report_totals[$code] < 0 ? 'loan-exp-negative' : 'loan-exp-positive'; ?>"><?php echo h(loan_report_total($code, $report_totals[$code], $report_totals)); ?></strong>
-            </div>
-        <?php } ?>
-        <div class="loan-exp-stat">
-            <span class="loan-exp-stat__label"><?php echo ikamy_te('Category'); ?></span>
-            <strong><?php echo h($cat_name); ?></strong>
-        </div>
-        <div class="loan-exp-stat">
-            <span class="loan-exp-stat__label"><?php echo ikamy_te('Visible rows'); ?></span>
-            <strong><?php echo h(number_format($total_count)); ?></strong>
-        </div>
-        <div class="loan-exp-stat">
-            <span class="loan-exp-stat__label">Documents</span>
-            <strong><?php echo $show_doc ? 'Shown' : 'Hidden'; ?></strong>
-        </div>
-    </section>
+    <?php include LIB_PATH . '/loan_report_balances.php'; ?>
 
     <form class="loan-exp-toolbar" method="get" action="<?php echo h($_SERVER['PHP_SELF']); ?>">
         <?php include SITE_ROOT . DS . 'includes' . DS . 'loan_exp_people_filter.php'; ?>
 
         <?php include SITE_ROOT . DS . 'includes' . DS . 'loan_exp_category_filter.php'; ?>
 
+        <input type="hidden" name="conversion" value="<?php echo $direct ? 'direct' : 'chf'; ?>">
         <input type="hidden" name="order_by" value="<?php echo h($order_by); ?>">
         <input type="hidden" name="sort" value="<?php echo h($sort); ?>">
         <input type="hidden" name="amount_filter" value="<?php echo h($amount_filter); ?>">
@@ -1947,10 +1930,7 @@ $status_messages = [
                     <?php echo loan_exp_sort_header("date", "Date"); ?>
                     <?php echo loan_exp_sort_header("currency", "Ccy"); ?>
                     <?php echo loan_exp_sort_header("amount", "Amount CCY", "text-right"); ?>
-                    <?php echo loan_exp_sort_header("rate", "Rate", "text-right"); ?>
-                    <?php foreach (LOAN_REPORT_CURRENCIES as $code) {
-                        echo loan_exp_sort_header('amount_' . strtolower($code), 'Amt ' . $code, 'text-right loan-report-' . $code);
-                    } ?>
+                    <?php echo loan_report_column_headers($direct); ?>
                     <?php echo loan_exp_sort_header("cash", "Cash", "text-center"); ?>
                     <?php echo loan_exp_sort_header("type", "Type"); ?>
                     <?php if ($show_doc) { ?><th>Doc</th><?php } ?>
@@ -1971,8 +1951,7 @@ $status_messages = [
                             <td class="text-center" style="white-space: nowrap;"><?php echo h($displayDate); ?></td>
                             <td class="text-center"><?php echo h($row["currency"] ?? '—'); ?></td>
                             <td class="text-right"><?php echo loan_exp_format_amount($row["amount"]); ?></td>
-                            <td class="text-right"><?php echo loan_fx_rate_cell($row); ?></td>
-                            <?php echo loan_report_amount_cells($row); ?>
+                            <?php echo loan_report_amount_cells($row, $direct); ?>
                             <td class="text-center"><?php echo (int) $row["cash"] === 1 ? "<strong><i class='fa fa-check' aria-hidden='true'></i></strong>" : "-"; ?></td>
                             <td><?php echo ikamy_te($row["expense_type"] ?? '—'); ?></td>
                             <?php if ($show_doc) { ?><td><?php echo loan_exp_document_links($row["document"], $row["id"]); ?></td><?php } ?>
@@ -2036,6 +2015,7 @@ $status_messages = [
             <input type="hidden" name="type_category" value="<?php echo h($cat); ?>">
             <input type="hidden" name="show_hide_doc" value="<?php echo $show_doc ? "show_doc" : "hide_doc"; ?>">
             <input type="hidden" name="per_page" value="<?php echo h($per_page); ?>">
+            <input type="hidden" name="conversion" value="<?php echo $direct ? 'direct' : 'chf'; ?>">
             <input type="hidden" name="order_by" value="<?php echo h($order_by); ?>">
             <input type="hidden" name="sort" value="<?php echo h($sort); ?>">
             <input type="hidden" name="zero_balance" value="<?php echo h($zero_balance_mode); ?>">

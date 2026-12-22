@@ -10,12 +10,27 @@ if (!in_array(DB_SERVER, ['localhost', '127.0.0.1', '::1'], true)) {
     throw new RuntimeException('These tests require a local database.');
 }
 require LIB_PATH . '/database.php';
+require_once LIB_PATH . '/ui_language.php';
+require_once LIB_PATH . '/functions/functions.php';
 require LIB_PATH . '/loan_report_currencies.php';
 
 function verifyReport(bool $ok, string $message): void
 {
     if (!$ok) throw new RuntimeException($message);
 }
+
+verifyReport(!loan_report_direct_conversion(10), 'Default to booked CHF');
+$_COOKIE['ikamy_loan_conversion_10'] = 'direct';
+verifyReport(loan_report_direct_conversion(10) && !loan_report_direct_conversion(20), 'Restore conversion per user');
+$_GET['conversion'] = 'chf';
+verifyReport(!loan_report_direct_conversion(10), 'Explicit CHF overrides saved direct ECB');
+$_GET['conversion'] = 'direct';
+verifyReport(loan_report_direct_conversion(20), 'Explicit direct ECB overrides default CHF');
+$_GET['conversion'] = ['chf'];
+verifyReport(loan_report_direct_conversion(10), 'Invalid query leaves the saved method intact');
+$_COOKIE['ikamy_loan_conversion_10'] = 'invalid';
+verifyReport(!loan_report_direct_conversion(10), 'Unknown saved method falls back to CHF');
+unset($_COOKIE['ikamy_loan_conversion_10'], $_GET['conversion']);
 
 $database->query("SET SESSION sql_mode=REPLACE(@@SESSION.sql_mode, 'NO_ZERO_DATE', '')");
 foreach (['myexpense', 'myexpense_person', 'currency', 'myexpense_type'] as $table) {
@@ -98,4 +113,50 @@ verifyReport((int) $final['provisional_count'] === 0 && (float) $rows[0]['amount
 verifyReport((float) $rows[2]['rate'] === 0.90 && $rows[2]['rate_source'] === 'ECB' && $rows[2]['rate_date'] === '2026-12-28', 'Finalize the pending foreign rate');
 verifyReport((float) $rows[3]['rate'] === 0.91 && $rows[3]['rate_source'] === 'manual', 'Keep an agreed manual rate');
 verifyReport((float) $final['CHF'] === 381.0 && $rows[0]['expense_date'] === '2026-12-28', 'Recomputed total retains the original expense date');
+
+// Rates displayed beside the amounts must use the same observation as the SQL conversion.
+$database->query("INSERT INTO myexpense
+    (id,person_id,created_by_user_id,expense_type_id,amount,ccy_id,rate,expense_date,modification_time) VALUES
+    (11,1,10,3,-25000,1,1,'2024-07-19',NOW()),
+    (12,1,10,3,-25000,2,0.89360,'2023-06-17',NOW())");
+$quotes = [
+    '2024-07-19' => ['CHF' => '0.9688', 'USD' => '1.0890'],
+    '2023-06-16' => ['CHF' => '0.9770', 'USD' => '1.0966'],
+];
+[, , , , , $rows] = loan_report_results(' WHERE t1.id IN (11,12)', [], '', 't1.id', 'ASC', 1, 25, fn() => $quotes);
+verifyReport(str_contains(loan_report_rate_cell($rows[0], 'USD'), '1.124071')
+    && str_contains(loan_report_rate_cell($rows[0], 'EUR'), '1.032205')
+    && (float) $rows[0]['amountEUR'] === -25805.12, 'Show CHF multipliers without rounding the booked amount');
+verifyReport(str_contains(loan_report_rate_cell($rows[1], 'CHF'), '0.89360')
+    && str_contains(loan_report_rate_cell($rows[1], 'USD'), 'Origine')
+    && str_contains(loan_report_rate_cell($rows[1], 'EUR'), '16.06.2023')
+    && (float) $rows[1]['amountEUR'] === -22865.92, 'Keep original USD, booked CHF and Friday EUR rate distinct');
+verifyReport(loan_report_rate_cell(['conversion_date' => null] + $rows[0], 'EUR') === '—', 'Missing observation');
+verifyReport(loan_report_difference($rows[0]['deltaEUR']) === '0.00'
+    && loan_report_difference($rows[1]['deltaUSD']) === '0.00'
+    && loan_report_difference($rows[1]['deltaEUR']) === '+68.18', 'Signed per-entry differences in the booked view');
+
+[$via] = loan_report_results(' WHERE t1.id IN (11,12)', [], '', 'amountEUR', 'ASC', 1, 1, $fetch);
+[$direct, , $pages, , , $rows] = loan_report_results(' WHERE t1.id IN (11,12)', [], '', 'amountEUR', 'ASC', 2, 1, $fetch, direct: true);
+verifyReport($pages === 2 && $rows[0]['id'] == 12 && (float) $rows[0]['amountEUR'] === -22797.74
+    && (float) $rows[0]['amountUSD'] === -25000.0 && (float) $rows[0]['amountCHF'] === -22340.0,
+    'Convert original USD directly to EUR without repricing CHF');
+verifyReport((float) $direct['EUR'] === -48602.86 && (float) $via['EUR'] === -48671.04
+    && $direct['otherEUR'] === $via['EUR'] && $via['otherEUR'] === $direct['EUR']
+    && (float) $via['deltaEUR'] === 68.18 && $direct['deltaEUR'] === $via['deltaEUR']
+    && (float) $direct['deltaUSD'] === 0.0 && $via['CHF'] === $direct['CHF'],
+    'Same signed difference across methods and pages, including negative repayments');
+$rate = loan_report_rate_cell($rows[0], 'EUR', true);
+verifyReport(loan_report_difference($rows[0]['deltaEUR']) === '+68.18'
+    && (float) $rows[0]['deltaEUR'] === (float) $direct['deltaEUR'], 'Direct view keeps the same sign and total');
+verifyReport(str_contains($rate, '1 USD → EUR') && str_contains($rate, '0.911910')
+    && str_contains($rate, '16.06.2023'), 'Display the original currency and the actual ECB date');
+[$euro, , , , , $rows] = loan_report_results(' WHERE t1.id=4', [], '', 'amountUSD', 'DESC', 1, 1, $fetch, direct: true);
+verifyReport(loan_report_difference($rows[0]['deltaUSD']) === '-23.48', 'Negative USD difference');
+verifyReport((float) $euro['USD'] === 116.37 && (float) $euro['otherUSD'] === 139.85
+    && (float) $euro['deltaUSD'] === -23.48 && (float) $euro['EUR'] === 100.0, 'Direct EUR to USD');
+[$missing, , , , , $rows] = loan_report_results(' WHERE t1.id IN (4,5)', [], '', 't1.id', 'ASC', 2, 1, $fetch, direct: true);
+verifyReport(loan_report_difference($rows[0]['deltaUSD']) === '—', 'Unavailable difference is not zero');
+verifyReport($missing['USD'] === null && $missing['deltaUSD'] === null && $missing['otherUSD'] !== null,
+    'Do not substitute booked rates or compare partial totals when an ECB source currency is unavailable');
 echo "Loan report currency checks passed.\n";
