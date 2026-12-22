@@ -8,7 +8,9 @@ const box=$('field'),foot=$('foot'),note=$('feedback'),panel=$('drawer');
 let lang=0,seed=0,base=0,stage=0,log=[],points=0,round=0,attempt,playing=false,practice=false,resetTimer,answerLocked=false,sequence=[],cancelTimer=()=>{},reviewIndex=0,past=[],duration=0,hover;
 let current,task,hardness,missed,again,choices,renderNext;
 let snapshot=()=>null,restoring=null,touched=false;
-for(const part of [box,foot])part.addEventListener('click',()=>{touched=true},true);
+for(const part of [box,foot])part.addEventListener('click',e=>{
+ if(!e.target.closest('[aria-controls="bridge-guide"]'))touched=true;
+},true);
 const t=s=>String(s).split('|')[lang]??String(s).split('|')[0];
 const title=k=>titles[keys[k]][lang];
 const num=n=>n.toLocaleString(['fr-CH','en-GB','pt-BR'][lang]);
@@ -32,7 +34,7 @@ function stopHover(){clearTimeout(hover?.timer);hover?.b.classList.remove('held'
 function hoverStart(e){
  if(window.ikamyPointer?.enabled||!duration||e.pointerType!=='mouse')return;
  const b=e.target.closest('button');
- if(!b||b.disabled||hover?.b===b||!b.closest('#field,#foot,#actions,#drawer .practice'))return;
+ if(!b||b.disabled||hover?.b===b||!b.closest('#field,#foot,#actions,#drawer .practice,#bridge-guide'))return;
  stopHover();b.classList.add('held');
  hover={b,timer:setTimeout(()=>{if(b.isConnected&&b.matches(':hover')&&!b.disabled)b.click();stopHover()},duration)};
 }
@@ -133,7 +135,7 @@ function nextRound(){
  const f=[null,memory,series,ink,detective,scales,tubes,electric,bridges,boxes,islands,scramble,ladder,geo,dictionary,quiz,math][current];
  f();
 }
-function finish(ok,question,mine,answer,why,award=ok?(puzzles?1000:200):0){
+function finish(ok,question,mine,answer,why,award=ok?(puzzles?1000:200):0,showReview=review){
  if(answerLocked)return;
  answerLocked=true;cancel();
  if(id===15&&!practice){
@@ -158,7 +160,7 @@ function finish(ok,question,mine,answer,why,award=ok?(puzzles?1000:200):0){
    }
    actions();scores();
    el('strong',foot,points+' / 1 000');
-   button(foot,reviewName(),review,'primary');
+   button(foot,reviewName(),showReview,'primary');
    button(foot,puzzles?t('Niveau suivant|Next level|Próximo nível'):daily?t('Refaire en entraînement|Practise again|Treinar de novo'):t('Rejouer|Play again|Jogar de novo'),()=>{if(puzzles)stage=(stage+1)%12;start()});
    if(puzzles)button(foot,resetName(),()=>start(true));
  }else{
@@ -166,6 +168,10 @@ function finish(ok,question,mine,answer,why,award=ok?(puzzles?1000:200):0){
    const go=button(foot,t('Continuer|Continue|Continuar')+' →',()=>{round++;nextRound()},'primary');
    if(document.activeElement===document.body)go.focus({preventScroll:true});
  }
+}
+function retryUnranked(){
+ if(panel.open)panel.close();
+ practice=true;playing=true;points=round=0;log=[];actions();nextRound();
 }
 function review(){
  openDialog(reviewName());
@@ -177,9 +183,7 @@ function review(){
    el('b',row,x.answer);el('p',row,x.why);
  }
  const bar=div(panel,'practice');
- button(bar,t('Réessayer sans classement|Retry unranked|Praticar sem classificação'),()=>{
-    panel.close();practice=true;playing=true;points=round=0;log=[];actions();nextRound()
- },'primary');
+ button(bar,t('Réessayer sans classement|Retry unranked|Praticar sem classificação'),retryUnranked,'primary');
 }
 function multiple(question,solution,others,why,{graphic,details,columns=2}={}){
  heading(question);
@@ -412,8 +416,12 @@ function puzzle(init,draw,solved,solution,why,opts={}){
    const path=moves.join(' · ')||'—',best=solution.length;
    const award=ok?Math.max(100,1000-20*Math.max(0,cost-best)):0;
    const note=ok?t('Une solution possible|One solution|Uma solução possível'):t('Solution|Solution|Solução');
-   finish(ok,desc,path,note+' · '+solution.join(' · '),why,award);
-   if(!ok)review();
+   const showReview=opts.review?()=>opts.review(current(),ok):review;
+   finish(ok,desc,path,note+' · '+solution.join(' · '),why,award,showReview);
+   if(!ok){
+     if(opts.review)panel.close();
+     showReview();
+   }
  }
  function commit(next,move){
    if(answerLocked||next==null)return;
@@ -505,41 +513,196 @@ function electric(){
  },s=>connected(s).size===size,path,t('Chaque numéro correspond à une touche de la grille. Les coins ont seulement deux voisins et les câbles ne doivent jamais sortir de la grille.|Each number is a tile to tap. Corners have only two neighbours. Wires cannot point outside the grid.|Cada número indica uma casa para tocar. Os cantos têm só dois vizinhos. Nenhum fio deve apontar para fora da grade.'));
 }
 function bridges(){
- setRule('Choisis deux îles voisines en ligne droite. Chaque paire accepte 0, 1 ou 2 ponts. Atteins les nombres indiqués et relie toutes les îles sans croisement.|Select two adjacent islands in a straight line. Cycle through 0, 1 or 2 bridges. Match each number and connect all islands without crossings.|Escolha duas ilhas vizinhas em linha reta. Alterne entre 0, 1 ou 2 pontes. Complete os números e conecte todas sem cruzar pontes.');
- const n=3,ids=[0,1,2,3,5,6,7,8],letters='ABCDEFGH',name=i=>letters[ids.indexOf(i)];
+ setRule('Relie toutes les îles sans croiser les ponts. Sur chaque île, 1/4 signifie « 1 pont posé sur les 4 demandés ». Choisis deux voisines sur la même ligne ou colonne.|Connect all islands without crossing bridges. On an island, 1/4 means 1 bridge out of 4 required. Pick two neighbours in the same row or column.|Ligue todas as ilhas sem cruzar pontes. Em uma ilha, 1/4 significa 1 ponte das 4 necessárias. Escolha duas vizinhas na mesma linha ou coluna.');
+ const ids=[0,1,2,3,5,6,7,8],letters='ABCDEFGH',name=i=>letters[ids.indexOf(i)];
  const edges=[[0,1],[1,2],[2,5],[5,8],[7,8],[6,7],[3,6],[0,3],[1,7],[3,5]];
  const code=i=>edges[i].map(name).join('–');
  const sol=edges.map((_,i)=>i<8?1+r(2):0);
  sol[r(8)]=0;sol[8+r(2)]=1+r(2);
  const degree=(s,id)=>edges.reduce((sum,e,k)=>sum+(e.includes(id)?s[k]:0),0);
  const goals=ids.map(i=>degree(sol,i));
- const plan=sol.flatMap((x,i)=>Array(x).fill(code(i)));
+ const count=(s,id)=>degree(s,id)+'/'+goals[ids.indexOf(id)];
+ const blocked=(s,i)=>i>=8&&s[17-i];
+ const complete=s=>ids.every((v,k)=>degree(s,v)===goals[k]);
  function connected(s){
    const seen=new Set([0]);
    for(const i of seen)edges.forEach(([x,y],k)=>{if(s[k]&&(x===i||y===i))seen.add(x===i?y:x)});
    return seen.size===ids.length;
  }
- puzzle(edges.map(()=>0),(s,commit)=>{
+
+ // Start with an island that needs two bridges to every neighbour, if there is one.
+ const full=ids.find((id,k)=>goals[k]===2*edges.filter(e=>e.includes(id)).length);
+ const order=edges.map((_,i)=>i).sort((a,b)=>Number(edges[b].includes(full))-Number(edges[a].includes(full)));
+ const steps=order.flatMap(i=>Array(sol[i]).fill(i));
+ const example=edges[steps[0]];
+ const goal=goals[ids.indexOf(full)];
+ const tip=full===undefined?'':t(`${name(full)} demande ${goal} ponts pour ${goal/2} voisines. Il en faut donc deux par voisine.|${name(full)} needs ${goal} bridges with ${goal/2} neighbours. That means two per neighbour.|${name(full)} pede ${goal} pontes para ${goal/2} vizinhas. São duas por vizinha.`);
+
+ $('bridge-guide')?.remove();
+ const guide=el('section',document.querySelector('#suite aside'));
+ guide.id='bridge-guide';guide.hidden=true;
+ const helpName=t('Comment jouer ?|How to play|Como jogar?');
+ const closeName=t('Fermer|Close|Fechar');
+ function openGuide(title,onClose){
+   guide.replaceChildren();guide.hidden=false;
+   const bar=div(guide,'guide-head');
+   el('strong',bar,levelText());
+   button(bar,closeName,onClose);
+   el('h2',guide,title).tabIndex=-1;
+ }
+ function focusGuide(){
+   guide.querySelector('h2').focus({preventScroll:true});
+   const rect=guide.getBoundingClientRect();
+   if(rect.top<0||rect.bottom>innerHeight||matchMedia('(max-width:790px)').matches)guide.scrollIntoView({block:'start'});
+ }
+ function toggleHelp(b){
+   const open=guide.hidden;
+   b.setAttribute('aria-expanded',String(open));
+   b.textContent=open?t('Masquer l’aide|Hide help|Ocultar ajuda'):helpName;
+   if(!open){guide.hidden=true;b.focus({preventScroll:true});return}
+   openGuide(helpName,()=>toggleHelp(b));
+   const [from,to]=example.map(name);
+   const item=(heading,text)=>{
+     const row=div(guide,'bridge-hint');
+     el('strong',row,t(heading));el('p',row,t(text));
+   };
+   item(`1 · Choisis ${from}, puis ${to}|1 · Pick ${from}, then ${to}|1 · Escolha ${from} e depois ${to}`,
+     'Les voisines sont en pointillés. Un pont compte pour les deux îles.|Dotted outlines show neighbours. One bridge counts for both islands.|O pontilhado indica as vizinhas. Uma ponte conta para as duas ilhas.');
+   item('2 · Reprends la même paire|2 · Pick the same pair again|2 · Repita o mesmo par',
+     'La deuxième fois, tu ajoutes un pont. La troisième, tu retires les deux.|The second time adds a bridge. The third removes both.|Na segunda vez, você adiciona uma ponte. Na terceira, remove as duas.');
+   item('3 · Relie toutes les îles|3 · Connect every island|3 · Conecte todas as ilhas',
+     'À 1/4, il manque 3 ponts. Une île verte a le bon nombre, une rouge en a trop. Évite les croisements.|At 1/4, 3 more bridges are needed. Green means the count is right, red means too many. Avoid crossings.|Em 1/4 faltam 3 pontes. Verde indica o número certo, vermelho indica excesso. Não cruze as pontes.');
+   if(tip)el('p',guide,tip,'bridge-tip');
+   focusGuide();
+ }
+ function draw(s,commit,highlight=[]){
    const g=gridOf(3,'ocean');let first=null;
    s.forEach((x,i)=>{
      if(!x)return;const [a,b]=edges[i],line=div(g,'bridge');
      const horizontal=b-a<3;
      Object.assign(line.style,{top:((Math.floor(a/3)+.5)*100/3)+'%',left:((a%3+.5)*100/3)+'%',width:((b-a)/(horizontal?1:3)*100/3)+'%',transform:'rotate('+(horizontal?0:90)+'deg)'});
      line.dataset.double=String(x===2);
+     if(edges[i]===highlight)line.classList.add('highlight');
    });
-   ids.forEach((id,k)=>{
+   const islands=ids.map((id,k)=>{
      const d=degree(s,id),b=button(g,'',()=>{
-       if(!first){first={id,b};b.classList.add('selected');return}
-       const from=first.id;first.b.classList.remove('selected');first=null;if(from===id)return;
+       if(!first){
+         first={id,b};b.classList.add('selected');b.setAttribute('aria-pressed','true');
+         const neighbours=[];
+         edges.forEach((edge,i)=>{
+           if(!edge.includes(id)||blocked(s,i))return;
+           const other=edge.find(v=>v!==id);
+           islands[ids.indexOf(other)].classList.add('neighbour');
+           neighbours.push(name(other));
+         });
+         say(name(id)+' · '+count(s,id)+' — '+t('Choisis une voisine|Pick a neighbour|Escolha uma vizinha')+' → '+neighbours.join(', '));
+         return;
+       }
+       const from=first.id;first.b.classList.remove('selected');first.b.setAttribute('aria-pressed','false');first=null;
+       islands.forEach(x=>x.classList.remove('neighbour'));say('');
+       if(from===id)return;
        const edge=edges.findIndex(e=>e.includes(id)&&e.includes(from));
-       if(edge<0)return say('Choisis une voisine en ligne droite.|Pick a neighbour on the same line.|Escolha uma vizinha em linha reta.',true);
-       if(edge>=8&&s[17-edge])return say('Ces ponts se croiseraient.|These bridges would cross.|Essas pontes se cruzariam.',true);
+       if(edge<0)return say('Choisis une voisine sur la même ligne ou colonne.|Pick a neighbour in the same row or column.|Escolha uma vizinha na mesma linha ou coluna.',true);
+       if(blocked(s,edge))return say('Ces ponts se croiseraient.|These bridges would cross.|Essas pontes se cruzariam.',true);
        const z=s.slice();z[edge]=(z[edge]+1)%3;commit(z,code(edge));
+       if(!answerLocked&&!complete(z)){
+         const change=[t('Ponts retirés|Bridges removed|Pontes removidas'),t('1 pont|1 bridge|1 ponte'),t('2 ponts|2 bridges|2 pontes')];
+         const excess=edges[edge].some(v=>degree(z,v)>goals[ids.indexOf(v)]);
+         say(code(edge)+' · '+change[z[edge]]+(excess?' · '+t('Trop de ponts|Too many bridges|Pontes em excesso'):''),excess);
+       }
      },d===goals[k]?'complete':d>goals[k]?'excess':'');
-     b.style.gridArea=(1+Math.floor(id/n))+' / '+(1+id%n);el('b',b,name(id));el('span',b,d+'/'+goals[k]);
+     b.disabled=!commit;
+     if(commit)b.setAttribute('aria-pressed','false');
+     if(highlight.includes(id))b.classList.add('highlight');
+     b.style.gridArea=(1+Math.floor(id/3))+' / '+(1+id%3);el('b',b,name(id));el('span',b,count(s,id));
+     return b;
    });
-   if(ids.every((v,k)=>degree(s,v)===goals[k])&&!connected(s))say('Il reste des groupes isolés.|Some islands are isolated.|Há grupos isolados.',true);
- },s=>ids.every((v,k)=>degree(s,v)===goals[k])&&connected(s),plan,t('Touche chaque paire dans cet ordre. Une paire répétée reçoit un deuxième pont. Commence par les îles qui exigent quatre ponts avec seulement deux voisins.|Tap the listed pairs. Repeated pairs get a second bridge. Start with islands needing four bridges from just two neighbours.|Toque nos pares indicados. Um par repetido recebe uma segunda ponte. Comece pelas ilhas que pedem quatro pontes com apenas dois vizinhos.'));
+   if(commit&&complete(s)){
+     if(connected(s))guide.hidden=true;
+     else say('Il reste des groupes isolés.|Some islands are isolated.|Há grupos isolados.',true);
+   }
+ }
+
+ function explainStep(state,edge,step){
+   if(step===steps.length)return t('Toutes les îles sont reliées et chaque nombre est atteint.|Every island is connected and all counts match.|Todas as ilhas estão conectadas e os números estão certos.');
+   if(step===1&&tip)return tip;
+   const done=edges[edge].find(id=>degree(state,id)===goals[ids.indexOf(id)]);
+   if(done!==undefined){
+     const island=name(done);
+     return t(`${island} passe au vert. Son compte est juste, on peut passer aux autres îles.|${island} turns green. Its count is right, so we can move on to other islands.|${island} ficou verde. A meta foi atingida, vamos às outras ilhas.`);
+   }
+   if(edge>=8&&state[edge]===1)return t(`Ce pont traverse le centre. Il bloque donc ${code(17-edge)} pour éviter un croisement.|This bridge goes through the centre and blocks ${code(17-edge)} to avoid a crossing.|Esta ponte passa pelo centro e bloqueia ${code(17-edge)} para evitar um cruzamento.`);
+   if(state[edge]===2)return t('On relie à nouveau les mêmes îles. Deux ponts entre elles, c’est le maximum.|Pick the same pair again. Two bridges per pair is the limit.|Repetir o par cria uma ponte dupla. Duas é o limite.');
+   return t('Ce pont ajoute 1 au compteur de chacune des deux îles.|This bridge adds 1 to the count on both islands.|Esta ponte soma 1 ao contador de cada ilha.');
+ }
+ function showReview(mine,won){
+   const trigger=foot.querySelector('.primary');
+   const result=note.textContent;
+   function preview(state,highlight){
+     box.replaceChildren();
+     draw(state,null,highlight);
+   }
+   function close(){
+     guide.hidden=true;preview(mine);say(result,!won);
+     trigger.hidden=false;
+     trigger.focus({preventScroll:true});
+   }
+   trigger.hidden=true;
+   openGuide(reviewName(),close);
+   const modes=div(guide,'bridge-modes');
+   let step=1;
+   const mineLabel=t('Ma grille|My board|Meu jogo');
+   const solutionLabel=t('Solution|Solution|Solução');
+   const tabs=[mineLabel,t('Pas à pas|Step by step|Passo a passo'),solutionLabel].map((label,i)=>button(modes,label,()=>show(i)));
+   const nav=div(guide,'bridge-nav');
+   const prev=button(nav,'←',()=>{step--;show(1)});
+   label(prev,t('Pont précédent|Previous bridge|Ponte anterior'));
+   const index=el('strong',nav);
+   const next=button(nav,'→',()=>{step++;show(1)});
+   label(next,t('Pont suivant|Next bridge|Próxima ponte'));
+   const card=div(guide,'bridge-card');card.setAttribute('aria-live','polite');
+   button(guide,t('Réessayer sans classement|Retry unranked|Praticar sem classificação'),retryUnranked,'retry');
+   function show(mode){
+     tabs.forEach((b,i)=>b.setAttribute('aria-pressed',String(mode===i)));
+     card.replaceChildren();nav.hidden=mode!==1;
+     if(mode===0){
+       const over=ids.find((id,k)=>degree(mine,id)>goals[k]);
+       const focus=over??ids.find((id,k)=>degree(mine,id)<goals[k]);
+       const done=ids.filter((id,k)=>degree(mine,id)===goals[k]).length;
+       preview(mine,focus===undefined?[]:[focus]);say(mineLabel+' · '+result,!won);
+       el('strong',card,t('Îles complètes|Complete islands|Ilhas completas')+' · '+done+' / '+ids.length);
+       if(focus!==undefined){
+         const delta=Math.abs(goals[ids.indexOf(focus)]-degree(mine,focus));
+         const bridges=delta===1?t('pont|bridge|ponte'):t('ponts|bridges|pontes');
+         const amount=delta+' '+bridges;
+         const msg=over!==undefined?t(`${amount} en trop|${amount} too many|${amount} a mais`):t(`Il manque ${amount}|${amount} missing|${amount} a menos`);
+         el('p',card,name(focus)+' ('+count(mine,focus)+') · '+msg+'.');
+       }else el('p',card,won?t('Toutes tes îles sont reliées. Bravo !|All your islands are connected. Well done!|Todas as ilhas estão conectadas. Parabéns!'):t('Les comptes sont justes, mais il reste des groupes isolés.|The counts match but some groups are isolated.|Os números estão certos, mas há grupos isolados.'));
+       el('p',card,t('Choisis « Pas à pas » pour voir les ponts se construire depuis le début.|Choose “Step by step” to see the bridges built from the start.|Escolha “Passo a passo” para ver a construção desde o início.'));
+     }else if(mode===1){
+       const state=sol.map(()=>0),edge=steps[step-1],pair=edges[edge];
+       for(const i of steps.slice(0,step))state[i]++;
+       preview(state,pair);
+       index.textContent=t('Pont|Bridge|Ponte')+' '+step+' / '+steps.length;
+       prev.disabled=step===1;next.disabled=step===steps.length;
+       const action=state[edge]===2?t('Deuxième pont|Second bridge|Segunda ponte'):t('Premier pont|First bridge|Primeira ponte');
+       el('strong',card,code(edge)+' · '+action);
+       say(index.textContent+' · '+code(edge));
+       el('p',card,pair.map(id=>name(id)+' '+count(state,id)).join('   ·   '));
+       el('p',card,explainStep(state,edge,step));
+     }else{
+       preview(sol);say(t('Une solution possible|One possible solution|Uma solução possível'));
+       el('strong',card,steps.length+' '+t('ponts|bridges|pontes'));
+       el('p',card,t('Chaque trait compte pour un pont. Toutes les îles sont reliées, sans croisement.|Each line is one bridge. All islands are connected without crossings.|Cada traço vale uma ponte. Todas as ilhas estão ligadas sem cruzamentos.'));
+       el('p',card,order.filter(i=>sol[i]).map(i=>code(i)+(sol[i]===2?' ×2':'')).join(' · '));
+     }
+   }
+   show(0);focusGuide();
+ }
+ puzzle(edges.map(()=>0),draw,s=>complete(s)&&connected(s),steps.map(code),tip,{review:showReview});
+ const help=button(foot,helpName,toggleHelp,'primary');
+ help.setAttribute('aria-controls',guide.id);help.setAttribute('aria-expanded','false');
+ foot.insertBefore(help,help.previousElementSibling);
 }
 function boxes(){
  setRule('Avec les flèches, pousse chaque caisse sur une cible. Tu ne peux ni tirer ni pousser deux caisses ensemble.|Use the arrows to push each crate onto a target. You cannot pull or push two at once.|Use as setas para empurrar as caixas até os alvos. Não dá para puxar nem empurrar duas de uma vez.');

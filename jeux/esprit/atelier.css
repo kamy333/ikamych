@@ -81,8 +81,45 @@ body{margin:0;color:var(--paper);background:radial-gradient(ellipse at 15% 8%,#2
 #suite .ocean button.complete{background:var(--teal);border-color:#2c9682}
 #suite .ocean button.excess{background:var(--pink);border-color:#d7464f}
 #suite .ocean .selected{outline:4px solid white}
-.bridge{position:absolute;height:6px;transform-origin:left center;background:#ffd683;pointer-events:none}
-.bridge[data-double=true]{height:13px;background:transparent;border-block:4px solid #ffd683;margin-top:-5px}
+#suite .ocean .neighbour{outline:3px dashed white;outline-offset:4px}
+#suite .ocean button.highlight{outline:3px solid white;outline-offset:4px}
+.bridge.highlight{filter:brightness(1.75) drop-shadow(0 0 4px #fffc)}
+#suite aside:has(#bridge-guide:not([hidden])) :is(#cover,.side){display:none}
+#bridge-guide{padding:clamp(14px,2vw,25px);scroll-margin-top:6px}
+.guide-head,.bridge-modes,.bridge-nav:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:6px}
+.guide-head strong{color:var(--teal);text-transform:uppercase;font-size:14px;letter-spacing:.06em}
+#suite #bridge-guide h2{margin:10px 0 18px;color:var(--gold);font-size:clamp(21px,2vw,25px)}
+#suite #bridge-guide button{padding:6px 10px;font-size:15px}
+.bridge-hint,.bridge-card,.bridge-tip{margin:16px 0 0}
+#bridge-guide strong{font-weight:950}
+#bridge-guide p{margin:4px 0 0;color:var(--pale)}
+#bridge-guide .bridge-tip,.bridge-card{margin:16px 0 0;border-radius:13px;background:#253757;padding:14px}
+#bridge-guide .bridge-tip,.bridge-card strong{color:var(--teal)}
+.bridge-card p+p{padding-top:6px}
+#suite #bridge-guide .bridge-modes button{flex:1 1 auto;min-width:0;font-size:14px;padding:6px}
+#suite #bridge-guide button[aria-pressed=true],#suite #bridge-guide .retry{background:var(--teal);color:#0a3138;border-color:#b4fff6}
+.bridge-nav{margin-top:10px;font-variant-numeric:tabular-nums}
+.bridge-nav button{min-width:48px}
+#suite .bridge-nav button:disabled{opacity:.45}
+#suite #bridge-guide .retry{width:100%;margin-top:18px}
+@media(max-width:790px),(max-height:540px){
+ #bridge-guide{padding:10px 12px;font-size:14px;line-height:1.28}
+ #suite #bridge-guide h2{font-size:18px;margin:4px 0 8px}
+ #suite #bridge-guide button,#suite #bridge-guide .bridge-modes button{font-size:13px;min-height:38px}
+ #bridge-guide .bridge-tip,.bridge-card{padding:9px 10px;margin-top:8px}
+ .bridge-hint,.bridge-nav,#suite #bridge-guide .retry{margin-top:8px}
+ .bridge-hint strong{display:block}
+ #bridge-guide .bridge-hint p{margin-top:1px}
+ #suite main:has(#bridge-guide:not([hidden])) .ocean{width:min(100%,clamp(204px,100dvh - 426px,350px))}
+}
+@media(max-width:790px) and (max-height:640px),(any-pointer:coarse) and (orientation:landscape) and (max-height:540px){
+ #bridge-guide .guide-head{float:right;margin-left:5px}
+ #bridge-guide .guide-head strong{display:none}
+ #suite #bridge-guide h2{min-height:38px;display:flex;align-items:center;margin:0 0 6px}
+ #bridge-guide .bridge-card p+p{padding-top:0}
+}
+.bridge{position:absolute;height:6px;margin-top:-3px;transform-origin:left center;background:#ffd683;pointer-events:none}
+.bridge[data-double=true]{height:13px;background:transparent;border-block:4px solid #ffd683;margin-top:-6.5px}
 .depot{width:min(380px,100%,48vh);background:#172038;gap:3px}
 .depot{touch-action:none;user-select:none;-webkit-user-select:none}
 .depot>div{display:grid;place-items:center;background:#2a4364;border-radius:9px;font-size:clamp(21px,4.3vh,34px)}
@@ -172,6 +209,8 @@ body{margin:0;color:var(--paper);background:radial-gradient(ellipse at 15% 8%,#2
  #suite .club .game-player-tools {max-width:100px}
  #suite .club .game-player-name {max-inline-size:72px}
  #suite main {display:grid;max-width:none;grid-template-columns:minmax(165px,29%) minmax(0,1fr);margin:5px auto;gap:7px;align-items:start}
+ #suite main:has(#bridge-guide:not([hidden])){grid-template-columns:clamp(248px,44%,360px) minmax(0,1fr)}
+ #suite main:has(#bridge-guide:not([hidden])) .arena{position:sticky;top:0;align-self:start}
  #cover,#stage {display:none}
  .side {display:flex;flex-direction:column;align-items:stretch;gap:7px;padding:10px}
  #actions,#kicker,#rule,#meter {margin:0}
