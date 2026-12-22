@@ -44,6 +44,13 @@ try {
     $raw=file_get_contents('php://input',false,null,0,$max+1);
     if (strlen($raw)>$max) saveResponse([],413);
     $d=json_decode($raw,false,64);
+    if (is_object($d) && property_exists($d,'dismiss')) {
+        if (count((array)$d)!==1 || !is_string($d->dismiss) || !preg_match('/^[a-f0-9]{32}$/D',$d->dismiss)) {
+            saveResponse([],422);
+        }
+        GameCheckpoints::dismiss($id,$game,$d->dismiss);
+        saveResponse(['dismissed'=>true,'version'=>$d->dismiss]);
+    }
     $version=$d->version??null;
     $base=$d->base??null;
     $group=$d->group??'';

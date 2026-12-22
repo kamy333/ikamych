@@ -41,6 +41,21 @@ function read(slug){
 // A pending request may succeed after the tab closes, so also remember its ID.
 const versionOf=data=>data?.version||''
 const tokenOf=data=>String(data?.version||data?.time||0)
+// Cache the exact hidden checkpoint for offline use. A newer save is visible again.
+const hiddenKey=slug=>prefix+slug+'.dismissed'
+const temporary=new Map()
+function isHidden(slug,data){
+ let token=temporary.get(slug)
+ try{token??=localStorage.getItem(hiddenKey(slug))}catch{}
+ return token===tokenOf(data)
+}
+function rememberDismissal(slug,data){
+ const token=tokenOf(data)
+ try{
+  localStorage.setItem(hiddenKey(slug),token)
+  temporary.delete(slug)
+ }catch{temporary.set(slug,token)}
+}
 // Live room seats belong to a browser session. A local exercise's room, on
 // the other hand, can be reclaimed by its authenticated owner on another device.
 const portable=state=>!state?.room&&!state?.duo?.code&&(!state?.code||state.local===true)
@@ -54,8 +69,7 @@ function profileSync(){
   document.dispatchEvent(new CustomEvent('ik-sync-status',{detail:next}))
  }
  async function request(slug,change){
-  const body=change&&JSON.stringify({base:change.base,version:change.version,
-    state:change.state,group:change.group,info:change.info})
+  const body=change&&JSON.stringify(change)
   const headers={'X-Ikamy-Save':'1'}
   if(body)Object.assign(headers,{'X-Game-CSRF':csrf,'Content-Type':'application/json'})
   const res=await fetch(endpoint+(slug?'&game='+encodeURIComponent(slug):''),{
@@ -91,7 +105,8 @@ function profileSync(){
    const current=slot(slug)
    if(!current?.dirty)return
    sending.set(slug,current.version)
-   const ack=await request(slug,current)
+   const {base,version,state,group,info}=current
+   const ack=await request(slug,{base,version,state,group,info})
    let newest=slot(slug)
    if(!newest?.dirty)return
    if(!ack){
@@ -135,7 +150,11 @@ function profileSync(){
   let local=slot(slug)
   if(local?.deviceOnly||!portable(local?.state))return local
   // Migrate a browser-only checkpoint once, never over a server version.
-  if(local&&!local.version&&!remote)local=queue(slug,local)
+  if(local&&!local.version&&!remote){
+   const hidden=isHidden(slug,local)
+   local=queue(slug,local)
+   if(hidden&&local)rememberDismissal(slug,local)
+  }
   if(local?.dirty){
    if(remote&&remote.version===local.version){
     local=store(slug,{...local,serverTime:remote.time,base:undefined,parent:undefined,dirty:undefined})
@@ -162,6 +181,14 @@ function profileSync(){
    return read(slug)
   }
  }
+ async function dismiss(slug,data){
+  if(disabled||!csrf||!data.version||data.dirty||data.deviceOnly)return
+  try{
+   return await request(slug,{dismiss:data.version})
+  }catch{
+   if(!disabled&&status!=='login')signal('offline')
+  }
+ }
  async function list(slugs){
   try{
    const {slots}=await request()
@@ -170,7 +197,14 @@ function profileSync(){
    for(const slug of slugs){
     const value=await reconcile(slug,slots[slug],false)
     if(value?.dirty)pending=true
-    if(value&&!value.deleted&&value.state!==null)merged.set(slug,value)
+    if(!value||value.deleted||value.state===null)continue
+    if(value.dismissed){
+     if(!isHidden(slug,value))rememberDismissal(slug,value)
+    }else if(value.version&&!value.dirty&&!value.deviceOnly&&isHidden(slug,value)){
+     // Retry offline clicks and migrate dismissals made before profile sync.
+     if(!await dismiss(slug,value))pending=true
+    }
+    merged.set(slug,value)
    }
    if(!disabled&&!pending)signal('ok')
    return merged
@@ -179,7 +213,7 @@ function profileSync(){
    return null
   }
  }
- return {queue,flush,pull,list,get status(){return status}}
+ return {queue,flush,pull,list,dismiss,get status(){return status}}
 }
 const cloud=owner&&!shared?profileSync():null
 function syncLabel(status){
@@ -236,22 +270,17 @@ if(catalog){
  const section=document.getElementById('ik-progress-list')
  let expanded=false,loading=false,signature=''
  const cards=[...document.querySelectorAll('#games-grid [data-game-slug]')]
- // A catalogue preference only. A new checkpoint has a different token.
- const hiddenKey=slug=>prefix+slug+'.dismissed'
- const temporary=new Map()
  const notice=node(document.body,'div',null,'ik-save-notice')
  notice.setAttribute('role','status')
  notice.translate=false
  let noticeTimer
- function isHidden(slug,data){
-  let token=temporary.get(slug)
-  try{token??=localStorage.getItem(hiddenKey(slug))}catch{}
-  return token===tokenOf(data)
- }
  function dismiss(slug,data,remote){
-  const token=tokenOf(data)
-  try{localStorage.setItem(hiddenKey(slug),token)}catch{temporary.set(slug,token)}
+  rememberDismissal(slug,data)
   render(remote)
+  if(cloud)cloud.dismiss(slug,data).then(result=>{
+   if(result===null)refresh()
+   else if(cloud.status==='offline')render(remote)
+  })
   notice.textContent=t('Partie masquée. Sauvegarde conservée.','Game hidden. Your save is safe.','Partida ocultada. Seu progresso foi mantido.')
   clearTimeout(noticeTimer)
   noticeTimer=setTimeout(()=>{notice.textContent=''},3000)
@@ -260,7 +289,7 @@ if(catalog){
   const entries=[]
   for(const card of cards){
    const slug=card.dataset.gameSlug, data=remote?remote.get(slug):read(slug)
-   if(data&&!isHidden(slug,data))entries.push({card,slug,data})
+   if(data&&!data.dismissed&&!isHidden(slug,data))entries.push({card,slug,data})
   }
   const next=JSON.stringify([cloud?.status,entries.map(e=>[e.slug,tokenOf(e.data),e.data.dirty])])
   if(next===signature)return

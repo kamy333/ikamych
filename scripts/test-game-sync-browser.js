@@ -30,6 +30,14 @@ async page => {
                 return route.fulfill({json:{token:'test',slots:data}})
             }
             check(req.headers()['x-game-csrf']==='test','Missing session token')
+            const {dismiss}=req.postDataJSON()
+            if(dismiss){
+                check(Object.keys(req.postDataJSON()).length===1,'Dismissal sent game data')
+                const slot=slots[game]
+                if(!slot||slot.deleted||slot.version!==dismiss)return route.fulfill({status:409,json:{error:'conflict'}})
+                slot.dismissed=true
+                return route.fulfill({json:{version:dismiss,dismissed:true}})
+            }
             const {base,version,info,state,group}=req.postDataJSON()
             if(base!==(slots[game]?.version||''))return route.fulfill({status:409,json:{error:'conflict'}})
             const time=Date.now()
@@ -44,10 +52,19 @@ async page => {
         const pc=await device(desktop),phone=await device(mobile)
         await pc.goto(root)
         // A pre-sync save must migrate even if the player only opens the catalogue.
-        await pc.evaluate(k=>localStorage.setItem(k,JSON.stringify({state:{score:10},v:1,group:'',info:'10 pts',time:Date.now()})),key)
+        await pc.evaluate(k=>{
+            const time=Date.now()
+            const save=JSON.stringify({state:{score:10},v:1,group:'',info:'10 pts',time})
+            localStorage.setItem(k,save)
+            const hidden=k.replace('pacman','les-ponts')
+            localStorage.setItem(hidden,save)
+            localStorage.setItem(hidden+'.dismissed',String(time))
+        },key)
         await pc.reload()
         await stored(pc,key)
+        await pc.locator('.ik-sync[data-state="ok"]').waitFor()
         check(slots.pacman.state.score===10,'Existing save did not migrate')
+        check(slots['les-ponts'].dismissed&&slots['les-ponts'].state.score===10,'Legacy dismissal lost on migration')
         await row(pc).locator('.ik-restart').click()
         await pc.locator('dialog.ik-save-dialog button').last().click()
         await pc.waitForURL(root+'pacman/')
@@ -61,9 +78,19 @@ async page => {
         const state=await pc.evaluate(()=>JSON.stringify([score,lives,level,runner,sentries,[...dots]]))
         await phone.goto(root)
         await row(phone).waitFor()
+        check(await phone.locator('#ik-progress-list article').count()===1,'Legacy dismissal not applied on phone')
         check(!await phone.evaluate(k=>localStorage.getItem(k),key),'The catalogue should only download summaries')
+        const catalogue=await device(desktop)
+        await catalogue.goto(root)
+        await catalogue.locator('.ik-sync[data-state="ok"]').waitFor()
         const beforeDismiss=slots.pacman.version
-        await row(phone).locator('.ik-dismiss').tap()
+        const hidden=catalogue.waitForResponse(r=>r.url().includes('sauvegardes.php')&&r.request().method()==='POST')
+        await row(catalogue).locator('.ik-dismiss').click()
+        check((await hidden).ok()&&slots.pacman.dismissed,'Desktop dismissal not stored')
+        await phone.evaluate(()=>window.dispatchEvent(new Event('focus')))
+        await row(phone).waitFor({state:'detached'})
+        check(await phone.evaluate(k=>localStorage.getItem(k+'.dismissed'),key)===beforeDismiss,'Phone did not cache dismissal')
+        check(!await phone.evaluate(k=>localStorage.getItem(k),key),'Dismissal downloaded the full save')
         await phone.reload()
         await phone.waitForLoadState('networkidle')
         check(await phone.locator('#ik-progress-list').isHidden(),'Hidden summary came back after sync')
@@ -74,6 +101,10 @@ async page => {
         await stored(phone,key)
         check(await phone.evaluate(()=>JSON.stringify([score,lives,level,runner,sentries,[...dots]]))===state,'Pacman position changed')
         const version=slots.pacman.version
+        check(version!==beforeDismiss,'Resume did not create a new checkpoint')
+        await catalogue.evaluate(()=>window.dispatchEvent(new Event('focus')))
+        await row(catalogue).waitFor()
+        await catalogue.close()
         await pc.evaluate(()=>{setPhase('armed');GameSave.checkpoint()})
         await pc.locator('dialog.ik-save-dialog').waitFor()
         check(slots.pacman.version===version,'Older device overwrote new checkpoint')
@@ -86,8 +117,26 @@ async page => {
         await pc.goto(root)
         await row(pc).waitFor({state:'detached'})
         check(slots.pacman.deleted,'Restart did not sync')
+        // A click made offline is retried from its local marker without re-uploading the game.
+        slots.snake={time:Date.now(),version:'a'.repeat(32),info:'3 pts',state:{score:3},group:'',v:1}
+        await phone.goto(root)
+        const snake=p=>p.locator('#ik-progress-list article:has(a[href*="/snake/"])')
+        await snake(phone).waitFor()
+        await phone.route('**/sauvegardes.php*',route=>route.abort('internetdisconnected'))
+        await snake(phone).locator('.ik-dismiss').tap()
+        await phone.locator('.ik-sync[data-state="offline"]').waitFor()
+        check(!slots.snake.dismissed,'Offline action reached the service')
+        await phone.unroute('**/sauvegardes.php*')
+        await phone.close()
+        const reconnected=await device(mobile)
+        const retry=reconnected.waitForResponse(r=>r.url().includes('game=snake')&&r.request().method()==='POST')
+        await reconnected.goto(root)
+        check((await retry).ok()&&slots.snake.dismissed,'Did not retry a pending dismissal')
+        await pc.reload()
+        await pc.waitForLoadState('networkidle')
+        check(await snake(pc).count()===0,'Phone dismissal was not applied on desktop')
         check(!errors.length,errors.join('\n'))
-        return 'Checkpoint migration, transfer, stale-device conflict and reset passed'
+        return 'Checkpoint migration, two-way dismissal, offline retry, transfer, stale-device conflict and reset passed'
     }finally{
         await Promise.all([desktop.close(),mobile.close()])
     }
