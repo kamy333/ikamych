@@ -197,25 +197,9 @@ function skin(){
  if(document.getElementById('ik-save-css'))return
  const style=document.createElement('style');style.id='ik-save-css'
  style.textContent=`
- #ik-progress-list,.ik-save-dialog{font:500 15px/1.4 system-ui,sans-serif;color:#112f54;text-align:left;text-transform:none;letter-spacing:normal;box-sizing:border-box}
- #ik-progress-list[hidden],dialog.ik-save-dialog:not([open]){display:none!important}
- #ik-progress-list{background:#f5fbfa;border:1px solid #b6ded3;border-radius:16px;padding:14px;margin:0 0 16px}
- #ik-progress-list h2,.ik-save-dialog h2{font:750 20px/1.2 system-ui,sans-serif;color:#0a3654;margin:0 0 10px;letter-spacing:-.025em;overflow-wrap:anywhere}
- #ik-progress-list .ik-saves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,283px),1fr));gap:10px}
- #ik-progress-list .ik-save-head{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:10px}
- #ik-progress-list .ik-save-head h2{margin:0}
- #ik-progress-list .ik-sync{font:600 13px system-ui;color:#176151;margin-right:auto}
- #ik-progress-list .ik-sync[data-state=offline]{color:#934509}
- #ik-progress-list .ik-save-head button{background:white;border:1px solid #96c9bf;border-radius:10px;color:#076858;min-height:42px;cursor:pointer;font:700 14px system-ui;padding:7px 12px}
- #ik-progress-list article{display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;align-items:center;min-width:0;box-sizing:border-box;background:white;border:1px solid #c9dcec;border-radius:14px;padding:11px}
- #ik-progress-list .ik-saves:not(.all) article:nth-child(n+4){display:none}
- @media(max-width:950px){#ik-progress-list .ik-saves:not(.all) article:nth-child(n+3){display:none}}
- @media(max-width:640px){#ik-progress-list .ik-saves:not(.all) article:nth-child(n+2){display:none}}
- @media(min-width:951px){#ik-progress-list .ik-save-head button[data-size="3"]{display:none}}
- @media(min-width:641px){#ik-progress-list .ik-save-head button[data-size="2"]{display:none}}
- #ik-progress-list img{width:60px;height:48px;border-radius:9px;object-fit:cover}
- #ik-progress-list b{font:750 16px/1.2 system-ui,sans-serif;display:block;overflow-wrap:anywhere}
- #ik-progress-list small{font:500 13px/1.3 system-ui;color:#415877}
+ .ik-save-dialog{font:500 15px/1.4 system-ui,sans-serif;color:#112f54;text-align:left;text-transform:none;letter-spacing:normal;box-sizing:border-box}
+ dialog.ik-save-dialog:not([open]){display:none!important}
+ .ik-save-dialog h2{font:750 20px/1.2 system-ui,sans-serif;color:#0a3654;margin:0 0 10px;letter-spacing:-.025em;overflow-wrap:anywhere}
  .ik-save-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
  .ik-save-actions :is(button,a){display:flex;align-items:center;justify-content:center;flex:1 1 auto;box-sizing:border-box;min-width:0;min-height:44px;padding:8px;border:1px solid #bbcfdf;border-radius:10px;font:700 14px/1.25 system-ui;text-align:center;text-transform:none;text-decoration:none;letter-spacing:normal;color:#17446a;background:white;cursor:pointer;touch-action:manipulation}
  .ik-save-actions .ik-continue{color:white;background:#076858;border-color:#076858}
@@ -252,11 +236,31 @@ if(catalog){
  const section=document.getElementById('ik-progress-list')
  let expanded=false,loading=false,signature=''
  const cards=[...document.querySelectorAll('#games-grid [data-game-slug]')]
+ // A catalogue preference only. A new checkpoint has a different token.
+ const hiddenKey=slug=>prefix+slug+'.dismissed'
+ const temporary=new Map()
+ const notice=node(document.body,'div',null,'ik-save-notice')
+ notice.setAttribute('role','status')
+ notice.translate=false
+ let noticeTimer
+ function isHidden(slug,data){
+  let token=temporary.get(slug)
+  try{token??=localStorage.getItem(hiddenKey(slug))}catch{}
+  return token===tokenOf(data)
+ }
+ function dismiss(slug,data,remote){
+  const token=tokenOf(data)
+  try{localStorage.setItem(hiddenKey(slug),token)}catch{temporary.set(slug,token)}
+  render(remote)
+  notice.textContent=t('Partie masquée. Sauvegarde conservée.','Game hidden. Your save is safe.','Partida ocultada. Seu progresso foi mantido.')
+  clearTimeout(noticeTimer)
+  noticeTimer=setTimeout(()=>{notice.textContent=''},3000)
+ }
  function render(remote){
   const entries=[]
   for(const card of cards){
    const slug=card.dataset.gameSlug, data=remote?remote.get(slug):read(slug)
-   if(data)entries.push({card,slug,data})
+   if(data&&!isHidden(slug,data))entries.push({card,slug,data})
   }
   const next=JSON.stringify([cloud?.status,entries.map(e=>[e.slug,tokenOf(e.data),e.data.dirty])])
   if(next===signature)return
@@ -288,9 +292,10 @@ if(catalog){
    const item=node(list,'article')
    const title=card.querySelector('h2').textContent
    const img=node(item,'img');img.src=card.querySelector('img').src;img.alt=''
-   const info=node(item,'div')
-   node(info,'b',title);node(info,'small',details(data))
-   if(data.deviceOnly)node(info,'small',' · '+syncLabel('local'))
+   const info=node(item,'div',null,'ik-save-info')
+   const summary=details(data)+(data.deviceOnly?' · '+syncLabel('local'):'')
+   info.title=title+' · '+summary
+   node(info,'b',title);node(info,'small',summary)
    const buttons=node(item,'div',null,'ik-save-actions')
    const path=new URL('/jeux/'+slug+'/',location.origin)
    if(data.group)path.searchParams.set('groupe',data.group)
@@ -300,8 +305,11 @@ if(catalog){
    const reset=button(buttons,restart(),()=>confirmReset(title,()=>{
      try{sessionStorage.setItem(prefix+slug+'.reset',tokenOf(data))}catch{}
      location.assign(path.href)
-   }))
+   }),'ik-restart')
    reset.setAttribute('aria-label',restart()+' · '+title)
+   const hide=button(buttons,'×',()=>dismiss(slug,data,remote),'ik-dismiss')
+   hide.title=t('Masquer de la page Jeux sans effacer la sauvegarde','Hide from Games without deleting the save','Ocultar da página de jogos sem apagar a partida')
+   hide.setAttribute('aria-label',hide.title+' · '+title)
   }
  }
  async function refresh(){

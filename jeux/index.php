@@ -193,7 +193,7 @@ include HEADERPUBLIC;
 </script>
 <?php include NAVPUBLIC; ?>
 <link rel="stylesheet" href="/jeux/favoris.css?v=3">
-<link rel="stylesheet" href="/jeux/catalogue.css?v=1">
+<link rel="stylesheet" href="/jeux/catalogue.css?v=2">
 <div class="games-shelf">
 <main class="ikamy-home ikamy-games" aria-labelledby="games-title" lang="<?= h(ikamy_game_language()); ?>" data-game-language-page>
     <header class="ikamy-games__header">
