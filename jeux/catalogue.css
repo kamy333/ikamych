@@ -1,0 +1,116 @@
+.catalogue-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+#catalogue-appearance {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    font-size: 21px;
+    color: #f6f9ff;
+    background: #162639;
+    border: 1px solid #7189a7;
+    border-radius: 10px;
+    touch-action: manipulation;
+}
+#catalogue-appearance:is(:hover,:focus-visible) { outline: 3px solid #e79821; outline-offset: 2px }
+#catalogue-appearance .fa-sun-o { color: #ffd784 }
+html:not([data-games-dark]) #catalogue-appearance .fa-sun-o,
+html[data-games-dark] #catalogue-appearance .fa-moon-o { display: none }
+@media (max-width: 360px) {
+    .catalogue-tools { gap: 3px }
+    #catalogue-appearance { width: 38px }
+    .ikamy-games__header #games-title { font-size: 26px }
+}
+
+/* Loaded only by /jeux/. Games, leaderboards and the rest of the site keep their own colours. */
+html[data-games-dark] {
+    color-scheme: dark;
+    background: #0d1626;
+}
+[data-games-dark] body.ikamy-home-page {
+    --ikamy-paper: #0d1626;
+    --ikamy-card: #162337;
+    --ikamy-ink: #e2ebfa;
+    --ikamy-muted: #b1c1d9;
+    --ikamy-accent: #9fc8ff;
+    --ikamy-accent-dark: #c6e0ff;
+    --ikamy-line: #344762;
+    --ikamy-tint: #203654;
+    --ikamy-sky-tint: #18344b;
+    --ikamy-button-fill: linear-gradient(120deg,#254da6,#1965ac);
+    --ikamy-button-hover: linear-gradient(120deg,#315dbd,#206fbb);
+    color: var(--ikamy-ink);
+}
+[data-games-dark] .my_footer,
+[data-games-dark] .navbar .dropdown-menu,
+[data-games-dark] .ikamy-language__list {
+    background: var(--ikamy-card);
+    color: var(--ikamy-muted);
+    border-color: var(--ikamy-line);
+}
+[data-games-dark] .ikamy-logo-inline { background: #d6e4fa; border-radius: 5px }
+[data-games-dark] .navbar :is(.dropdown-menu,.ikamy-language__list) a { color: var(--ikamy-ink) }
+[data-games-dark] .navbar .navbar-toggle .icon-bar { background: var(--ikamy-muted) }
+[data-games-dark] .navbar :is(.navbar-toggle, .ikamy-language__toggle, #ik-refresh),
+[data-games-dark] .navbar :is(.dropdown-menu,.ikamy-language__list) a:is(:hover,:focus,[aria-current]),
+[data-games-dark] #games-count,
+[data-games-dark] #pair-players .pp-login:not([data-connected=true]),
+[data-games-dark] #pair-players button.pp-player,
+[data-games-dark] #ik-fav-content :is(.gf-btn,.gf-header,.gf-current,.gf-count),
+[data-games-dark] #ik-fav-filter .gf-count {
+    color: var(--ikamy-accent);
+    background: var(--ikamy-tint);
+    border-color: var(--ikamy-line);
+}
+[data-games-dark] .games-themes button:not([aria-pressed=true]),
+[data-games-dark] #games-find,
+[data-games-dark] .games-view,
+[data-games-dark] #games-grid[data-view=list] article,
+[data-games-dark] #pair-players input,
+[data-games-dark] .games-shelf #ik-fav-open,
+[data-games-dark] body #ik-fav-filter:not([aria-pressed=true]),
+[data-games-dark] #ik-fav-content,
+[data-games-dark] #ik-fav-content .gf-entry,
+[data-games-dark] #ik-progress-list article,
+[data-games-dark] #ik-progress-list button,
+[data-games-dark] dialog.ik-save-dialog[open],
+[data-games-dark] .ik-save-dialog .ik-save-actions button:not(.ik-continue) {
+    color-scheme: dark;
+    color: var(--ikamy-ink);
+    background: var(--ikamy-card);
+    border-color: var(--ikamy-line);
+}
+[data-games-dark] #games-find::placeholder,
+[data-games-dark] #pair-players input::placeholder,
+[data-games-dark] #ik-fav-content :is(.gf-msg,.gf-owner,.gf-pos,.gf-handle),
+[data-games-dark] #ik-progress-list small,
+[data-games-dark] .ik-save-dialog p { color: var(--ikamy-muted) }
+[data-games-dark] #ik-fav-content :is(.gf-name,.gf-title,.gf-link),
+[data-games-dark] #ik-progress-list h2,
+[data-games-dark] .ik-save-dialog h2 { color: var(--ikamy-ink) }
+[data-games-dark] #games-grid .gf-btn.gf-star,
+[data-games-dark] #ik-fav-filter[aria-pressed=true] {
+    background: #19283ded;
+    color: #ffdc89;
+    border-color: #7086a3;
+}
+[data-games-dark] #games-grid .gf-btn.gf-star[aria-pressed=true],
+[data-games-dark] #ik-fav-filter[aria-pressed=true] { background: #49371e; border-color: #d5a552 }
+[data-games-dark] .games-themes button:not([aria-pressed=true]):hover,
+[data-games-dark] #ik-fav-content :is(.gf-btn:enabled,a.gf-link):hover,
+[data-games-dark] #pair-players button.pp-player:hover,
+[data-games-dark] #games-find:focus { background: var(--ikamy-tint); border-color: var(--ikamy-accent) }
+[data-games-dark] #ik-progress-list,
+[data-games-dark] #pair-players .pp-count {
+    background: #113039;
+    border-color: #33595f;
+    color: #98e1d1;
+}
+[data-games-dark] #ik-progress-list .ik-sync { color: #98e1d1 }
+[data-games-dark] #ik-progress-list .ik-sync[data-state=offline] { color: #ffce88 }
+[data-games-dark] .ikamy-games__card img { filter: brightness(.82) }
+[data-games-dark] .ikamy-games__card:is(:hover,:focus-visible) img { filter: none }

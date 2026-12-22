@@ -181,10 +181,19 @@ foreach ($themes as $theme => [, $labels, $slugs]) {
 }
 
 include HEADERPUBLIC;
-include NAVPUBLIC;
 ?>
-
+<script>
+// Apply the catalogue preference before rendering the navigation and cards.
+(()=>{
+    let mode;
+    try { mode = localStorage.getItem('ikamy.games.catalogue.appearance'); } catch {}
+    document.documentElement.toggleAttribute('data-games-dark',
+        mode ? mode === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+})();
+</script>
+<?php include NAVPUBLIC; ?>
 <link rel="stylesheet" href="/jeux/favoris.css?v=3">
+<link rel="stylesheet" href="/jeux/catalogue.css?v=1">
 <div class="games-shelf">
 <main class="ikamy-home ikamy-games" aria-labelledby="games-title" lang="<?= h(ikamy_game_language()); ?>" data-game-language-page>
     <header class="ikamy-games__header">
@@ -193,7 +202,15 @@ include NAVPUBLIC;
             'Choose a game and play in your browser.',
             'Choisis un jeu et joue directement dans ton navigateur.'
         )); ?></p>
-        <div class="game-language-slot" data-game-language></div>
+        <div class="catalogue-tools">
+            <button id="catalogue-appearance" type="button" translate="no"
+                    data-dark="<?= h(['Passer en mode sombre','Switch to dark mode','Ativar modo escuro'][espritLanguage()]) ?>"
+                    data-light="<?= h(['Passer en mode clair','Switch to light mode','Ativar modo claro'][espritLanguage()]) ?>">
+                <i class="fa fa-moon-o" aria-hidden="true"></i>
+                <i class="fa fa-sun-o" aria-hidden="true"></i>
+            </button>
+            <div class="game-language-slot" data-game-language></div>
+        </div>
         <div class="game-club-actions game-club-entry">
             <a class="ikamy-button ikamy-button--primary" href="/jeux/joueurs.php">
                 <span class="games-label-full"><?php echo h(ikamy_game_tr('Players and leaderboards', 'Joueurs et classements')); ?></span>
@@ -303,6 +320,20 @@ include NAVPUBLIC;
 </div>
 <script>
 (()=>{
+ const appearance=document.getElementById('catalogue-appearance');
+ const root=document.documentElement;
+ function updateAppearance(){
+   const dark=root.hasAttribute('data-games-dark');
+   appearance.title=dark?appearance.dataset.light:appearance.dataset.dark;
+   appearance.setAttribute('aria-label',appearance.title);
+   document.querySelector('meta[name="theme-color"]').content=dark?'#0d1626':'#0b8fcb';
+ }
+ updateAppearance();
+ appearance.onclick=()=>{
+   const dark=root.toggleAttribute('data-games-dark');
+   updateAppearance();
+   try{localStorage.setItem('ikamy.games.catalogue.appearance',dark?'dark':'light')}catch{}
+ };
  const cards=[...document.querySelectorAll('[data-game-slug]')], input=document.getElementById('games-find');
  const grid=document.getElementById('games-grid'), views=document.querySelectorAll('.games-view button');
  const preference='ikamy.games.catalogue.view';

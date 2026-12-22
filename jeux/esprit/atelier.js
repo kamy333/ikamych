@@ -534,7 +534,6 @@ function bridges(){
  const full=ids.find((id,k)=>goals[k]===2*edges.filter(e=>e.includes(id)).length);
  const order=edges.map((_,i)=>i).sort((a,b)=>Number(edges[b].includes(full))-Number(edges[a].includes(full)));
  const steps=order.flatMap(i=>Array(sol[i]).fill(i));
- const example=edges[steps[0]];
  const goal=goals[ids.indexOf(full)];
  const tip=full===undefined?'':t(`${name(full)} demande ${goal} ponts pour ${goal/2} voisines. Il en faut donc deux par voisine.|${name(full)} needs ${goal} bridges with ${goal/2} neighbours. That means two per neighbour.|${name(full)} pede ${goal} pontes para ${goal/2} vizinhas. São duas por vizinha.`);
 
@@ -555,24 +554,80 @@ function bridges(){
    const rect=guide.getBoundingClientRect();
    if(rect.top<0||rect.bottom>innerHeight||matchMedia('(max-width:790px)').matches)guide.scrollIntoView({block:'start'});
  }
+ function bridgeExample(){
+   const labels='XYZ',targets=[2,3,1],moves=[0,1,0,1,1,2];
+   const explanations=[
+     'X affiche 0/2. Elle a 0 pont et en demande 2. Sa seule voisine est Y. Relions-les.|X shows 0/2. It has no bridges and needs 2. Its only neighbour is Y. Let’s connect them.|X mostra 0/2. Ela não tem pontes e pede 2. Sua única vizinha é Y. Vamos ligá-las.',
+     'Un seul trait, deux compteurs qui montent ! X a 1 pont sur 2 et Y en a 1 sur 3. Il en manque encore un à X.|One line, two counts go up! X has 1 of 2 bridges and Y has 1 of 3. X needs one more.|Uma linha aumenta os dois contadores! X tem 1 de 2 pontes e Y tem 1 de 3. Falta uma para X.',
+     'Les deux traits comptent pour 2 ponts. X est verte, elle a ses 2 ponts. Y en a 2 sur 3. Le dernier doit aller vers Z.|Two lines mean 2 bridges. X is green because it has both. Y has 2 of 3. Its last bridge must go to Z.|Dois traços valem 2 pontes. X ficou verde com suas 2 pontes. Y tem 2 de 3. A última precisa ir até Z.',
+     'Y reçoit 2 ponts de X et 1 de Z. Cela fait 3 sur 3. Toutes les îles sont vertes et tu peux aller de X à Z en passant par Y. Tu as gagné !|Y has 2 bridges from X and 1 from Z. That makes 3 out of 3. All islands are green and you can get from X to Z through Y. You win!|Y recebe 2 pontes de X e 1 de Z. São 3 de 3. Todas as ilhas estão verdes e dá para ir de X a Z por Y. Você ganhou!'
+   ];
+   el('p',guide,t('Essaie ici, sans modifier ta partie. Relie les trois îles pour que chacune ait le nombre de ponts demandé.|Try here without changing your game. Connect all three islands so each has the required number of bridges.|Experimente sem alterar sua partida. Conecte as três ilhas para que cada uma tenha o número de pontes pedido.'));
+   const demo=div(guide,'bridge-demo');
+   const lines=[div(demo,'demo-line'),div(demo,'demo-line')];
+   const islands=Array.from(labels,(letter,i)=>{
+     const b=button(demo,'',()=>choose(i));
+     el('b',b,letter);el('span',b);
+     return b;
+   });
+   const text=div(guide,'bridge-lesson');text.setAttribute('aria-live','polite');
+   const prompt=el('strong',text),explanation=el('p',text);
+   const controls=div(guide,'bridge-demo-controls');
+   const back=button(controls,t('Retour|Back|Voltar'),()=>{pos-=pos%2===1?1:2;render()});
+   const advance=button(controls,'',()=>{pos=pos===moves.length?0:pos+1;render()},'demo-next');
+   let pos=0;
+   function choose(i){
+     if(i!==moves[pos]){
+       if(pos%2&&i===moves[pos-1]){pos--;render();return}
+       explanation.textContent=t(`Essaie l’île ${labels[moves[pos]]} entourée de pointillés. Tes ponts restent en place.|Try island ${labels[moves[pos]]} with the dotted outline. Your bridges are unchanged.|Tente a ilha ${labels[moves[pos]]} com o contorno pontilhado. Suas pontes continuam no lugar.`);
+       return;
+     }
+     pos++;render();
+   }
+   function render(){
+     const step=Math.floor(pos/2),done=pos===moves.length;
+     const left=Math.min(step,2),right=step-left;
+     const counts=[left,left+right,right];
+     lines.forEach((line,i)=>{
+       const bridges=i===0?left:right;
+       line.hidden=bridges===0;
+       line.dataset.double=String(bridges===2);
+     });
+     islands.forEach((b,i)=>{
+       const selected=pos%2===1&&moves[pos-1]===i;
+       b.disabled=done;
+       b.classList.toggle('complete',counts[i]===targets[i]);
+       b.classList.toggle('neighbour',i===moves[pos]);
+       b.classList.toggle('selected',selected);
+       b.setAttribute('aria-pressed',String(selected));
+       b.querySelector('span').textContent=counts[i]+'/'+targets[i];
+     });
+     const next=labels[moves[pos]];
+     prompt.textContent=done?t('Bravo, 3 ponts sur 3 !|Well done, 3 of 3 bridges!|Parabéns, 3 de 3 pontes!'):
+       t('Pont|Bridge|Ponte')+' '+(step+1)+' · '+(pos%2?t(`Maintenant, touche ${next}|Now tap ${next}|Agora toque em ${next}`):t(`Touche l’île ${next}|Tap island ${next}|Toque na ilha ${next}`));
+     explanation.textContent=pos%2
+       ? t([`Y est juste à droite de X. Touche Y pour tracer ton premier pont entre les deux îles.|Y is just to the right of X. Tap Y to build your first bridge between them.|Y está à direita de X. Toque em Y para criar sua primeira ponte entre elas.`,
+          'Choisis Y une deuxième fois pour doubler le pont X–Y. Une troisième fois retirerait les deux ponts.|Choose Y again to double the X–Y bridge. A third time would remove both.|Escolha Y de novo para duplicar a ponte X–Y. Na terceira vez, as duas seriam removidas.',
+          'Il manque 1 pont à Y et 1 à Z. Un seul trait entre les deux suffit pour terminer.|Y and Z each need 1 more bridge. One line between them finishes the puzzle.|Falta 1 ponte para Y e 1 para Z. Basta um traço entre as duas para terminar.'][step])
+       : t(explanations[step]);
+     back.disabled=pos===0;
+     advance.textContent=done?t('Rejouer l’exemple|Replay example|Repetir exemplo'):t('Montre-moi|Show me|Mostre-me');
+     if(done)advance.focus({preventScroll:true});
+   }
+   render();
+   const rules=el('details',guide,'','bridge-rules');
+   el('summary',rules,stage===0?t('Comment commencer le niveau 1 ?|How do I start level 1?|Como começar o nível 1?'):t('Sur ta grille|On your board|Na sua grade'));
+   if(stage===0)el('p',rules,t('A demande 4 ponts. Elle n’a que deux voisines, B à droite et D en dessous. Sur une grille vide, fais A puis B, encore A puis B. Fais ensuite deux fois A puis D. A affiche maintenant 4/4.|A needs 4 bridges. Its only neighbours are B on the right and D below. On an empty board, pick A then B twice, then A and D twice. A now shows 4/4.|A pede 4 pontes. Só tem B à direita e D abaixo. Na grade vazia, toque em A e depois B duas vezes. Repita com A e D duas vezes. Agora A mostra 4/4.'),'bridge-tip');
+   else if(tip)el('p',rules,tip,'bridge-tip');
+   el('p',rules,t('Choisis deux voisines sur la même ligne ou colonne. Tu peux poser deux ponts au maximum entre elles. La troisième fois, tu retires les deux. Évite les croisements. Une île rouge a trop de ponts.|Pick two neighbours in the same row or column. Two bridges per pair is the limit. A third time removes both. Avoid crossings. Red means too many bridges.|Escolha duas vizinhas na mesma linha ou coluna. O limite é de duas pontes por par. Na terceira vez, as duas saem. Evite cruzamentos. Vermelho indica pontes em excesso.'));
+ }
  function toggleHelp(b){
    const open=guide.hidden;
    b.setAttribute('aria-expanded',String(open));
    b.textContent=open?t('Masquer l’aide|Hide help|Ocultar ajuda'):helpName;
    if(!open){guide.hidden=true;b.focus({preventScroll:true});return}
-   openGuide(helpName,()=>toggleHelp(b));
-   const [from,to]=example.map(name);
-   const item=(heading,text)=>{
-     const row=div(guide,'bridge-hint');
-     el('strong',row,t(heading));el('p',row,t(text));
-   };
-   item(`1 · Choisis ${from}, puis ${to}|1 · Pick ${from}, then ${to}|1 · Escolha ${from} e depois ${to}`,
-     'Les voisines sont en pointillés. Un pont compte pour les deux îles.|Dotted outlines show neighbours. One bridge counts for both islands.|O pontilhado indica as vizinhas. Uma ponte conta para as duas ilhas.');
-   item('2 · Reprends la même paire|2 · Pick the same pair again|2 · Repita o mesmo par',
-     'La deuxième fois, tu ajoutes un pont. La troisième, tu retires les deux.|The second time adds a bridge. The third removes both.|Na segunda vez, você adiciona uma ponte. Na terceira, remove as duas.');
-   item('3 · Relie toutes les îles|3 · Connect every island|3 · Conecte todas as ilhas',
-     'À 1/4, il manque 3 ponts. Une île verte a le bon nombre, une rouge en a trop. Évite les croisements.|At 1/4, 3 more bridges are needed. Green means the count is right, red means too many. Avoid crossings.|Em 1/4 faltam 3 pontes. Verde indica o número certo, vermelho indica excesso. Não cruze as pontes.');
-   if(tip)el('p',guide,tip,'bridge-tip');
+   openGuide(t('Un exemple en 3 ponts|A 3-bridge example|Exemplo com 3 pontes'),()=>toggleHelp(b));
+   bridgeExample();
    focusGuide();
  }
  function draw(s,commit,highlight=[]){
