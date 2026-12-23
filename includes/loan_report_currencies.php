@@ -60,7 +60,8 @@ function loan_report_amounts_sql(bool $direct = false, bool $compare = false): s
 /** Exactly the same permission scope, filters and conversions for totals and paged rows. */
 function loan_report_results(string $where, array $params, string $types,
                              string $order, string $direction, int $page, int $perPage,
-                             ?callable $fetch = null, ?string $today = null, bool $direct = false): array
+                             ?callable $fetch = null, ?string $today = null, bool $direct = false,
+                             bool $allRows = false): array
 {
     global $database;
     $today ??= loan_fx_today();
@@ -111,6 +112,10 @@ function loan_report_results(string $where, array $params, string $types,
         $params, $types
     )->fetch_assoc();
     $count = (int) $summary['entries'];
+    if ($allRows) {
+        $perPage = max(1, $count);
+        $page = 1;
+    }
     $pages = max(1, (int) ceil($count / $perPage));
     $page = min($page, $pages);
     $offset = ($page - 1) * $perPage;
@@ -162,6 +167,24 @@ function loan_report_rate_date(array $row): string
     return '<small class="' . $class . '">' . $label . ' · ' . date('d.m.Y', strtotime($row['conversion_date'])) . '</small>';
 }
 
+function loan_report_multiplier(array $row, string $code, bool $direct): ?float
+{
+    if ($row['currency'] === $code) {
+        return 1.0;
+    }
+    $source = $direct ? $row['currency'] : 'CHF';
+    $base = match ($source) {
+        'CHF' => $row['chf_per_eur'],
+        'USD' => $row['usd_per_eur'],
+        'EUR' => 1,
+        default => null,
+    };
+    if (!$row['conversion_date'] || $base <= 0 || ($code === 'USD' && $row['usd_per_eur'] <= 0)) {
+        return null;
+    }
+    return ($code === 'USD' ? $row['usd_per_eur'] : 1) / $base;
+}
+
 function loan_report_rate_cell(array $row, string $code, bool $direct = false): string
 {
     if ($code === 'CHF') {
@@ -172,17 +195,11 @@ function loan_report_rate_cell(array $row, string $code, bool $direct = false): 
         return '<small class="loan-fx-origin">' . ikamy_tr('Original', 'Origine') . '</small>';
     }
     $source = $direct ? $row['currency'] : 'CHF';
-    $base = match ($source) {
-        'CHF' => $row['chf_per_eur'],
-        'USD' => $row['usd_per_eur'],
-        'EUR' => 1,
-        default => null,
-    };
-    if (!$row['conversion_date'] || $base <= 0 || ($code === 'USD' && $row['usd_per_eur'] <= 0)) {
+    $rate = loan_report_multiplier($row, $code, $direct);
+    if ($rate === null) {
         return '—';
     }
     // Display only. The amounts use the full quotes in SQL, never this rounded multiplier.
-    $rate = ($code === 'USD' ? $row['usd_per_eur'] : 1) / $base;
     $quote = '1 EUR = ' . number_format($row['chf_per_eur'], 4) . ' CHF';
     if ($code === 'USD' || $source === 'USD') {
         $quote .= ' = ' . number_format($row['usd_per_eur'], 4) . ' USD';

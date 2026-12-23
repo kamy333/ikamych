@@ -1,7 +1,9 @@
-<?php require_once('../includes/initialize.php');
+<?php
+if (isset($_POST['loan_export'])) ob_start();
+require_once('../includes/initialize.php');
 $session->confirmation_protected_page();
 require_once __DIR__ . '/../includes/loan_exp_entries.php';
-require_once __DIR__ . '/../includes/loan_report_currencies.php';
+require_once __DIR__ . '/../includes/loan_report_export.php';
 require_once __DIR__ . '/../includes/loan_exp_categories.php';
 require_once __DIR__ . '/../includes/expense_sort_heading.php';
 
@@ -178,12 +180,6 @@ if (!function_exists('loan_exp_sql_filters')) {
         $number = is_numeric($number) ? (float) $number : 0.0;
         $class = $number < 0 ? "loan-exp-negative" : "";
         return "<span class='" . h($class) . "'>" . h(number_format($number, 2)) . "</span>";
-    }
-
-    function loan_exp_comment_text($comment)
-    {
-        $comment = strip_tags(html_entity_decode((string) $comment, ENT_QUOTES, 'UTF-8'));
-        return trim(preg_replace('/\s+/', ' ', $comment));
     }
 
     function loan_exp_order_options()
@@ -448,7 +444,6 @@ if ($people_selection['mode'] === 'selected') {
 $page = loan_exp_int($_GET["page"] ?? 1, 1);
 $per_page = loan_exp_int($_GET["per_page"] ?? 25, 25);
 $per_page = in_array($per_page, [10, 25, 50, 100], true) ? $per_page : 25;
-$csrf_token_loan_exp = create_csrf_token("loan_exp");
 
 $currencies = Currency::find_by_sql("SELECT * FROM currency ORDER BY `rank` ASC, currency ASC");
 $expense_people = $is_admin
@@ -520,9 +515,15 @@ if ($search !== "") {
 }
 
 $direct = loan_report_direct_conversion((int) $_SESSION['user_id']);
+$exportColumns = loan_export_columns($is_admin && $show_doc, $direct);
+$exportRequest = loan_export_request($exportColumns, $has_list);
 [$report_totals, $total_count, $total_pages, $page, $offset, $rows] = loan_report_results(
-    $where, $params, $types, $order_sql, $sort, $page, $per_page, direct: $direct
+    $where, $params, $types, $order_sql, $sort, $page, $per_page, direct: $direct, allRows: $exportRequest !== null
 );
+if ($exportRequest !== null) {
+    loan_export_download($exportRequest, $rows, $direct, $report_totals);
+}
+$csrf_token_loan_exp = create_csrf_token("loan_exp");
 $editable_rows = $is_admin ? $rows : array_filter($rows, fn($row) =>
     loan_exp_can_manage_own($row, $form_people, (int) $_SESSION['user_id'])
 );
@@ -1902,10 +1903,7 @@ $status_messages = [
     </form>
 
     <section class="loan-exp-table-card">
-        <div class="loan-exp-table-meta">
-            <span><?php echo h(number_format($total_count)); ?> <?php echo ikamy_te('item'); ?><?php echo $total_count === 1 ? "" : "s"; ?></span>
-            <span>Page <?php echo h($page); ?> <?php echo ikamy_te('of'); ?> <?php echo h($total_pages); ?></span>
-        </div>
+        <?php include LIB_PATH . '/loan_report_export_controls.php'; ?>
 
         <?php echo loan_exp_pagination_html($page, $total_pages, $total_count, $offset, $per_page, "top"); ?>
 

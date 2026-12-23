@@ -1,3 +1,59 @@
+.loan-export { margin: 0; }
+.loan-export-actions, .loan-export-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.loan-export button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    min-height: 38px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 6px;
+    color: #29445b;
+    background: white;
+    border: 1px solid #cbd8e3;
+}
+.loan-export button:enabled:hover { filter: brightness(.93); }
+.loan-export button:disabled { opacity: .5; cursor: not-allowed; }
+.loan-export .loan-export-excel { color: #fff; background: #126447; border-color: #126447; }
+.loan-export .loan-export-pdf { color: #fff; background: #a72b39; border-color: #a72b39; }
+.loan-export-choose[aria-expanded="true"] .fa-chevron-down { transform: rotate(180deg); }
+#loan-export-columns { flex: 1 0 100%; min-width: 0; border-top: 1px solid #dfe6ef; padding-top: 10px; }
+.loan-export-tools { font-size: 13px; font-weight: 500; }
+.loan-export-tools span { margin-right: auto; }
+.loan-export-tools button { min-height: 32px; padding: 4px 9px; }
+.loan-export-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+    gap: 4px 12px;
+    margin: 10px 0 2px;
+}
+.loan-export-grid label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 34px;
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: #29445b;
+    cursor: pointer;
+}
+.loan-export-grid input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var(--loan-add-color); }
+.loan-export-hint { color: #8a4607; }
+@media (max-width: 640px) {
+    .loan-export-actions { width: 100%; }
+    .loan-export-actions button { flex: 1; padding: 6px 4px; }
+    .loan-export-actions .loan-export-choose { flex-basis: 100%; }
+    .loan-export-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 .loan-exp-toolbar .loan-exp-filter--person { position: relative; }
 .loan-exp-toolbar .loan-exp-filter--category { position: relative; }
 .loan-exp-category-label { display: block; margin-bottom: 7px; color: #385269; font-size: 12px; font-weight: 700; }

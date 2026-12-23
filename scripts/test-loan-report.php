@@ -159,4 +159,38 @@ verifyReport((float) $euro['USD'] === 116.37 && (float) $euro['otherUSD'] === 13
 verifyReport(loan_report_difference($rows[0]['deltaUSD']) === '—', 'Unavailable difference is not zero');
 verifyReport($missing['USD'] === null && $missing['deltaUSD'] === null && $missing['otherUSD'] !== null,
     'Do not substitute booked rates or compare partial totals when an ECB source currency is unavailable');
+
+require_once SITE_ROOT . '/vendor/autoload.php';
+require_once LIB_PATH . '/loan_report_export.php';
+$available = loan_export_columns(false, true);
+verifyReport(loan_export_selection($available, []) === []
+    && loan_export_selection($available, ['id', 'document']) === []
+    && loan_export_selection($available, [['id']]) === [], 'Reject empty and unauthorized column selections');
+$selection = loan_export_selection($available, ['amountEUR', 'comment', 'expense_date', 'id', 'rateEUR']);
+verifyReport(array_keys($selection) === ['id', 'comment', 'expense_date', 'rateEUR', 'amountEUR'], 'Report column order');
+$database->query("UPDATE myexpense SET comment='<p>=2+3</p>' WHERE id IN (11,12,5)");
+[$summary, , , , $offset, $export] = loan_report_results(
+    $scoped . ' AND t1.comment LIKE ?', [1, 10, '%2+3%'], 'iis', 't1.id', 'DESC', 2, 1, $fetch,
+    direct: true, allRows: true
+);
+verifyReport($offset === 0 && array_map('intval', array_column($export, 'id')) === [12, 11],
+    'All filtered rows, including the first page, in sort order and within the permitted scope');
+$xlsx = loan_export_file('xlsx', $selection, $export, true, $summary);
+$tmp = tempnam(sys_get_temp_dir(), 'loan-test-');
+try {
+    file_put_contents($tmp, $xlsx);
+    $zip = new ZipArchive();
+    verifyReport($zip->open($tmp) === true, 'Open exported workbook');
+    $sheet = simplexml_load_string($zip->getFromName('xl/worksheets/sheet1.xml'));
+    $zip->close();
+    $first = $sheet->sheetData->row[2]->c;
+    verifyReport((string) $sheet->dimension['ref'] === 'A1:E4' && (int) $first[0]->v === 12
+        && (string) $first[1]->is->t === '=2+3' && !isset($first[1]->f)
+        && (int) $first[2]->v > 40000 && (float) $first[3]->v === 0.911910
+        && (float) $first[4]->v === -22797.74, 'Export dates and numbers as values and comments as plain text');
+} finally {
+    unlink($tmp);
+}
+$pdf = loan_export_file('pdf', $selection, $export, true, $summary);
+verifyReport(str_starts_with($pdf, '%PDF-') && str_ends_with(trim($pdf), '%%EOF'), 'Complete PDF file');
 echo "Loan report currency checks passed.\n";

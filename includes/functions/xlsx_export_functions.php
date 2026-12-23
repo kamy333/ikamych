@@ -36,7 +36,7 @@ function ikamy_xlsx_normalize_number($value)
     ];
 }
 
-function ikamy_xlsx_sheet_xml($title, array $rows)
+function ikamy_xlsx_sheet_xml($title, array $rows, array $types = [])
 {
     $columnCount = 1;
     foreach ($rows as $row) {
@@ -46,11 +46,13 @@ function ikamy_xlsx_sheet_xml($title, array $rows)
     $rowCount = count($rows) + 1;
     $lastColumn = ikamy_xlsx_column_name($columnCount);
     $dimension = 'A1:' . $lastColumn . $rowCount;
-    $widths = array_fill(1, $columnCount, 10);
+    $minWidth = $types ? max(14, min(90, ceil((mb_strlen($title) + 6) / $columnCount))) : 10;
+    $widths = array_fill(1, $columnCount, $minWidth);
 
-    foreach ($rows as $row) {
+    foreach ($rows as $rowIndex => $row) {
+        $padding = $types && $rowIndex === 0 ? 6 : 2;
         foreach ($row as $index => $value) {
-            $widths[$index + 1] = min(60, max($widths[$index + 1], mb_strlen((string)$value) + 2));
+            $widths[$index + 1] = max($widths[$index + 1], min(60, mb_strlen((string)$value) + $padding));
         }
     }
 
@@ -67,23 +69,31 @@ function ikamy_xlsx_sheet_xml($title, array $rows)
         foreach ($row as $columnIndex => $value) {
             $excelColumn = ikamy_xlsx_column_name($columnIndex + 1);
             $cellRef = $excelColumn . $excelRow;
-            $number = $rowIndex === 0 ? null : ikamy_xlsx_normalize_number($value);
+            $type = $types[$columnIndex] ?? 'auto';
+            $number = $rowIndex === 0 || $type === 'text' ? null : ikamy_xlsx_normalize_number($value);
 
             if ($rowIndex === 0) {
                 $sheetData .= '<c r="' . $cellRef . '" t="inlineStr" s="2"><is><t>' . ikamy_xlsx_xml($value) . '</t></is></c>';
+            } elseif ($type === 'date' && $value && ($date = DateTimeImmutable::createFromFormat('!Y-m-d', $value, new DateTimeZone('UTC')))) {
+                $serial = intdiv($date->getTimestamp(), 86400) + 25569;
+                $sheetData .= '<c r="' . $cellRef . '" s="6"><v>' . $serial . '</v></c>';
             } elseif ($number !== null) {
-                $style = $number["decimal"] ? ($number["negative"] ? 4 : 3) : 0;
+                $style = match ($type) {
+                    'rate' => 5,
+                    'amount' => $number['negative'] ? 4 : 3,
+                    default => $number["decimal"] ? ($number["negative"] ? 4 : 3) : 0,
+                };
                 $styleAttr = $style ? ' s="' . $style . '"' : "";
                 $sheetData .= '<c r="' . $cellRef . '"' . $styleAttr . '><v>' . $number["value"] . '</v></c>';
             } else {
-                $sheetData .= '<c r="' . $cellRef . '" t="inlineStr"><is><t>' . ikamy_xlsx_xml($value) . '</t></is></c>';
+                $sheetData .= '<c r="' . $cellRef . '" t="inlineStr"' . ($types ? ' s="7"' : '') . '><is><t>' . ikamy_xlsx_xml($value) . '</t></is></c>';
             }
         }
         $sheetData .= '</row>';
     }
 
     $autoFilter = $rowCount >= 2 ? '<autoFilter ref="A2:' . $lastColumn . $rowCount . '"/>' : "";
-    $mergeCells = '<mergeCells count="1"><mergeCell ref="A1:' . $lastColumn . '1"/></mergeCells>';
+    $mergeCells = $columnCount > 1 ? '<mergeCells count="1"><mergeCell ref="A1:' . $lastColumn . '1"/></mergeCells>' : '';
 
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
@@ -102,7 +112,7 @@ function ikamy_xlsx_styles_xml()
 {
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
         . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
-        . '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts>'
+        . '<numFmts count="3"><numFmt numFmtId="164" formatCode="#,##0.00"/><numFmt numFmtId="165" formatCode="0.000000"/><numFmt numFmtId="166" formatCode="dd.mm.yyyy"/></numFmts>'
         . '<fonts count="4">'
         . '<font><sz val="11"/><name val="Calibri"/></font>'
         . '<font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'
@@ -120,18 +130,21 @@ function ikamy_xlsx_styles_xml()
         . '<border><left style="thin"><color rgb="FFD9E2F3"/></left><right style="thin"><color rgb="FFD9E2F3"/></right><top style="thin"><color rgb="FFD9E2F3"/></top><bottom style="thin"><color rgb="FFD9E2F3"/></bottom><diagonal/></border>'
         . '</borders>'
         . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
-        . '<cellXfs count="5">'
+        . '<cellXfs count="8">'
         . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
         . '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center"/></xf>'
         . '<xf numFmtId="0" fontId="2" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center"/></xf>'
         . '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"><alignment horizontal="right"/></xf>'
         . '<xf numFmtId="164" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyNumberFormat="1"><alignment horizontal="right"/></xf>'
+        . '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+        . '<xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+        . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1"/></xf>'
         . '</cellXfs>'
         . '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
         . '</styleSheet>';
 }
 
-function ikamy_xlsx_build($title, array $rows)
+function ikamy_xlsx_build($title, array $rows, array $types = [])
 {
     if (!class_exists('ZipArchive')) {
         throw new RuntimeException("ZipArchive is required to export Excel files.");
@@ -150,8 +163,11 @@ function ikamy_xlsx_build($title, array $rows)
     $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><workbookPr/><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="28800" windowHeight="17600"/></bookViews><sheets><sheet name="Loan Export" sheetId="1" r:id="rId1"/></sheets></workbook>');
     $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
     $zip->addFromString('xl/styles.xml', ikamy_xlsx_styles_xml());
-    $zip->addFromString('xl/worksheets/sheet1.xml', ikamy_xlsx_sheet_xml($title, $rows));
-    $zip->close();
+    $zip->addFromString('xl/worksheets/sheet1.xml', ikamy_xlsx_sheet_xml($title, $rows, $types));
+    if (!$zip->close()) {
+        @unlink($tmp);
+        throw new RuntimeException('Unable to finish Excel export.');
+    }
 
     $bytes = file_get_contents($tmp);
     unlink($tmp);

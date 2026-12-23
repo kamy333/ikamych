@@ -1,4 +1,31 @@
 document.addEventListener('DOMContentLoaded', function () {
+    var chooser = document.querySelector('.loan-export-choose');
+    if (chooser) {
+        var exportForm = chooser.form;
+        var panel = document.getElementById('loan-export-columns');
+        var columns = Array.from(panel.querySelectorAll('input[type="checkbox"]'));
+        function updateExportSelection() {
+            var size = columns.filter(function (box) { return box.checked; }).length;
+            chooser.querySelector('[data-export-count]').textContent = size + '/' + columns.length;
+            exportForm.querySelectorAll('button[type="submit"]').forEach(function (button) {
+                button.disabled = size === 0;
+            });
+            panel.querySelector('.loan-export-hint').hidden = size > 0;
+        }
+        chooser.addEventListener('click', function () {
+            panel.hidden = !panel.hidden;
+            chooser.setAttribute('aria-expanded', String(!panel.hidden));
+        });
+        panel.querySelectorAll('[data-export-select]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                columns.forEach(function (box) { box.checked = button.dataset.exportSelect === 'all'; });
+                updateExportSelection();
+            });
+        });
+        panel.addEventListener('change', updateExportSelection);
+        updateExportSelection();
+    }
+
     var options = document.querySelector('.loan-display-options');
     if (options) {
         var report = options.closest('.loan-exp-page');
