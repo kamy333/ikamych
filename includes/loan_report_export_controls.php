@@ -18,7 +18,7 @@
                 <i class="fa fa-file-pdf-o" aria-hidden="true"></i> <?php echo ikamy_tr('Export PDF', 'Exporter en PDF'); ?>
             </button>
         </div>
-        <div id="loan-export-columns" hidden>
+        <div id="loan-export-columns" data-storage-key="ikamy.loan.exportColumns.<?php echo (int) $_SESSION['user_id']; ?>" hidden>
             <div class="loan-export-tools">
                 <span><?php echo ikamy_tr('Export all filtered entries across all pages.', 'Export de toutes les écritures filtrées, toutes pages confondues.'); ?></span>
                 <button type="button" data-export-select="all"><?php echo ikamy_tr('Select all', 'Tout cocher'); ?></button>

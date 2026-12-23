@@ -1,29 +1,72 @@
 document.addEventListener('DOMContentLoaded', function () {
+    function bindCheckboxPreference(picker, apply, required) {
+        var boxes = Array.from(picker.querySelectorAll('input[type="checkbox"]'));
+        var storageKey = picker.dataset.storageKey;
+        var hint = picker.querySelector('[role="status"]');
+
+        function restore() {
+            var saved = null;
+            try {
+                saved = localStorage.getItem(storageKey);
+            } catch (error) { /* Storage may be disabled in private browsing. */ }
+            // Use defaults only on first visit. Only restore fields available on this page.
+            var values = saved === null ? null : saved.split(' ');
+            var selected = boxes.filter(function (box) {
+                return values === null ? box.defaultChecked : values.includes(box.value);
+            }).map(function (box) { return box.value; });
+            if (required && !selected.length) selected = ['CHF'];
+            boxes.forEach(function (box) { box.checked = selected.includes(box.value); });
+            if (hint) hint.hidden = true;
+            apply(selected);
+        }
+
+        function save(event) {
+            var selected = boxes.filter(function (box) { return box.checked; })
+                .map(function (box) { return box.value; });
+            if (required && hint) hint.hidden = selected.length !== 0;
+            if (required && !selected.length) {
+                event.target.checked = true;
+                return;
+            }
+            apply(selected);
+            try {
+                localStorage.setItem(storageKey, selected.join(' '));
+            } catch (error) { /* Toggles still work without storage. */ }
+        }
+
+        picker.addEventListener('change', save);
+        picker.querySelectorAll('[data-export-select]').forEach(function (button) {
+            button.addEventListener('click', function (event) {
+                boxes.forEach(function (box) { box.checked = button.dataset.exportSelect === 'all'; });
+                save(event);
+            });
+        });
+        restore();
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) restore();
+        });
+        window.addEventListener('storage', function (event) {
+            if (event.key === storageKey || event.key === null) restore();
+        });
+    }
+
     var chooser = document.querySelector('.loan-export-choose');
     if (chooser) {
-        var exportForm = chooser.form;
         var panel = document.getElementById('loan-export-columns');
-        var columns = Array.from(panel.querySelectorAll('input[type="checkbox"]'));
-        function updateExportSelection() {
-            var size = columns.filter(function (box) { return box.checked; }).length;
-            chooser.querySelector('[data-export-count]').textContent = size + '/' + columns.length;
-            exportForm.querySelectorAll('button[type="submit"]').forEach(function (button) {
-                button.disabled = size === 0;
-            });
-            panel.querySelector('.loan-export-hint').hidden = size > 0;
+        var columnCount = panel.querySelectorAll('input[type="checkbox"]').length;
+        function showColumns(open) {
+            panel.hidden = !open;
+            chooser.setAttribute('aria-expanded', String(open));
         }
-        chooser.addEventListener('click', function () {
-            panel.hidden = !panel.hidden;
-            chooser.setAttribute('aria-expanded', String(!panel.hidden));
-        });
-        panel.querySelectorAll('[data-export-select]').forEach(function (button) {
-            button.addEventListener('click', function () {
-                columns.forEach(function (box) { box.checked = button.dataset.exportSelect === 'all'; });
-                updateExportSelection();
+        chooser.addEventListener('click', function () { showColumns(panel.hidden); });
+        bindCheckboxPreference(panel, function (selected) {
+            chooser.querySelector('[data-export-count]').textContent = selected.length + '/' + columnCount;
+            chooser.form.querySelectorAll('button[type="submit"]').forEach(function (button) {
+                button.disabled = selected.length === 0;
             });
-        });
-        panel.addEventListener('change', updateExportSelection);
-        updateExportSelection();
+            panel.querySelector('.loan-export-hint').hidden = selected.length > 0;
+            if (!selected.length) showColumns(true);
+        }, false);
     }
 
     var options = document.querySelector('.loan-display-options');
@@ -32,59 +75,15 @@ document.addEventListener('DOMContentLoaded', function () {
         var emptyCell = report.querySelector('[data-loan-empty]');
         var headers = report.querySelectorAll('.loan-exp-table thead th');
 
-        function updateEmptyRow() {
-            if (emptyCell) {
-                emptyCell.colSpan = Array.from(headers).filter(function (header) {
-                    return getComputedStyle(header).display !== 'none';
-                }).length;
-            }
-        }
-
         function bindDisplayPreference(picker, attribute, required) {
-            var boxes = Array.from(picker.querySelectorAll('input[type="checkbox"]'));
-            var storageKey = picker.dataset.storageKey;
-            var hint = picker.querySelector('[role="status"]');
-
-            function display(selected) {
-                boxes.forEach(function (box) { box.checked = selected.includes(box.value); });
+            bindCheckboxPreference(picker, function (selected) {
                 report.dataset[attribute] = selected.join(' ');
-                updateEmptyRow();
-            }
-
-            function restore() {
-                var saved = null;
-                try {
-                    saved = localStorage.getItem(storageKey);
-                } catch (error) { /* Storage may be disabled in private browsing. */ }
-                // Only use the markup defaults on first visit. Empty is a saved selection.
-                var codes = saved === null ? null : saved.split(' ');
-                var selected = boxes.filter(function (box) {
-                    return codes === null ? box.defaultChecked : codes.includes(box.value);
-                }).map(function (box) { return box.value; });
-                display(required && !selected.length ? ['CHF'] : selected);
-                if (hint) hint.hidden = true;
-            }
-
-            picker.addEventListener('change', function (event) {
-                var selected = boxes.filter(function (box) { return box.checked; })
-                    .map(function (box) { return box.value; });
-                if (hint) hint.hidden = selected.length !== 0;
-                if (required && !selected.length) {
-                    event.target.checked = true;
-                    return;
+                if (emptyCell) {
+                    emptyCell.colSpan = Array.from(headers).filter(function (header) {
+                        return getComputedStyle(header).display !== 'none';
+                    }).length;
                 }
-                display(selected);
-                try {
-                    localStorage.setItem(storageKey, selected.join(' '));
-                } catch (error) { /* Column toggles still work without storage. */ }
-            });
-            restore();
-            window.addEventListener('pageshow', function (event) {
-                if (event.persisted) restore();
-            });
-            window.addEventListener('storage', function (event) {
-                if (event.key === storageKey || event.key === null) restore();
-            });
+            }, required);
         }
 
         bindDisplayPreference(options.querySelector('.loan-display-currencies'), 'loanCurrencies', true);
